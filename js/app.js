@@ -14,9 +14,9 @@ import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze,
 import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
-import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, dockPad, keepVisible } from './chordpad.js';
+import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.40';
+export const APP_VERSION = '0.1.41';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -489,33 +489,34 @@ function editMarks(s, change) {
   persist();
 }
 
-// „Zeile ändern“ zeigt einen Ausschnitt des Blatts (seit 0.1.39): 2 Zeilen davor, die angetippte und die folgenden
+// „Zeilen ändern“ zeigt einen Ausschnitt des Blatts (seit 0.1.39): 2 Zeilen davor, die angetippte und die folgenden
 const BLOCK_BEFORE = 2, BLOCK_LINES = 6;
+const sheetLines = (s) => activeSheet(s).text.replace(/\r\n?/g, '\n').split('\n');
 // Feld schließen; die Blattzeilen, die solange im Feld standen (.inbox), wieder zeigen
 function closeMarkBox() {
   const old = $('#sheet .markbox'); if (old) old.remove();
   document.querySelectorAll('#sheet .inbox').forEach((e) => e.classList.remove('inbox'));
-  document.body.classList.remove('cbar');   // angedockte Knopfreihe ist mit dem Feld weg
 }
 
 /**
  * Blendet über der angetippten Zeile ein Feld ein: Zeilen direkt ändern (z. B. falscher Akkord),
  * davor einen Soundwechsel setzen oder einen vorhandenen Wechsel ändern/entfernen.
- * focus = Rohzeile, an der der Cursor stehen soll (beim Weiterschieben mit ▲ ▼); ohne = die angetippte Zeile.
+ *
+ * Seit 0.1.41 bleibt das Feld beim Weiterschieben mit ▲ ▼ an seinem Platz: Nur der Text im Feld wechselt,
+ * die Änderung wird gespeichert, aber das Blatt erst beim Schließen neu gezeichnet. Vorher wurde bei jedem
+ * Schritt alles neu gezeichnet, das Feld rutschte eine Zeile tiefer und auf dem iPad unter die Tastatur.
  */
-function openMarkBox(s, ln, focus = null) {
+function openMarkBox(s, ln) {
   closeMarkBox();
   const src = +ln.dataset.src, n = +ln.dataset.n || 1;
-  const isSwitch = focus === null && ln.classList.contains('switch');
-  const lines = activeSheet(s).text.replace(/\r\n?/g, '\n').split('\n');
+  const isSwitch = ln.classList.contains('switch');
+  const lines = sheetLines(s);
   const cur = isSwitch ? (switchText(lines[src]) || '') : '';
   // Ausschnitt: die Zeile (bei Akkordzeile über Text beide Rohzeilen) mit Nachbarn, zusammen mindestens BLOCK_LINES
-  const f = focus ?? src;
-  const bStart = Math.max(0, Math.min(f - BLOCK_BEFORE, lines.length - BLOCK_LINES));   // am Blattende nach oben auffüllen
-  const bEnd = Math.min(lines.length, Math.max(f + (focus === null ? n : 1), bStart + BLOCK_LINES));
-  const raw = lines.slice(bStart, bEnd).join('\n');
-  const caretAt = lines.slice(bStart, f).reduce((a, x) => a + x.length + 1, 0);
-  const at = focus ?? src;   // hier wird ein Soundwechsel „vor dieser Zeile“ eingefügt
+  const blk = { start: Math.max(0, Math.min(src - BLOCK_BEFORE, lines.length - BLOCK_LINES)) };   // am Blattende nach oben auffüllen
+  blk.end = Math.min(lines.length, Math.max(src + n, blk.start + BLOCK_LINES));
+  blk.raw = lines.slice(blk.start, blk.end).join('\n');
+  const caretAt = lines.slice(blk.start, src).reduce((a, x) => a + x.length + 1, 0);
   const partChips = (s.parts || []).length > 1 ? s.parts.map((p) => p.name).filter(Boolean) : [];
   const chips = [...partChips, 'Piano AN', 'Piano AUS', 'Orgel AN', 'Orgel AUS', 'Synth AN', 'Synth AUS', 'Rotary schnell', 'Rotary langsam'];
   const switchForm = `
@@ -528,74 +529,101 @@ function openMarkBox(s, ln, focus = null) {
   box.className = 'markbox card stack';
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
     <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `
-    <b>Zeilen ändern</b>
-    <div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und unten einen Akkord antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div>
-    <textarea id="lineText" rows="${Math.max(BLOCK_LINES, bEnd - bStart)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(raw)}</textarea>
+    <div class="mhead"><b>Zeilen ändern</b>
+      <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
     <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
+    <textarea id="lineText" rows="${Math.max(BLOCK_LINES, blk.end - blk.start)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(blk.raw)}</textarea>
     <div class="row"><button class="btn primary" id="lineSave">Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
     <details><summary>⇄ Soundwechsel vor dieser Zeile setzen</summary><div class="stack" style="margin-top:10px">${switchForm}</div></details>`;
+  // Blattzeilen, die im Feld stehen oder schon standen, sind ausgeblendet. Ihre Nummern (data-src) gelten für den
+  // Stand beim Öffnen; delta = wie viele Zeilen seitdem dazugekommen (+) oder weggefallen (−) sind.
+  // Geändert wird nur innerhalb [top, bottom) – darüber gelten die alten Nummern, darunter alte Nummer + delta.
+  let delta = 0, saved = false, top = blk.start, bottom = blk.end;
+  const hideOrig = (a, b) => document.querySelectorAll('#sheet [data-src]').forEach((e) => {
+    if (+e.dataset.src >= a && +e.dataset.src < b) e.classList.add('inbox');
+  });
   if (isSwitch) ln.before(box);
   else {
     // Das Feld nimmt den Platz der Zeilen ein, die es zeigt – sonst stünden sie doppelt da
     const inBlock = [...document.querySelectorAll('#sheet [data-src]')]
-      .filter((e) => +e.dataset.src >= bStart && +e.dataset.src + (+e.dataset.n || 1) <= bEnd);
+      .filter((e) => +e.dataset.src >= blk.start && +e.dataset.src + (+e.dataset.n || 1) <= blk.end);
     (inBlock[0] || ln).before(box);
     inBlock.forEach((e) => e.classList.add('inbox'));
   }
-  // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
   const lt = $('#lineText', box);
+  let pad = null;
   if (lt) {
-    mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
+    // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
+    pad = mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
     lt.setSelectionRange(caretAt, caretAt);   // Cursor am Anfang der angetippten Zeile
   }
   // Was im Feld steht, ersetzt den Ausschnitt; ein leeres Feld löscht ihn
   const blockText = () => lt.value.replace(/\r\n?/g, '\n');
   const blockLines = (t) => (t.trim() ? t.split('\n') : []);
-  // ▲ ▼ am Rand des Felds: Änderung übernehmen (wie Speichern) und den Ausschnitt um die nächste Zeile weiterschieben
-  const go = (dir) => {
+  /** Feldinhalt ins Blatt übernehmen (Arbeitsfassung), ohne neu zu zeichnen. */
+  const commit = () => {
     const t = blockText();
-    const changed = t !== raw;
-    const len = blockLines(t).length;
-    const want = dir < 0 ? bStart - 1 : bStart + len;   // Rohzeile, zu der es gehen soll
-    const total = changed ? lines.length - (bEnd - bStart) + len : lines.length;
-    if (want < 0 || want >= total) { lt.focus(); return; }   // Anfang/Ende des Blatts: bleibt
-    if (changed) { editMarks(s, (l) => l.splice(bStart, bEnd - bStart, ...blockLines(t))); viewSongKeepScroll(s.id); }
-    const lns = [...document.querySelectorAll('#sheet .ln[data-src]')];
-    const host = lns.find((e) => +e.dataset.src <= want && want < +e.dataset.src + (+e.dataset.n || 1))
-      || lns.find((e) => +e.dataset.src >= want) || lns[lns.length - 1];
-    if (!host) { lt.focus(); return; }
-    openMarkBox(s, host, want);
-    const nb = $('#sheet .markbox'), nt = $('#lineText', nb);
-    if (!nt) return;
-    nt.focus();
-    if (nb._dock) nb._dock.on();
-    // Textfeld immer oben in den sichtbaren Bereich (unter der Notenleiste) – so wandert es nie unter die Tastatur
-    keepVisible(nt, $('.padrow', nb), true);
+    if (t === blk.raw) return;
+    const nl = blockLines(t);
+    editMarks(s, (l) => l.splice(blk.start, blk.end - blk.start, ...nl));
+    delta += nl.length - (blk.end - blk.start);
+    blk.end = blk.start + nl.length;
+    blk.raw = nl.join('\n');
+    saved = true;
+    if (pad) pad.redraw();
   };
-  if (lt) {
-    mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
-    // Akkord-Knöpfe + Steuerkreuz über der Tastatur, solange im Feld geschrieben wird
-    box._dock = dockPad($('.padrow', box), lt);
-  }
+  // ▲ ▼ am Rand des Felds: Änderung übernehmen und den Ausschnitt im selben Feld um eine Zeile weiterschieben
+  const go = (dir) => {
+    const p = lt.selectionStart, col = p - (lt.value.lastIndexOf('\n', p - 1) + 1);
+    commit();
+    const L = sheetLines(s);
+    let focus;
+    if (dir > 0) {
+      if (blk.end >= L.length) { lt.focus(); return; }   // Blattende: bleibt
+      focus = blk.end;
+      blk.end = focus + 1;
+      blk.start = Math.max(blk.start, blk.end - BLOCK_LINES);
+      // Neu ins Feld gekommene Zeile im Blatt ausblenden (liegt unter allen Änderungen: alte Nummer = neue − delta)
+      if (focus - delta >= bottom) { hideOrig(bottom, focus - delta + 1); bottom = focus - delta + 1; }
+    } else {
+      if (blk.start <= 0) { lt.focus(); return; }   // Blattanfang: bleibt
+      focus = blk.start - 1;
+      blk.start = focus;
+      blk.end = Math.min(blk.end, blk.start + Math.max(BLOCK_LINES, blk.end - blk.start - 1));
+      // Liegt über allen Änderungen: alte Nummer = neue
+      if (focus < top) { hideOrig(focus, top); top = focus; }
+    }
+    blk.raw = L.slice(blk.start, blk.end).join('\n');
+    lt.value = blk.raw;
+    lt.rows = Math.max(BLOCK_LINES, blk.end - blk.start);
+    // Cursor in die neue Zeile, möglichst an dieselbe Stelle
+    const ls = L.slice(blk.start, focus).reduce((a, x) => a + x.length + 1, 0);
+    const q = ls + Math.min(col, L[focus].length);
+    lt.focus();
+    lt.setSelectionRange(q, q);
+  };
+  if (lt) mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
+  // Schließen: Wurde unterwegs schon etwas übernommen, das Blatt neu zeichnen, sonst nur das Feld entfernen
+  const finish = () => { if (saved) viewSongKeepScroll(s.id); else closeMarkBox(); };
   const done = (change) => { editMarks(s, change); viewSongKeepScroll(s.id); };
   const inp = $('#markText', box);
   box.querySelectorAll('[data-chip]').forEach((c) => c.onclick = () => {
     inp.value = inp.value.trim() ? `${inp.value.trim()}, ${c.dataset.chip}` : c.dataset.chip;
   });
-  $('#markCancel', box).onclick = closeMarkBox;
+  $('#markCancel', box).onclick = finish;
   $('#markSet', box).onclick = () => {
     const t = inp.value.trim();
     if (!t) { inp.focus(); return; }
-    done((l) => { if (isSwitch) l[src] = switchLine(t); else l.splice(at, 0, switchLine(t)); });
+    if (isSwitch) { done((l) => { l[src] = switchLine(t); }); return; }
+    // Vor der Zeile, in der der Cursor steht – vorher die Änderungen im Feld übernehmen
+    const line = lt.value.slice(0, lt.selectionStart).split('\n').length - 1;
+    commit();
+    done((l) => l.splice(blk.start + Math.min(line, blk.end - blk.start), 0, switchLine(t)));
   };
   const del = $('#markDel', box);
   if (del) del.onclick = () => done((l) => l.splice(src, 1));
   const save = $('#lineSave', box);
-  if (save) save.onclick = () => {
-    const t = blockText();
-    if (t === raw) { closeMarkBox(); return; }   // nichts geändert → keine neue Version
-    done((l) => l.splice(bStart, bEnd - bStart, ...blockLines(t)));
-  };
+  if (save) save.onclick = () => { commit(); finish(); };   // nichts geändert → keine neue Version
 }
 
 function viewSongKeepScroll(id) {

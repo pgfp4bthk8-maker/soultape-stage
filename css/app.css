@@ -290,13 +290,10 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 .cursorpad .cp-left { grid-column: 1; grid-row: 2; }
 .cursorpad .cp-down { grid-column: 2; grid-row: 2; }
 .cursorpad .cp-right { grid-column: 3; grid-row: 2; }
-/* Solange im Feld geschrieben wird: fest über der Tastatur (Position setzt dockPad() in chordpad.js) – seit 0.1.40 */
-.padrow.docked {
-  position: fixed; left: 0; right: 0; top: 0; z-index: 50; margin: 0;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); align-items: center;
-  background: rgba(24, 24, 27, .97); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0, 0, 0, .4);
-  max-height: 45vh; overflow-y: auto;
-}
+/* Kopf des Felds: Titel und eingeklappte Hilfe in einer Zeile (seit 0.1.41) */
+.markbox .mhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.markbox .mhelp summary { font-size: 14px; padding: 0; }
+.markbox .mhelp[open] { flex-basis: 100%; }
 body.phone .padrow { flex-direction: column-reverse; align-items: stretch; }
 body.phone .cursorpad { align-self: center; }
 /* Bearbeiten: Leiste fest über der Tastatur (Position setzt chordpad.js über visualViewport) */

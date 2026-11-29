@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.41 – 29.11.2026
+- **„Zeilen ändern“: Das Feld bleibt beim Weiterschieben an seinem Platz.** Mit ▲ ▼ wechselt nur der Text im Feld, nichts wird neu gezeichnet, die Seite scrollt nicht. Steuerkreuz und Akkord-Knöpfe können so nicht mehr unter die iPad-Tastatur rutschen (das Andocken aus 0.1.40 hat auf dem iPad nicht zuverlässig funktioniert und ist wieder entfernt).
+- **Knöpfe über dem Textfeld**: Akkord-Knöpfe und Steuerkreuz stehen jetzt oberhalb des Felds – die Tastatur kommt von unten.
+- Der Hilfetext ist eingeklappt („So geht's“), damit mehr Platz bleibt.
+- Änderungen werden beim Weiterschieben wie bisher in die Arbeitsfassung übernommen. Zeilen, die schon durchs Feld gewandert sind, erscheinen im Blatt wieder, sobald man „Speichern“ oder „Abbrechen“ tippt.
+
 ## 0.1.40 – 29.11.2026
 - **Knöpfe verschwinden nicht mehr hinter der Tastatur**: Bei „Zeilen ändern“ stehen Akkord-Knöpfe und Steuerkreuz fest direkt über der iPad-Tastatur, solange man im Feld schreibt – genau wie unter „Bearbeiten“. Vorher rutschten sie beim Weitertippen mit ▼ nach unten unter die aufgeklappte Tastatur.
 - Nach jedem Weiterschieben des Ausschnitts steht das Textfeld oben im sichtbaren Bereich, direkt unter der Notenleiste.
