@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.43 – 29.11.2026
+- **Songs blättern auch in der Vorbereitung**: Die Kopfleiste `◀ vorheriges · Titel · nächstes ▶` gibt es jetzt in beiden Modi. Zu Einstellungen und Lexikon geht es über einen Tipp auf den Titel (zurück zur Liste).
+- **Ablauf direkt im Blatt setzen**: Unter „✎ Im Blatt ändern“ auf eine Abschnitts-Überschrift tippen (Verse, Chorus, Bridge …) – oben im Feld steht dann **„Ablauf: Chorus 2“** mit Gesang, Solo und Effekt/Hinweis, dazu Namen und Begriffe zum Antippen. Bei Gesang hängt ein zweiter Name mit „+“ an.
+  - Der Ablauf gehört zum Song: Alle Musiker sehen ihn in ihrem eigenen Blatt, er geht im Band-Paket mit.
+  - Gilt bisher ein Eintrag für alle gleichen Abschnitte („Chorus“), legt Speichern einen eigenen Eintrag nur für den angetippten an („Chorus 2“).
+  - Alle Felder leeren und speichern entfernt den Eintrag dieses Abschnitts.
+- Hinweis: Die Ablauf-Schilder sind bei allen Rollen eingeschaltet (nicht nur beim Mischpult); abschalten unter Einstellungen → Anzeigen.
+
 ## 0.1.42 – 29.11.2026
 - **„Zeilen ändern“: Hochschieben bis zum Liedanfang klappt jetzt.** Schob man den Ausschnitt mit ▲ über die angetippte Stelle hinaus nach oben, rutschte das Feld samt Steuerkreuz bei jedem Schritt nach oben – weg vom Finger und zuletzt unter die Notenleiste. Dadurch schien ▲ „hängen zu bleiben“, und ganz oben reagierte ▼ erst nach einem Tipp auf ▶.
 - Jetzt bleibt das Feld auch nach oben stehen. Zeilen über dem Feld, die gerade auch im Feld stehen, werden nur blass dargestellt statt ausgeblendet.

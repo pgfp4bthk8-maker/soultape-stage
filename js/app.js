@@ -11,12 +11,12 @@ import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
 import { mountRig, mountSong } from './mine-edit.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
-import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } from './flow.js';
+import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.42';
+export const APP_VERSION = '0.1.43';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -200,17 +200,19 @@ let tidyT = 0;
 window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(tidyChordRows, 150); });
 
 // ---------- Rahmen ----------
-// songTop: auf der Bühne in der Song-Ansicht ersetzt diese Leiste (◀ Titel ▶) Marke und Menü – fest oben, verschwindet nie
+// songTop: in der Song-Ansicht ersetzt diese Leiste (◀ Titel ▶) Marke und Menü – fest oben, verschwindet nie.
+// Seit 0.1.43 auf der Bühne und in der Vorbereitung gleich (Wunsch des Nutzers); das Menü erreicht man über
+// einen Tipp auf den Titel (zurück zur Liste).
 function shell(active, body, { songTop = '' } = {}) {
   const bk = backupStatus();
   document.body.classList.toggle('stage', isStage());
   document.body.classList.toggle('nonord', !shows('nord'));
   document.body.classList.toggle('nowing', !shows('wing'));
   document.documentElement.style.setProperty('--font', (state.settings.fontSize || 22) + 'px');
-  const top = isStage() && songTop ? `
+  const top = songTop ? `
     <header class="top songtop">
       ${songTop}
-      <button class="mode stage" id="modeBtn">Bühne</button>
+      <button class="mode ${isStage() ? 'stage' : ''}" id="modeBtn">${isStage() ? 'Bühne' : '<span class="lbl-long">Vorbereitung</span><span class="lbl-short">Vorb.</span>'}</button>
     </header>` : '';
   app.innerHTML = top ? `${top}<main>${body}</main>` : `
     <header class="top">
@@ -526,10 +528,27 @@ function openMarkBox(s, ln) {
     <input type="text" id="markText" value="${esc(cur)}" placeholder="z. B. M 24 Orgel  oder  Synth AN">
     <div class="row"><button class="btn ${isSwitch ? 'primary' : ''}" id="markSet">${isSwitch ? 'Ändern' : 'Wechsel setzen'}</button>
       ${isSwitch ? '<button class="btn danger" id="markDel">Entfernen</button>' : ''}</div>`;
+  // Abschnitts-Überschrift angetippt: oben zusätzlich der Ablauf (wer singt, Solo, Effekt) – gehört zum Song,
+  // gilt für alle Musiker und geht im Band-Paket mit (seit 0.1.43)
+  const secIdx = !isSwitch && ln.classList.contains('sec') ? [...document.querySelectorAll('#sheet .ln.sec')].indexOf(ln) : -1;
+  const slot = secIdx >= 0 ? flowSlot(s, secIdx) : null;
+  const sug = slot ? flowSuggestions() : null;
+  const flowChips = (f) => sug[f].slice(0, 12).map((v) => `<button type="button" class="chip" data-fchip="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+  const flowForm = slot ? `
+    <div class="flowedit stack">
+      <div class="mhead"><b>Ablauf: ${esc(slot.label)}</b><span class="small muted">für alle Musiker, geht im Band-Paket mit</span></div>
+      ${slot.generic ? `<div class="small muted">Bisher gilt hier „${esc(slot.row.part)}“ für alle ${esc(KIND_NAMES[sectionKey(slot.name).kind] || '')}-Abschnitte. Speichern legt einen eigenen Eintrag für ${esc(slot.label)} an.</div>` : ''}
+      ${shows('flow') ? '' : '<div class="small" style="color:var(--review)">Die Anzeige des Ablaufs ist bei dir ausgeschaltet (Einstellungen → Anzeigen).</div>'}
+      ${[['voc', '🎤 Gesang'], ['solo', '★ Solo'], ['fx', '◎ Effekt / Hinweis']].map(([f, l]) => `
+        <label class="flrow"><span>${l}</span><input type="text" data-ff="${f}" list="fl-${f}" value="${esc(slot.row[f] || '')}" autocapitalize="words"></label>
+        ${sug[f].length ? `<div class="row flchips">${flowChips(f)}</div>` : ''}`).join('')}
+      ${flowLists(sug)}
+      <div class="row"><button class="btn primary" id="flowSave">Ablauf speichern</button></div>
+    </div>` : '';
   const box = document.createElement('div');
   box.className = 'markbox card stack';
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
-    <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `
+    <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `${flowForm}
     <div class="mhead"><b>Zeilen ändern</b>
       <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
     <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
@@ -631,6 +650,29 @@ function openMarkBox(s, ln) {
   if (del) del.onclick = () => done((l) => l.splice(src, 1));
   const save = $('#lineSave', box);
   if (save) save.onclick = () => { commit(); finish(); };   // nichts geändert → keine neue Version
+  // Ablauf: Vorschlag antippen → ins Feld (bei Gesang mit „+“ an vorhandene Namen anhängen)
+  box.querySelectorAll('[data-fchip]').forEach((c) => c.onclick = () => {
+    const inpF = $(`.flowedit input[data-ff="${c.dataset.fchip}"]`, box);
+    const v = c.dataset.v, cur = inpF.value.trim();
+    if (cur.split(/\s*\+\s*/).includes(v)) return;
+    inpF.value = c.dataset.fchip === 'voc' && cur ? `${cur} + ${v}` : v;
+  });
+  const fs = $('#flowSave', box);
+  if (fs) fs.onclick = () => {
+    const vals = {};
+    box.querySelectorAll('.flowedit input[data-ff]').forEach((x) => { vals[x.dataset.ff] = x.value.trim(); });
+    const empty = !vals.voc && !vals.solo && !vals.fx;
+    if (lt) commit();   // Änderungen an den Zeilen nicht verlieren
+    s.flow = Array.isArray(s.flow) ? s.flow : [];
+    if (slot.idx >= 0 && !slot.generic) {
+      if (empty) s.flow.splice(slot.idx, 1); else Object.assign(s.flow[slot.idx], vals);
+    } else if (!empty || slot.generic) {
+      s.flow.push({ part: slot.label, ...vals });   // eigener Eintrag nur für diesen Abschnitt (leer = hier nichts)
+    }
+    persist();
+    viewSongKeepScroll(s.id);
+    toast(`Ablauf für ${slot.label} gespeichert`);
+  };
 }
 
 function viewSongKeepScroll(id) {
@@ -685,15 +727,47 @@ const FLOW_HINTS = {
 };
 const FLOW_COLS = [['part', 'Teil'], ['voc', 'Gesang'], ['solo', 'Solo'], ['fx', 'Effekt / Hinweis']];
 
+/** Vorschläge je Ablauf-Feld: feste Wörter, eigener Name aus dem Profil, alles schon in Songs Eingetragene. */
+function flowSuggestions() {
+  const used = state.songs.flatMap((x) => cleanFlow(x.flow));
+  const out = {};
+  for (const [f] of FLOW_COLS) {
+    const own = f === 'voc' && profile().name ? [profile().name.trim()] : [];   // eigener Name aus dem Profil
+    out[f] = [...new Set([...FLOW_HINTS[f], ...own, ...used.map((r) => r[f]).filter(Boolean)])];
+  }
+  return out;
+}
+const flowLists = (sug) => FLOW_COLS.map(([f]) => `<datalist id="fl-${f}">${sug[f].map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`).join('');
+
+/**
+ * Ablauf an der i-ten Abschnitts-Überschrift des aktiven Blatts (seit 0.1.43, „✎ Im Blatt ändern“):
+ *  label   – Name für einen eigenen Eintrag genau dieses Abschnitts („Chorus 2“; einziger Abschnitt seiner Art: „Intro“)
+ *  idx     – Index in song.flow des Eintrags, der hier gilt (−1 = keiner)
+ *  generic – der Eintrag gilt für mehrere Abschnitte („Chorus“ für alle Refrains) → beim Speichern eigenen anlegen
+ */
+function flowSlot(s, i) {
+  const names = sectionNames(activeSheet(s).text);
+  const name = (names[i] || '').trim();
+  const k = sectionKey(name);
+  let label = name, sameKind = 1;
+  if (k.kind) {
+    sameKind = names.filter((x) => sectionKey(x).kind === k.kind).length;
+    const n = k.n || names.slice(0, i + 1).filter((x) => sectionKey(x).kind === k.kind).length;
+    label = sameKind > 1 || k.n ? `${KIND_NAMES[k.kind]} ${n}` : KIND_NAMES[k.kind];
+  }
+  const raw = Array.isArray(s.flow) ? s.flow : [];
+  const nz = raw.map((r, j) => j).filter((j) => cleanFlow([raw[j]]).length);   // Rohindex je bereinigter Zeile
+  const rows = cleanFlow(raw);
+  const hit = matchRows(rows.map((r) => r.part), names.map((text) => ({ text }))).get(i);
+  if (hit === undefined) return { name, label, idx: -1, row: { voc: '', solo: '', fx: '' }, generic: false };
+  const generic = k.kind ? sectionKey(rows[hit].part).n === null && sameKind > 1 : false;
+  return { name, label, idx: nz[hit], row: rows[hit], generic };
+}
+
 function flowEditHtml(s, sheet) {
   const rows = Array.isArray(s.flow) ? s.flow : [];
   // Vorschläge: feste Namen plus alles, was in anderen Songs schon eingetragen ist
-  const used = state.songs.flatMap((x) => cleanFlow(x.flow));
-  const lists = FLOW_COLS.map(([f]) => {
-    const own = f === 'voc' && profile().name ? [profile().name.trim()] : [];   // eigener Name aus dem Profil
-    const vals = [...new Set([...FLOW_HINTS[f], ...own, ...used.map((r) => r[f]).filter(Boolean)])];
-    return `<datalist id="fl-${f}">${vals.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`;
-  }).join('');
+  const lists = flowLists(flowSuggestions());
   return `
     <h2>Ablauf</h2>
     <p class="small muted" style="margin-top:0">Wer singt wo, wo sind Solos, was braucht der Mischer. Gilt für alle Blätter dieses Songs und geht im Band-Paket mit. In der Song-Ansicht erscheint es klein an den passenden Abschnitten (z. B. „Strophe 2“ auch bei „Verse 2“), sonst als Leiste über dem Blatt.</p>
