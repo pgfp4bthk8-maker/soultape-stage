@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.38 – 29.11.2026
+- **Steuerkreuz bei „Zeile ändern“** (über „✎ Im Blatt ändern“), weil man mit dem Finger selten genau zwischen zwei Buchstaben trifft:
+  - **◀ / ▶** schieben den Cursor um einen Buchstaben. Gedrückt halten lässt ihn weiterlaufen.
+  - **▲ / ▼** übernehmen die Änderung (in die Arbeitsfassung, wie Speichern) und öffnen gleich die Zeile darüber bzw. darunter. Leerzeilen und Soundwechsel werden übersprungen, Akkordzeile + Textzeile zählen als eine Zeile.
+  - Die Tastatur bleibt dabei offen.
+- **Akkord ersetzen**: Steht der Cursor in einem Akkord (z. B. zwischen A und m von `[Am]`), ersetzt ein Akkord-Knopf diesen Akkord, statt einen neuen hineinzuschreiben.
+- Das Feld bei „Zeile ändern“ ist größer: mindestens 5 Zeilen statt 2.
+
 ## 0.1.37 – 29.11.2026
 - **Akkord-Knöpfe zum Einfügen**: Cursor an die Stelle setzen, Akkord antippen – `[Am]` steht dort. Die Tastatur bleibt offen, man kann gleich weitermachen.
   - **Oben** die Akkorde aus dem Blatt, die häufigsten zuerst, in der eigenen Schreibweise (auch `C/E`, `Esus4`, `H7`).

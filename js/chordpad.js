@@ -12,9 +12,19 @@ export function chordPadHtml(pal) {
     + (pal.key.length ? `<div class="cprow cpkey" title="Passend zur Tonart, im Blatt noch nicht verwendet">${pal.key.map((c) => chip(c, ' key')).join('')}</div>` : '');
 }
 
-/** Fügt „[Akkord]“ an der Cursorstelle ein (ersetzt eine Markierung) und meldet die Änderung wie eine Eingabe. */
+/**
+ * Fügt „[Akkord]“ an der Cursorstelle ein (ersetzt eine Markierung) und meldet die Änderung wie eine Eingabe.
+ * Steht der Cursor in einem vorhandenen Akkord („[A|m]“), wird dieser ersetzt – so korrigiert ein Tipp einen
+ * falschen Akkord, und es entsteht nie „[Am[Dm]]“.
+ */
 export function insertChord(ta, chord) {
-  const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  const v = ta.value;
+  let a = ta.selectionStart ?? v.length, b = ta.selectionEnd ?? a;
+  if (a === b) {
+    const open = v.lastIndexOf('[', a - 1), shut = v.lastIndexOf(']', a - 1);
+    const end = v.indexOf(']', a), next = v.indexOf('[', a);
+    if (open > shut && end !== -1 && (next === -1 || end < next)) { a = open; b = end + 1; }
+  }
   ta.setRangeText(`[${chord}]`, a, b, 'end');
   ta.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -38,6 +48,46 @@ export function mountChordPad(box, ta, { text, key }) {
  * Für große Textfelder (Bearbeiten): Die Knopfreihe steht fest über der Tastatur, solange das Feld den Fokus hat.
  * iPad/iPhone schieben die Tastatur über die Seite – visualViewport sagt, wo der sichtbare Teil endet.
  */
+// ---------- Steuerkreuz für den Cursor (seit 0.1.38) ----------
+// ◀ ▶ schieben den Cursor um einen Buchstaben (gedrückt halten = weiterlaufen), ▲ ▼ wechseln die Zeile im Blatt.
+// Mit dem Finger trifft man auf dem iPad selten genau die Stelle zwischen zwei Buchstaben.
+export const cursorPadHtml = () => `<div class="cursorpad">
+  <button type="button" class="cp-up" data-mv="up" title="Zur Zeile darüber (Änderung wird übernommen)">▲</button>
+  <button type="button" class="cp-left" data-mv="left" title="Cursor nach links">◀</button>
+  <button type="button" class="cp-down" data-mv="down" title="Zur Zeile darunter (Änderung wird übernommen)">▼</button>
+  <button type="button" class="cp-right" data-mv="right" title="Cursor nach rechts">▶</button></div>`;
+
+/** Cursor um d Zeichen verschieben; eine Markierung klappt zuerst an ihrem Rand zusammen. */
+export function moveCaret(ta, d) {
+  const a = ta.selectionStart ?? 0, b = ta.selectionEnd ?? a;
+  const p = a !== b ? (d < 0 ? a : b) : Math.max(0, Math.min(ta.value.length, a + d));
+  ta.setSelectionRange(p, p);
+}
+
+export function mountCursorPad(pad, ta, { up = null, down = null } = {}) {
+  let wait = 0, rep = 0;
+  const stop = () => { clearTimeout(wait); clearInterval(rep); wait = rep = 0; };
+  pad.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-mv]');
+    if (!b) return;
+    e.preventDefault();   // Feld behält den Fokus, Tastatur bleibt offen
+    if (document.activeElement !== ta) ta.focus();
+    const d = b.dataset.mv === 'left' ? -1 : b.dataset.mv === 'right' ? 1 : 0;
+    if (!d) return;
+    stop();
+    moveCaret(ta, d);
+    wait = setTimeout(() => { rep = setInterval(() => moveCaret(ta, d), 70); }, 400);
+  });
+  pad.addEventListener('mousedown', (e) => { if (e.target.closest('[data-mv]')) e.preventDefault(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => pad.addEventListener(ev, stop));
+  pad.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mv]');
+    if (!b) return;
+    if (b.dataset.mv === 'up' && up) up();
+    if (b.dataset.mv === 'down' && down) down();
+  });
+}
+
 let placeNow = () => {};   // nur eine Leiste gleichzeitig; die Listener am visualViewport gibt es nur einmal
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', () => placeNow());

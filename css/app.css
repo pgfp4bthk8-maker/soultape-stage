@@ -276,6 +276,21 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 }
 .cpchip.key { color: var(--muted); background: transparent; border-style: dashed; border-color: var(--line); font-weight: 600; }
 .cpchip:active { background: rgba(255, 209, 102, .35); }
+/* Zeile ändern: links Akkord-Knöpfe, rechts das Steuerkreuz (seit 0.1.38) */
+.padrow { display: flex; gap: 14px; align-items: flex-start; }
+.padrow .chordpad { flex: 1; min-width: 0; }
+.cursorpad { flex: none; display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 48px); gap: 6px; }
+.cursorpad button {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg3); color: var(--text);
+  font-size: 20px; cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.cursorpad button:active { background: var(--line); }
+.cursorpad .cp-up { grid-column: 2; grid-row: 1; }
+.cursorpad .cp-left { grid-column: 1; grid-row: 2; }
+.cursorpad .cp-down { grid-column: 2; grid-row: 2; }
+.cursorpad .cp-right { grid-column: 3; grid-row: 2; }
+body.phone .padrow { flex-direction: column-reverse; align-items: stretch; }
+body.phone .cursorpad { align-self: center; }
 /* Bearbeiten: Leiste fest über der Tastatur (Position setzt chordpad.js über visualViewport) */
 .chordbar {
   position: fixed; left: 0; right: 0; top: 0; z-index: 50; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));

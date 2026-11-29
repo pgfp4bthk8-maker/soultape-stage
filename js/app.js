@@ -14,9 +14,9 @@ import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze,
 import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
-import { mountChordPad, floatChordPad } from './chordpad.js';
+import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.37';
+export const APP_VERSION = '0.1.38';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -513,15 +513,36 @@ function openMarkBox(s, ln) {
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
     <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `
     <b>Zeile ändern</b>
-    <div class="small muted">Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und unten einen Akkord antippen. Feld leeren und speichern = Zeile löschen. Eine zusätzliche Zeile im Feld fügt eine neue Zeile ein.</div>
-    <textarea id="lineText" rows="${Math.max(2, n + 1)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(raw)}</textarea>
-    <div class="chordpad" id="linePad"></div>
+    <div class="small muted">Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und unten einen Akkord antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ schieben den Cursor, ▲ ▼ übernehmen die Änderung und gehen zur Zeile darüber/darunter. Feld leeren und speichern = Zeile löschen. Eine zusätzliche Zeile im Feld fügt eine neue Zeile ein.</div>
+    <textarea id="lineText" rows="${Math.max(5, n + 2)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(raw)}</textarea>
+    <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
     <div class="row"><button class="btn primary" id="lineSave">Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
     <details><summary>⇄ Soundwechsel vor dieser Zeile setzen</summary><div class="stack" style="margin-top:10px">${switchForm}</div></details>`;
   ln.before(box);
   // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
   const lt = $('#lineText', box);
   if (lt) mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
+  // ▲ ▼: Änderung übernehmen (wie Speichern) und gleich die Zeile darüber/darunter öffnen
+  const go = (dir) => {
+    const t = lt.value.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+    const changed = t !== raw.replace(/\s+$/, '');
+    const len = changed ? (t ? t.split('\n').length : 0) : n;   // so viele Rohzeilen hat die Zeile jetzt
+    if (changed) { editMarks(s, (l) => l.splice(src, n, ...(t ? t.split('\n') : []))); viewSongKeepScroll(s.id); }
+    const lns = [...document.querySelectorAll('#sheet .ln[data-src]')].filter((e) => !e.classList.contains('switch') && !e.classList.contains('empty'));
+    const target = dir > 0 ? lns.find((e) => +e.dataset.src >= src + len) : lns.filter((e) => +e.dataset.src < src).pop();
+    // Am Anfang/Ende des Blatts: bleibt bei dieser Zeile
+    const next = target || (changed ? lns.find((e) => +e.dataset.src >= src) || lns.filter((e) => +e.dataset.src < src).pop() : null);
+    if (!next) { lt.focus(); return; }
+    openMarkBox(s, next);
+    const nb = $('#sheet .markbox'), nt = $('#lineText', nb);
+    if (nt) { nt.focus(); nt.setSelectionRange(0, 0); }
+    // Sichtbar halten: unter Kopf- und Notenleiste, über der Tastatur
+    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const topLimit = ($('.sheetbar')?.getBoundingClientRect().bottom || 0) + 8;
+    const r = nb.getBoundingClientRect();
+    if (r.top < topLimit || r.top > bottom - 160) window.scrollBy(0, r.top - topLimit - 40);
+  };
+  if (lt) mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
   const done = (change) => { editMarks(s, change); viewSongKeepScroll(s.id); };
   const inp = $('#markText', box);
   box.querySelectorAll('[data-chip]').forEach((c) => c.onclick = () => {
