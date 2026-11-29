@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.34 – 29.11.2026
+- **Automatisch scrollen**: In der Notenleiste gibt es jetzt `−  ▶ 1,0×  +`. ▶ startet das Scrollen, ⏸ hält es an. Das Blatt läuft gleichmäßig so, dass es zum Liedende unten ankommt. Ist keine Dauer eingetragen, rechnet die App mit 3:30.
+- **− und +** machen es um je 10 % langsamer oder schneller. Das eingestellte Tempo merkt sich die App pro Song. Es steht in der Sicherung, geht aber nicht in Pakete an die Band.
+- Die Geschwindigkeit wird laufend neu berechnet: Wird das Blatt kürzer oder länger (Zeilen geändert, Schriftgröße, iPad gedreht), kommt es trotzdem pünktlich unten an.
+- **Wischen und Tipp-Blättern** funktionieren wie bisher. Danach läuft das Scrollen an der neuen Stelle weiter.
+- Beim Wechsel zu einem anderen Song und unten am Blatt hält es an. Kein Pop-up, keine Meldung.
+- **Akkorde in Kästchen**: Jeder Akkord hat einen leicht hinterlegten Rahmen in seiner Farbe. So sind auch dicht aufeinanderfolgende Akkorde (z. B. „H E D#“) auf einen Blick getrennt. Akkorde ohne Text am Zeilenende stehen etwas weiter auseinander.
+- **Reine Akkordzeilen** wie `[Am][F][C][G]` haben keine leere Halbzeile mehr darunter – das Blatt wird kompakter.
+- Taktstriche `|` erscheinen weiter grau zwischen den Kästchen, wenn sie im Blatt stehen (z. B. `| Am | F | C | G |`).
+
 ## 0.1.33 – 22.11.2026
 - **Mehr Überschriften werden erkannt**: „Vers“, „Vers 2“, „2. Strophe“, „3. Verse“, „Verse2“, „Str1“, „Pre“, „Pre Chorus“, „Vorrefrain“, „Einleitung“, „Schluss“, Soli mit Instrument („Gitarrensolo“, „Git-Solo“, „Piano Solo“), dazu Wiederholungen wie „Chorus (2x)“ und Formen in eckigen Klammern wie `[Git-Solo]`.
 - Das behebt **fehlende Schilder**: Nach dem Chorus fehlte bei „Vers 2“ das Schild zurück auf den Standard (Mein Sound), und der Ablauf für Gesang und Mischpult fand diese Abschnitte nicht.

@@ -13,8 +13,9 @@ import { mountRig, mountSong } from './mine-edit.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
 import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
+import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 
-export const APP_VERSION = '0.1.33';
+export const APP_VERSION = '0.1.34';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -323,6 +324,8 @@ function viewSong(id) {
     <div class="sheetbar${shows('chords') ? '' : ' nochords'}">
       <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Original' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button></div>
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
+      ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
+        <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
       ${sheet ? `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? 'Fertig' : '✎<span class="lbl-long"> Im Blatt ändern</span>'}</button>` : ''}
       ${sheet && !ui.mark ? '<button class="btn prep-only" id="tidyBtn" title="Zeilen ordnen: wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">↵<span class="lbl-long"> Zeilen ordnen</span></button>' : ''}
       ${shows('metro') ? (s.bpm ? `<button class="btn metrobtn ${metroOn(s) ? 'primary' : ''}" id="metroBtn" title="Metronom ein/aus">♩ ${s.bpm}</button>`
@@ -367,6 +370,31 @@ function viewSong(id) {
   $('#fsDown').onclick = () => { state.settings.fontSize = Math.max(14, (state.settings.fontSize || 22) - 2); persist(); document.documentElement.style.setProperty('--font', state.settings.fontSize + 'px'); tidyChordRows(); };
   $('#fsUp').onclick = () => { state.settings.fontSize = Math.min(48, (state.settings.fontSize || 22) + 2); persist(); document.documentElement.style.setProperty('--font', state.settings.fontSize + 'px'); tidyChordRows(); };
   tidyChordRows();
+
+  // Automatisch scrollen: läuft beim Neuzeichnen desselben Songs weiter, stoppt beim Songwechsel und im Ändern-Modus
+  if (autoRunning() && (!autoRunning(s.id) || ui.mark || !sheet)) stopAuto();
+  const asPlay = $('#asPlay');
+  if (asPlay) {
+    const paint = () => {
+      const on = autoRunning(s.id);
+      asPlay.innerHTML = `${on ? '⏸' : '▶'} ${rateText(s.scrollRate)}`;
+      asPlay.classList.toggle('on', on);
+    };
+    const opts = () => ({ key: s.id, sec: s.durationSec, rate: s.scrollRate, busy: () => !!glideRaf, onStop: paint });
+    const setRate = (dir) => {
+      const r = stepRate(s.scrollRate, dir);
+      if (r === 1) delete s.scrollRate; else s.scrollRate = r;
+      persist();
+      setAutoRate(r);
+      paint();
+    };
+    asPlay.onclick = () => { if (autoRunning(s.id)) stopAuto(); else startAuto(opts()); paint(); };
+    $('#asDown').onclick = () => setRate(-1);
+    $('#asUp').onclick = () => setRate(1);
+    // Läuft es schon (gleicher Song neu gezeichnet): Dauer übernehmen und Knopf hier wieder anmelden
+    if (autoRunning(s.id)) { setAutoSec(s.durationSec); setAutoRate(cleanRate(s.scrollRate)); setAutoStop(paint); }
+    paint();
+  }
 
   // Tippen rechts = weiter, links = zurück (sanft, um ca. zwei Drittel des Bildschirms)
   const sh = $('#sheet');
@@ -1600,7 +1628,7 @@ function route() {
   adoptStored();
   const h = location.hash || '#/';
   const [, view, arg] = h.split('/');
-  if (view !== 'song') { keepAwake(false); stopMetro(); document.body.classList.remove('metro-bottom'); }
+  if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
   if (view === 'song' && arg) return viewSong(arg);
   if (view === 'bearbeiten' && arg) return viewEdit(arg);

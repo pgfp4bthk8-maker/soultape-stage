@@ -517,6 +517,11 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
       case 'lyric': {
         const hasChord = r.segs.some((s) => s.chord !== null);
         if (!hasChord) { html.push(`<div class="ln lyr${ch}">${esc(r.segs.map((s) => s.text).join('')) || '&nbsp;'}</div>`); break; }
+        // Nur Akkorde, kein Text ([Am][F][C][G]): wie eine Akkordzeile zeigen – ohne leere Textzeile darunter
+        if (r.segs.every((s) => !s.text.trim())) {
+          const cs = r.segs.map((s) => (s.chord || '').trim()).filter(Boolean);
+          if (cs.length) { html.push(`<div class="ln chords${ch}">${cs.map((c) => chordHtml(c, opt)).join(' ')}</div>`); break; }
+        }
         // Jedes Wort wird ein eigener Baustein, damit lange Zeilen auf dem iPad umbrechen
         // statt rechts aus dem Bild zu laufen. Der Akkord sitzt über dem ersten Wort seines Abschnitts.
         // Steht ein Akkord mitten im Wort („trou[D5]ble“), bleiben beide Teile zusammen (.glue).
@@ -525,7 +530,8 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
           const c = s.chord === null ? '' : (s.chord.trim() ? chordHtml(s.chord.trim(), opt) : '');
           (s.text.match(WORD_RE) || [s.text]).forEach((w, k) => units.push({ c: k === 0 ? c : '', t: w }));
         }
-        const seg = (u) => `<span class="seg"><span class="sc">${u.c || '&nbsp;'}</span><span class="st">${u.t ? textHtml(u.t) : '&nbsp;'}</span></span>`;
+        // .e = Akkord ohne eigenes Wort (z. B. mehrere Akkorde am Zeilenende): etwas mehr Abstand zum nächsten
+        const seg = (u) => `<span class="seg${u.t.trim() ? '' : ' e'}"><span class="sc">${u.c || '&nbsp;'}</span><span class="st">${u.t ? textHtml(u.t) : '&nbsp;'}</span></span>`;
         const out = [];
         let group = [];
         const flush = () => {
