@@ -16,7 +16,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.43';
+export const APP_VERSION = '0.1.44';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -200,22 +200,24 @@ let tidyT = 0;
 window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(tidyChordRows, 150); });
 
 // ---------- Rahmen ----------
-// songTop: in der Song-Ansicht ersetzt diese Leiste (◀ Titel ▶) Marke und Menü – fest oben, verschwindet nie.
-// Seit 0.1.43 auf der Bühne und in der Vorbereitung gleich (Wunsch des Nutzers); das Menü erreicht man über
-// einen Tipp auf den Titel (zurück zur Liste).
+// songTop: Song-Ansicht, Zeile ◀ Titel ▶ – fest oben, verschwindet nie.
+//  Bühne: ersetzt Marke und Menü (seit 0.1.36).
+//  Vorbereitung: zweite Zeile unter dem Menü (seit 0.1.44 – in 0.1.43 ersetzte sie auch hier das Menü, dann
+//  fehlten Songs/Setlisten/Einstellungen samt Sicherungs-Ampel; das wollte der Nutzer nicht).
 function shell(active, body, { songTop = '' } = {}) {
   const bk = backupStatus();
   document.body.classList.toggle('stage', isStage());
   document.body.classList.toggle('nonord', !shows('nord'));
   document.body.classList.toggle('nowing', !shows('wing'));
   document.documentElement.style.setProperty('--font', (state.settings.fontSize || 22) + 'px');
-  const top = songTop ? `
+  const top = songTop && isStage() ? `
     <header class="top songtop">
       ${songTop}
-      <button class="mode ${isStage() ? 'stage' : ''}" id="modeBtn">${isStage() ? 'Bühne' : '<span class="lbl-long">Vorbereitung</span><span class="lbl-short">Vorb.</span>'}</button>
+      <button class="mode stage" id="modeBtn">Bühne</button>
     </header>` : '';
+  const songRow = songTop && !isStage() ? `<div class="songtop songrow">${songTop}</div>` : '';
   app.innerHTML = top ? `${top}<main>${body}</main>` : `
-    <header class="top">
+    <header class="top${songRow ? ' withsong' : ''}">
       <a class="brand" href="#/"><i></i><span class="lbl-long">SoulTape Stage</span></a>
       <nav>
         <a href="#/" class="${active === 'songs' ? 'on' : ''}">Songs</a>
@@ -226,6 +228,7 @@ function shell(active, body, { songTop = '' } = {}) {
       <span class="spacer"></span>
       <span class="ver" title="Version der App">v${APP_VERSION}</span>
       <button class="mode ${isStage() ? 'stage' : ''}" id="modeBtn">${isStage() ? 'Bühne' : '<span class="lbl-long">Vorbereitung</span><span class="lbl-short">Vorb.</span>'}</button>
+      ${songRow}
     </header>
     <main>${body}</main>`;
   applyLayout();

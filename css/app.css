@@ -49,8 +49,11 @@ a { color: inherit; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--muted); font-size: 15px; }
 .top nav a.on { background: var(--bg3); color: var(--text); }
-/* Bühne, Song-Ansicht (seit 0.1.36): ◀ vorheriges · Nummer + Titel · nächstes ▶ – immer sichtbar, eine Zeile */
+/* Song-Ansicht (seit 0.1.36): ◀ vorheriges · Nummer + Titel · nächstes ▶ – immer sichtbar, eine Zeile.
+   Bühne: ersetzt das Menü; Vorbereitung: zweite Zeile im Kopf unter dem Menü (.songrow, seit 0.1.44) */
 .songtop { gap: 8px; }
+.top.withsong { flex-wrap: wrap; row-gap: 6px; }
+.songrow { flex: 1 0 100%; display: flex; align-items: center; padding-top: 6px; border-top: 1px solid var(--line); }
 .songtop .stitle {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
   text-decoration: none; font-size: 22px; line-height: 1.2; padding: 4px 6px;

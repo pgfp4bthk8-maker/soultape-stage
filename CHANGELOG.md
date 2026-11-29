@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.44 – 29.11.2026
+- **Menüzeile in der Vorbereitung wieder da**: In 0.1.43 ersetzte die Zeile `◀ Titel ▶` in der Song-Ansicht auch in der Vorbereitung das Menü – Songs, Setlisten, Lexikon, Einstellungen und die Sicherungs-Ampel fehlten. Jetzt steht in der Vorbereitung oben wieder das Menü und darunter fest die Zeile `◀ Titel ▶`. Auf der Bühne bleibt es bei der einen Zeile.
+
 ## 0.1.43 – 29.11.2026
 - **Songs blättern auch in der Vorbereitung**: Die Kopfleiste `◀ vorheriges · Titel · nächstes ▶` gibt es jetzt in beiden Modi. Zu Einstellungen und Lexikon geht es über einen Tipp auf den Titel (zurück zur Liste).
 - **Ablauf direkt im Blatt setzen**: Unter „✎ Im Blatt ändern“ auf eine Abschnitts-Überschrift tippen (Verse, Chorus, Bridge …) – oben im Feld steht dann **„Ablauf: Chorus 2“** mit Gesang, Solo und Effekt/Hinweis, dazu Namen und Begriffe zum Antippen. Bei Gesang hängt ein zweiter Name mit „+“ an.
