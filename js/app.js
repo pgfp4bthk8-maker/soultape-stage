@@ -15,7 +15,7 @@ import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } f
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 
-export const APP_VERSION = '0.1.34';
+export const APP_VERSION = '0.1.35';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');

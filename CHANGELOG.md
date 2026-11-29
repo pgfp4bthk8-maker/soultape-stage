@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.35 – 29.11.2026
+- **Kein Zoom mehr durch zwei schnelle Tipps**: Auf dem iPad hat Safari die Seite vergrößert, wenn man zweimal schnell z. B. auf „+“ beim automatischen Scrollen getippt hat. Jetzt zählt jeder Tipp als Tipp – zweimal „+“ ist zweimal schneller, zweimal Tipp-Blättern ist zweimal blättern. Gilt in der ganzen App.
+
 ## 0.1.34 – 29.11.2026
 - **Automatisch scrollen**: In der Notenleiste gibt es jetzt `−  ▶ 1,0×  +`. ▶ startet das Scrollen, ⏸ hält es an. Das Blatt läuft gleichmäßig so, dass es zum Liedende unten ankommt. Ist keine Dauer eingetragen, rechnet die App mit 3:30.
 - **− und +** machen es um je 10 % langsamer oder schneller. Das eingestellte Tempo merkt sich die App pro Song. Es steht in der Sicherung, geht aber nicht in Pakete an die Band.

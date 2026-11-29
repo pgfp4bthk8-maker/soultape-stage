@@ -22,6 +22,10 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+/* Kein Zoom durch zwei schnelle Tipps (seit 0.1.35): Auf der Bühne zählt jeder Tipp als Tipp – zweimal „+“ ist
+   zweimal schneller, zweimal Tipp-Blättern ist zweimal blättern. Scrollen und Zwei-Finger-Zoom bleiben möglich.
+   Zusätzlich an allem, was man antippt, falls ein Element den Wert vom Seitenrand nicht übernimmt. */
+html, body, button, a, input, select, textarea, label, .btn, .chip, .sheet { touch-action: manipulation; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 17px; line-height: 1.45;
