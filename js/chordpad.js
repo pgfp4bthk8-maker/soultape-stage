@@ -114,8 +114,53 @@ export function mountCursorPad(pad, ta, { up = null, down = null } = {}) {
 
 let placeNow = () => {};   // nur eine Leiste gleichzeitig; die Listener am visualViewport gibt es nur einmal
 if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', () => placeNow());
-  window.visualViewport.addEventListener('scroll', () => placeNow());
+  window.visualViewport.addEventListener('resize', () => placeNow(true));    // Tastatur auf/zu, Drehen
+  window.visualViewport.addEventListener('scroll', () => placeNow(false));
+}
+
+/** Sichtbarer Bereich (Seitenkoordinaten wie getBoundingClientRect): unter Kopf-/Notenleiste, über Tastatur bzw. Leiste. */
+function visibleArea(bar) {
+  const vv = window.visualViewport;
+  const vTop = vv ? vv.offsetTop : 0, vBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  const sb = document.querySelector('.sheetbar');
+  const top = Math.max(vTop, sb ? sb.getBoundingClientRect().bottom : 0) + 8;
+  const bottom = (bar && bar.classList.contains('docked') ? bar.getBoundingClientRect().top : vBottom) - 8;
+  return { top, bottom };
+}
+/** Textfeld nach oben in den sichtbaren Bereich holen, wenn es (teilweise) verdeckt ist – oder immer (force). */
+export function keepVisible(ta, bar, force = false) {
+  if (!ta || !ta.isConnected) return;
+  const a = visibleArea(bar), r = ta.getBoundingClientRect();
+  if (force || r.top < a.top || r.bottom > a.bottom) window.scrollBy(0, r.top - a.top);
+}
+
+/**
+ * „Zeilen ändern“ (seit 0.1.40): Akkord-Knöpfe und Steuerkreuz (el) docken über der Tastatur an, solange das Feld
+ * den Fokus hat. Sonst rutschen sie beim Weiterschieben mit ▼ unter die aufgeklappte iPad-Tastatur.
+ */
+export function dockPad(el, ta) {
+  const place = (resized) => {
+    if (!el.isConnected || !el.classList.contains('docked')) return;
+    const vv = window.visualViewport;
+    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    el.style.top = Math.max(0, bottom - el.offsetHeight) + 'px';
+    if (resized && document.activeElement === ta) keepVisible(ta, el);
+  };
+  const on = () => {
+    if (!el.isConnected) return;
+    el.classList.add('docked');
+    document.body.classList.add('cbar');
+    placeNow = place;
+    place(true);
+    // Nach dem Aufklappen der Tastatur (Animation) noch einmal: Feld darf nicht dahinter liegen
+    setTimeout(() => { if (document.activeElement === ta) { place(false); keepVisible(ta, el); } }, 450);
+  };
+  const off = () => { el.classList.remove('docked'); el.style.top = ''; document.body.classList.remove('cbar'); };
+  ta.addEventListener('focus', on);
+  ta.addEventListener('click', () => { if (!el.classList.contains('docked')) on(); });   // falls das Fokus-Ereignis ausbleibt
+  ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta || !ta.isConnected) off(); }, 150));
+  if (document.activeElement === ta) on();
+  return { on, off };
 }
 let closePrev = () => {};
 export function floatChordPad(ta, opts) {

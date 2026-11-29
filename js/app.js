@@ -14,9 +14,9 @@ import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze,
 import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
-import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
+import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, dockPad, keepVisible } from './chordpad.js';
 
-export const APP_VERSION = '0.1.39';
+export const APP_VERSION = '0.1.40';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -495,6 +495,7 @@ const BLOCK_BEFORE = 2, BLOCK_LINES = 6;
 function closeMarkBox() {
   const old = $('#sheet .markbox'); if (old) old.remove();
   document.querySelectorAll('#sheet .inbox').forEach((e) => e.classList.remove('inbox'));
+  document.body.classList.remove('cbar');   // angedockte Knopfreihe ist mit dem Feld weg
 }
 
 /**
@@ -565,14 +566,17 @@ function openMarkBox(s, ln, focus = null) {
     if (!host) { lt.focus(); return; }
     openMarkBox(s, host, want);
     const nb = $('#sheet .markbox'), nt = $('#lineText', nb);
-    if (nt) nt.focus();
-    // Sichtbar halten: unter Kopf- und Notenleiste, über der Tastatur
-    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    const topLimit = ($('.sheetbar')?.getBoundingClientRect().bottom || 0) + 8;
-    const r = nb.getBoundingClientRect();
-    if (r.top < topLimit || r.top > bottom - 160) window.scrollBy(0, r.top - topLimit - 40);
+    if (!nt) return;
+    nt.focus();
+    if (nb._dock) nb._dock.on();
+    // Textfeld immer oben in den sichtbaren Bereich (unter der Notenleiste) – so wandert es nie unter die Tastatur
+    keepVisible(nt, $('.padrow', nb), true);
   };
-  if (lt) mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
+  if (lt) {
+    mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
+    // Akkord-Knöpfe + Steuerkreuz über der Tastatur, solange im Feld geschrieben wird
+    box._dock = dockPad($('.padrow', box), lt);
+  }
   const done = (change) => { editMarks(s, change); viewSongKeepScroll(s.id); };
   const inp = $('#markText', box);
   box.querySelectorAll('[data-chip]').forEach((c) => c.onclick = () => {

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1.40 – 29.11.2026
+- **Knöpfe verschwinden nicht mehr hinter der Tastatur**: Bei „Zeilen ändern“ stehen Akkord-Knöpfe und Steuerkreuz fest direkt über der iPad-Tastatur, solange man im Feld schreibt – genau wie unter „Bearbeiten“. Vorher rutschten sie beim Weitertippen mit ▼ nach unten unter die aufgeklappte Tastatur.
+- Nach jedem Weiterschieben des Ausschnitts steht das Textfeld oben im sichtbaren Bereich, direkt unter der Notenleiste.
+
 ## 0.1.39 – 29.11.2026
 - **„Zeilen ändern“ zeigt einen Ausschnitt des Blatts**: Im Feld steht die angetippte Zeile mit ihren Nachbarn (2 davor, zusammen 6 Zeilen) statt nur einer Zeile. Der Cursor steht am Anfang der angetippten Zeile. Im Blatt nimmt das Feld den Platz dieser Zeilen ein, nichts steht doppelt.
 - **▲ / ▼** bewegen den Cursor innerhalb des Felds eine Zeile hoch oder runter, an dieselbe Stelle in der Zeile. Erst am oberen oder unteren Rand übernehmen sie die Änderung (Arbeitsfassung) und schieben den Ausschnitt eine Zeile weiter – so kann man durch das ganze Blatt gehen.
