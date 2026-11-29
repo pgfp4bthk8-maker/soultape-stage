@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.36 – 29.11.2026
+- **Liedtitel bleibt auf der Bühne immer sichtbar**: In der Song-Ansicht zeigt die Kopfleiste oben `◀ vorheriges · Nummer + Titel · nächstes ▶` und bleibt beim Scrollen stehen.
+- **◀ / ▶ jederzeit**: Springen zum vorherigen oder nächsten Lied geht jetzt von überall im Blatt, nicht nur am Ende. Kommt man aus einer Setliste, gilt deren Reihenfolge; vor einer Pause steht ⏸ am Knopf. Ein Tipp auf den Titel führt zurück zur Setliste bzw. Songliste.
+- Am Handy nur `◀ Titel ▶` – den nächsten Titel zeigt weiter der Knopf in der Notenleiste.
+- Darunter steht auf der Bühne nur noch eine schmale Zeile mit Interpret, Dauer, Tempo und „Song x von y“ – das Blatt beginnt weiter oben.
+- In der Vorbereitung bleibt die Kopfleiste wie bisher (Songs, Setlisten, Lexikon, Einstellungen).
+
 ## 0.1.35 – 29.11.2026
 - **Kein Zoom mehr durch zwei schnelle Tipps**: Auf dem iPad hat Safari die Seite vergrößert, wenn man zweimal schnell z. B. auf „+“ beim automatischen Scrollen getippt hat. Jetzt zählt jeder Tipp als Tipp – zweimal „+“ ist zweimal schneller, zweimal Tipp-Blättern ist zweimal blättern. Gilt in der ganzen App.
 

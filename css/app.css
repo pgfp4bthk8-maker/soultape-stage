@@ -49,6 +49,26 @@ a { color: inherit; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--muted); font-size: 15px; }
 .top nav a.on { background: var(--bg3); color: var(--text); }
+/* Bühne, Song-Ansicht (seit 0.1.36): ◀ vorheriges · Nummer + Titel · nächstes ▶ – immer sichtbar, eine Zeile */
+.songtop { gap: 8px; }
+.songtop .stitle {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none; font-size: 22px; line-height: 1.2; padding: 4px 6px;
+}
+.songtop .stitle b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.songtop .sbtn {
+  flex: 0 0 21%; min-width: 48px; min-height: 44px; display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2);
+  text-decoration: none; font-size: 15px; font-weight: 700; color: var(--text);
+}
+.songtop .sbtn.next { justify-content: flex-end; }
+.songtop .sbtn .nt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600; color: var(--muted); }
+.songtop .sbtn.off { opacity: .3; justify-content: center; }
+.songtop .sbtn .gmark { flex: none; }
+/* Titel steht oben fest – darunter nur noch eine schmale Zeile mit Interpret, Dauer, Tempo, Setliste */
+body.stage .songhead h1 { display: none; }
+body.stage .songhead .titles { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+body.stage .songhead .listctx { margin-top: 0; }
 .mode {
   border: 1px solid var(--line); background: var(--bg2); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer;
 }
@@ -374,6 +394,12 @@ body.phone .top nav a { display: inline-flex; align-items: center; gap: 3px; whi
 body.phone .top nav a .lbl-short { font-size: 18px; line-height: 1; }
 body.phone .top nav a .bk { width: 18px; height: 18px; margin-left: 3px; }
 body.phone .top .ver { display: none; }
+/* Handy: nur ◀ Titel ▶ – die Nachbartitel zeigt der Knopf „nächster Song“ in der Notenleiste */
+body.phone .songtop { gap: 6px; }
+body.phone .songtop .sbtn { flex: 0 0 auto; min-width: 44px; padding: 6px 10px; justify-content: center; }
+body.phone .songtop .sbtn .nt { display: none; }
+body.phone .songtop .stitle { font-size: 18px; padding: 4px 2px; }
+body.phone .songtop .mode { padding-left: 10px; padding-right: 10px; }
 body.phone .mode { padding: 8px 10px; flex: none; }
 body.phone main { padding: 10px 12px; }
 body.phone h1 { font-size: 22px; }

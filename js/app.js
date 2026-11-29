@@ -15,7 +15,7 @@ import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } f
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 
-export const APP_VERSION = '0.1.35';
+export const APP_VERSION = '0.1.36';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -199,13 +199,19 @@ let tidyT = 0;
 window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(tidyChordRows, 150); });
 
 // ---------- Rahmen ----------
-function shell(active, body) {
+// songTop: auf der Bühne in der Song-Ansicht ersetzt diese Leiste (◀ Titel ▶) Marke und Menü – fest oben, verschwindet nie
+function shell(active, body, { songTop = '' } = {}) {
   const bk = backupStatus();
   document.body.classList.toggle('stage', isStage());
   document.body.classList.toggle('nonord', !shows('nord'));
   document.body.classList.toggle('nowing', !shows('wing'));
   document.documentElement.style.setProperty('--font', (state.settings.fontSize || 22) + 'px');
-  app.innerHTML = `
+  const top = isStage() && songTop ? `
+    <header class="top songtop">
+      ${songTop}
+      <button class="mode stage" id="modeBtn">Bühne</button>
+    </header>` : '';
+  app.innerHTML = top ? `${top}<main>${body}</main>` : `
     <header class="top">
       <a class="brand" href="#/"><i></i><span class="lbl-long">SoulTape Stage</span></a>
       <nav>
@@ -289,6 +295,19 @@ function viewSong(id) {
   const markExtra = myPlan ? (i) => soundBadges(myPlan.at.get(i)) : null;
   const secExtra = flowM ? (i) => { const r = flowM.at.get(i); return r ? `<span class="flbad">${r.map(flowBadges).join('')}</span>` : ''; } : null;
 
+  // Bühne: feste Kopfleiste mit ◀ vorheriges · Nummer + Titel · nächstes ▶ (Tippen auf den Titel = zurück zur Liste)
+  const navBtn = (x, dir) => {
+    if (!x) return `<span class="sbtn ${dir} off" aria-hidden="true">${dir === 'prev' ? '◀' : '▶'}</span>`;
+    const pause = dir === 'next' && ctx && ctx.breakBefore ? `<span class="pausehint">⏸</span> ` : '';
+    const sw = dir === 'next' && toInst ? instSwitchMark(toInst) + ' ' : '';
+    const t = `<span class="nt">${esc(x.title)}</span>`;
+    const tip = dir === 'prev' ? `Vorheriges Lied: ${x.title}` : `${ctx && ctx.breakBefore ? ctx.breakBefore + ' – danach: ' : 'Nächstes Lied: '}${x.title}`;
+    return `<a class="sbtn ${dir}" href="#/song/${x.id}"${navPos(x)} title="${esc(tip)}">${dir === 'prev' ? `◀ ${t}` : `${pause}${sw}${t} ▶`}</a>`;
+  };
+  const songTop = `${navBtn(prev, 'prev')}
+    <a class="stitle" href="${ctx ? `#/liste/${ctx.list.id}` : '#/'}" title="Zurück zur ${ctx ? 'Setliste' : 'Songliste'}">${noTag(s)}<b>${esc(s.title)}</b></a>
+    ${navBtn(next, 'next')}`;
+
   shell('songs', `
     <div class="songhead">
       <div class="titles">
@@ -345,14 +364,14 @@ function viewSong(id) {
       ${next ? `<a class="btn" href="#/song/${next.id}"${navPos(next)}>${ctx && ctx.breakBefore ? `<span class="pausehint">⏸ ${esc(ctx.breakBefore)} – danach:</span> ` : ''}${toInst ? instSwitchMark(toInst) + ' ' : ''}${esc(next.title)} ▶</a>`
         : (ctx ? '<span class="btn" style="flex:1;opacity:.6">Ende der Liste</span>' : '<span style="flex:1"></span>')}
     </div>
-    ${metroOn(s) && metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent, bottom: true }) : ''}`);
+    ${metroOn(s) && metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent, bottom: true }) : ''}`, { songTop });
   document.body.classList.toggle('metro-bottom', metroOn(s) && !!metroCfg().bottom);
   const mel = $('#metro');
   if (mel) startMetro(mel, { key: s.id, bpm: s.bpm, beats: s.beats || 4, accent: !!metroCfg().accent, click: !!metroCfg().click });
   else stopMetro();
   const mtb = $('#metroBtn');
   if (mtb) mtb.onclick = () => { state.settings.metro = { ...metroCfg(), off: !metroCfg().off }; persist(); viewSongKeepScroll(id); };
-  app.querySelectorAll('.songnav a[data-pos], .nextbtn[data-pos]').forEach((a) => a.addEventListener('click', () => { state.settings.navList = { id: ctx.list.id, pos: +a.dataset.pos }; persist(); }));
+  app.querySelectorAll('.songnav a[data-pos], .nextbtn[data-pos], .songtop a[data-pos]').forEach((a) => a.addEventListener('click', () => { state.settings.navList = { id: ctx.list.id, pos: +a.dataset.pos }; persist(); }));
 
   keepAwake(true);
   window.scrollTo(0, 0);
