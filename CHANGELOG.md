@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.42 – 29.11.2026
+- **„Zeilen ändern“: Hochschieben bis zum Liedanfang klappt jetzt.** Schob man den Ausschnitt mit ▲ über die angetippte Stelle hinaus nach oben, rutschte das Feld samt Steuerkreuz bei jedem Schritt nach oben – weg vom Finger und zuletzt unter die Notenleiste. Dadurch schien ▲ „hängen zu bleiben“, und ganz oben reagierte ▼ erst nach einem Tipp auf ▶.
+- Jetzt bleibt das Feld auch nach oben stehen. Zeilen über dem Feld, die gerade auch im Feld stehen, werden nur blass dargestellt statt ausgeblendet.
+- Beim Öffnen beginnt das Feld nie unter der Notenleiste.
+- **Liedende klar erkennbar**: Unter jedem Blatt war eine halbe Seite leer (die App hängte 60 % der Bildschirmhöhe an). Jetzt folgen nach der letzten echten Zeile zwei Zeilen Abstand, dann eine Linie mit **■ ENDE** und direkt darunter die Knöpfe zum vorherigen/nächsten Lied.
+- Leerzeilen am Ende eines Blatts werden nicht mehr angezeigt (das Blatt selbst bleibt unverändert).
+- Das automatische Scrollen kommt weiter genau zum Liedende unten an. Nur beim „✎ Im Blatt ändern“ gibt es unten zusätzlichen Platz, damit das Feld auch bei den letzten Zeilen über die Tastatur passt.
+
 ## 0.1.41 – 29.11.2026
 - **„Zeilen ändern“: Das Feld bleibt beim Weiterschieben an seinem Platz.** Mit ▲ ▼ wechselt nur der Text im Feld, nichts wird neu gezeichnet, die Seite scrollt nicht. Steuerkreuz und Akkord-Knöpfe können so nicht mehr unter die iPad-Tastatur rutschen (das Andocken aus 0.1.40 hat auf dem iPad nicht zuverlässig funktioniert und ist wieder entfernt).
 - **Knöpfe über dem Textfeld**: Akkord-Knöpfe und Steuerkreuz stehen jetzt oberhalb des Felds – die Tastatur kommt von unten.

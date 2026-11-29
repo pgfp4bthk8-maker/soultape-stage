@@ -518,6 +518,8 @@ function textHtml(t) {
 export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtra = null, markExtra = null } = {}) {
   const opt = { steps, notation, flats: prefersFlats(key, steps) };
   const rows = parseSheet(raw);
+  // Leerzeilen am Blattende nicht zeigen – das Lied endet mit der letzten echten Zeile (seit 0.1.42; Rohtext bleibt)
+  while (rows.length && rows[rows.length - 1].type === 'empty') rows.pop();
   const html = [];
   let markNo = 0;  // Zähler der Marken (Abschnitte + Medley-Trenner) – markExtra(i) hängt „Mein Sound“ an (siehe markerNames)
   let secNo = 0;   // Zähler der Abschnitte – secExtra(i) hängt z. B. die Ablauf-Schilder an (siehe sectionNames)

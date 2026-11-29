@@ -236,7 +236,16 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 .sheetbar .grp { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .sheetbar .grp button { min-width: 44px; min-height: 44px; border: 0; background: var(--bg2); cursor: pointer; font-weight: 700; }
 .sheetbar .grp span { padding: 0 10px; min-width: 58px; text-align: center; font-size: 14px; }
-.sheet { font-size: var(--font); padding: 12px 0 60vh; user-select: none; -webkit-user-select: none; }
+.sheet { font-size: var(--font); padding: 12px 0 0; user-select: none; -webkit-user-select: none; }
+/* Liedende (seit 0.1.42, statt 60 % leerer Bildschirmhöhe): zwei Zeilen Abstand nach der letzten Zeile, dann Linie mit „■ Ende“ */
+.sheetend {
+  font-size: var(--font); margin-top: 2.6em; display: flex; align-items: center; gap: .6em;
+  color: var(--section); font-weight: 700; user-select: none; -webkit-user-select: none;
+}
+.sheetend::before, .sheetend::after { content: ''; flex: 1; height: 2px; background: var(--section); opacity: .55; }
+.sheetend span { font-size: .75em; letter-spacing: .08em; white-space: nowrap; }
+/* Nur beim Ändern im Blatt: Platz unter allem, damit ein Feld bei den letzten Zeilen über die Tastatur passt */
+.sheet.marking ~ .songnav { margin-bottom: 45vh; }
 .sheet .ln { min-height: 1.3em; }
 .sheet .ln.empty { height: .7em; min-height: 0; }
 .sheet .sec { color: var(--section); font-weight: 700; margin-top: .5em; }
@@ -266,6 +275,7 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 .sheet .markbox { font-size: 16px; margin: 10px 0; border: 2px solid var(--switch-bg); user-select: auto; -webkit-user-select: auto; }
 .sheet .markbox textarea { min-height: 0; font-size: 18px; width: 100%; }
 .sheet .markbox summary { cursor: pointer; padding: 6px 0; color: var(--muted); }
+.sheet .infield { opacity: .3; }   /* über dem Feld, steht aber gerade auch im Feld (Ausschnitt nach oben geschoben) */
 .sheet .inbox { display: none !important; }   /* Zeilen, die gerade im Feld „Zeilen ändern“ stehen (gegen .pair/.chords) */
 /* Akkord-Knöpfe zum Einfügen (seit 0.1.37): oben Akkorde des Blatts, darunter blasser die der Tonart */
 .cprow { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -16,7 +16,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.41';
+export const APP_VERSION = '0.1.42';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -360,6 +360,7 @@ function viewSong(id) {
     ${flowBar}
     <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr, notation: notation(), key: s.key, secExtra, markExtra }) :
       `<p class="muted" style="font-size:17px">Noch kein Leadsheet. <span class="prep-only">Unter <a href="#/import">Leadsheets importieren</a> kannst du deine ChordPro-Datei einlesen.</span></p>`}</div>
+    ${sheet ? '<div class="sheetend" aria-label="Ende des Lieds"><span>■ ENDE</span></div>' : ''}
     <div class="songnav">
       ${prev ? `<a class="btn" href="#/song/${prev.id}"${navPos(prev)}>◀ ${esc(prev.title)}</a>` : '<span style="flex:1"></span>'}
       ${next ? `<a class="btn" href="#/song/${next.id}"${navPos(next)}>${ctx && ctx.breakBefore ? `<span class="pausehint">⏸ ${esc(ctx.breakBefore)} – danach:</span> ` : ''}${toInst ? instSwitchMark(toInst) + ' ' : ''}${esc(next.title)} ▶</a>`
@@ -495,7 +496,7 @@ const sheetLines = (s) => activeSheet(s).text.replace(/\r\n?/g, '\n').split('\n'
 // Feld schließen; die Blattzeilen, die solange im Feld standen (.inbox), wieder zeigen
 function closeMarkBox() {
   const old = $('#sheet .markbox'); if (old) old.remove();
-  document.querySelectorAll('#sheet .inbox').forEach((e) => e.classList.remove('inbox'));
+  document.querySelectorAll('#sheet .inbox, #sheet .infield').forEach((e) => e.classList.remove('inbox', 'infield'));
 }
 
 /**
@@ -539,8 +540,10 @@ function openMarkBox(s, ln) {
   // Stand beim Öffnen; delta = wie viele Zeilen seitdem dazugekommen (+) oder weggefallen (−) sind.
   // Geändert wird nur innerhalb [top, bottom) – darüber gelten die alten Nummern, darunter alte Nummer + delta.
   let delta = 0, saved = false, top = blk.start, bottom = blk.end;
-  const hideOrig = (a, b) => document.querySelectorAll('#sheet [data-src]').forEach((e) => {
-    if (+e.dataset.src >= a && +e.dataset.src < b) e.classList.add('inbox');
+  // cls: 'inbox' = ausblenden (Zeilen unter dem Feld), 'infield' = nur blass (Zeilen über dem Feld –
+  // ausblenden würde das Feld nach oben ziehen, weg vom Finger und unter die Notenleiste; seit 0.1.42)
+  const hideOrig = (a, b, cls = 'inbox') => document.querySelectorAll('#sheet [data-src]').forEach((e) => {
+    if (+e.dataset.src >= a && +e.dataset.src < b) e.classList.add(cls);
   });
   if (isSwitch) ln.before(box);
   else {
@@ -550,6 +553,10 @@ function openMarkBox(s, ln) {
     (inBlock[0] || ln).before(box);
     inBlock.forEach((e) => e.classList.add('inbox'));
   }
+  // Einmal beim Öffnen (noch ohne Tastatur): Das Feld darf nicht unter Kopf- und Notenleiste beginnen
+  const limit = ($('.sheetbar')?.getBoundingClientRect().bottom || 0) + 8;
+  const boxTop = box.getBoundingClientRect().top;
+  if (boxTop < limit) window.scrollBy(0, boxTop - limit);
   const lt = $('#lineText', box);
   let pad = null;
   if (lt) {
@@ -590,8 +597,8 @@ function openMarkBox(s, ln) {
       focus = blk.start - 1;
       blk.start = focus;
       blk.end = Math.min(blk.end, blk.start + Math.max(BLOCK_LINES, blk.end - blk.start - 1));
-      // Liegt über allen Änderungen: alte Nummer = neue
-      if (focus < top) { hideOrig(focus, top); top = focus; }
+      // Liegt über allen Änderungen: alte Nummer = neue. Steht über dem Feld → nur blass, das Feld bleibt stehen
+      if (focus < top) { hideOrig(focus, top, 'infield'); top = focus; }
     }
     blk.raw = L.slice(blk.start, blk.end).join('\n');
     lt.value = blk.raw;
