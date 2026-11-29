@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.39 – 29.11.2026
+- **„Zeilen ändern“ zeigt einen Ausschnitt des Blatts**: Im Feld steht die angetippte Zeile mit ihren Nachbarn (2 davor, zusammen 6 Zeilen) statt nur einer Zeile. Der Cursor steht am Anfang der angetippten Zeile. Im Blatt nimmt das Feld den Platz dieser Zeilen ein, nichts steht doppelt.
+- **▲ / ▼** bewegen den Cursor innerhalb des Felds eine Zeile hoch oder runter, an dieselbe Stelle in der Zeile. Erst am oberen oder unteren Rand übernehmen sie die Änderung (Arbeitsfassung) und schieben den Ausschnitt eine Zeile weiter – so kann man durch das ganze Blatt gehen.
+- Am Anfang und Ende des Blatts zeigt das Feld ebenfalls volle 6 Zeilen.
+
 ## 0.1.38 – 29.11.2026
 - **Steuerkreuz bei „Zeile ändern“** (über „✎ Im Blatt ändern“), weil man mit dem Finger selten genau zwischen zwei Buchstaben trifft:
   - **◀ / ▶** schieben den Cursor um einen Buchstaben. Gedrückt halten lässt ihn weiterlaufen.

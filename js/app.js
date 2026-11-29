@@ -16,7 +16,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.38';
+export const APP_VERSION = '0.1.39';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -489,17 +489,32 @@ function editMarks(s, change) {
   persist();
 }
 
-/**
- * Blendet über der angetippten Zeile ein Feld ein: Zeile direkt ändern (z. B. falscher Akkord),
- * davor einen Soundwechsel setzen oder einen vorhandenen Wechsel ändern/entfernen.
- */
-function openMarkBox(s, ln) {
+// „Zeile ändern“ zeigt einen Ausschnitt des Blatts (seit 0.1.39): 2 Zeilen davor, die angetippte und die folgenden
+const BLOCK_BEFORE = 2, BLOCK_LINES = 6;
+// Feld schließen; die Blattzeilen, die solange im Feld standen (.inbox), wieder zeigen
+function closeMarkBox() {
   const old = $('#sheet .markbox'); if (old) old.remove();
+  document.querySelectorAll('#sheet .inbox').forEach((e) => e.classList.remove('inbox'));
+}
+
+/**
+ * Blendet über der angetippten Zeile ein Feld ein: Zeilen direkt ändern (z. B. falscher Akkord),
+ * davor einen Soundwechsel setzen oder einen vorhandenen Wechsel ändern/entfernen.
+ * focus = Rohzeile, an der der Cursor stehen soll (beim Weiterschieben mit ▲ ▼); ohne = die angetippte Zeile.
+ */
+function openMarkBox(s, ln, focus = null) {
+  closeMarkBox();
   const src = +ln.dataset.src, n = +ln.dataset.n || 1;
-  const isSwitch = ln.classList.contains('switch');
+  const isSwitch = focus === null && ln.classList.contains('switch');
   const lines = activeSheet(s).text.replace(/\r\n?/g, '\n').split('\n');
   const cur = isSwitch ? (switchText(lines[src]) || '') : '';
-  const raw = lines.slice(src, src + n).join('\n');
+  // Ausschnitt: die Zeile (bei Akkordzeile über Text beide Rohzeilen) mit Nachbarn, zusammen mindestens BLOCK_LINES
+  const f = focus ?? src;
+  const bStart = Math.max(0, Math.min(f - BLOCK_BEFORE, lines.length - BLOCK_LINES));   // am Blattende nach oben auffüllen
+  const bEnd = Math.min(lines.length, Math.max(f + (focus === null ? n : 1), bStart + BLOCK_LINES));
+  const raw = lines.slice(bStart, bEnd).join('\n');
+  const caretAt = lines.slice(bStart, f).reduce((a, x) => a + x.length + 1, 0);
+  const at = focus ?? src;   // hier wird ein Soundwechsel „vor dieser Zeile“ eingefügt
   const partChips = (s.parts || []).length > 1 ? s.parts.map((p) => p.name).filter(Boolean) : [];
   const chips = [...partChips, 'Piano AN', 'Piano AUS', 'Orgel AN', 'Orgel AUS', 'Synth AN', 'Synth AUS', 'Rotary schnell', 'Rotary langsam'];
   const switchForm = `
@@ -512,30 +527,45 @@ function openMarkBox(s, ln) {
   box.className = 'markbox card stack';
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
     <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `
-    <b>Zeile ändern</b>
-    <div class="small muted">Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und unten einen Akkord antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ schieben den Cursor, ▲ ▼ übernehmen die Änderung und gehen zur Zeile darüber/darunter. Feld leeren und speichern = Zeile löschen. Eine zusätzliche Zeile im Feld fügt eine neue Zeile ein.</div>
-    <textarea id="lineText" rows="${Math.max(5, n + 2)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(raw)}</textarea>
+    <b>Zeilen ändern</b>
+    <div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und unten einen Akkord antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div>
+    <textarea id="lineText" rows="${Math.max(BLOCK_LINES, bEnd - bStart)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(raw)}</textarea>
     <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
     <div class="row"><button class="btn primary" id="lineSave">Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
     <details><summary>⇄ Soundwechsel vor dieser Zeile setzen</summary><div class="stack" style="margin-top:10px">${switchForm}</div></details>`;
-  ln.before(box);
+  if (isSwitch) ln.before(box);
+  else {
+    // Das Feld nimmt den Platz der Zeilen ein, die es zeigt – sonst stünden sie doppelt da
+    const inBlock = [...document.querySelectorAll('#sheet [data-src]')]
+      .filter((e) => +e.dataset.src >= bStart && +e.dataset.src + (+e.dataset.n || 1) <= bEnd);
+    (inBlock[0] || ln).before(box);
+    inBlock.forEach((e) => e.classList.add('inbox'));
+  }
   // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
   const lt = $('#lineText', box);
-  if (lt) mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
-  // ▲ ▼: Änderung übernehmen (wie Speichern) und gleich die Zeile darüber/darunter öffnen
+  if (lt) {
+    mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
+    lt.setSelectionRange(caretAt, caretAt);   // Cursor am Anfang der angetippten Zeile
+  }
+  // Was im Feld steht, ersetzt den Ausschnitt; ein leeres Feld löscht ihn
+  const blockText = () => lt.value.replace(/\r\n?/g, '\n');
+  const blockLines = (t) => (t.trim() ? t.split('\n') : []);
+  // ▲ ▼ am Rand des Felds: Änderung übernehmen (wie Speichern) und den Ausschnitt um die nächste Zeile weiterschieben
   const go = (dir) => {
-    const t = lt.value.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
-    const changed = t !== raw.replace(/\s+$/, '');
-    const len = changed ? (t ? t.split('\n').length : 0) : n;   // so viele Rohzeilen hat die Zeile jetzt
-    if (changed) { editMarks(s, (l) => l.splice(src, n, ...(t ? t.split('\n') : []))); viewSongKeepScroll(s.id); }
-    const lns = [...document.querySelectorAll('#sheet .ln[data-src]')].filter((e) => !e.classList.contains('switch') && !e.classList.contains('empty'));
-    const target = dir > 0 ? lns.find((e) => +e.dataset.src >= src + len) : lns.filter((e) => +e.dataset.src < src).pop();
-    // Am Anfang/Ende des Blatts: bleibt bei dieser Zeile
-    const next = target || (changed ? lns.find((e) => +e.dataset.src >= src) || lns.filter((e) => +e.dataset.src < src).pop() : null);
-    if (!next) { lt.focus(); return; }
-    openMarkBox(s, next);
+    const t = blockText();
+    const changed = t !== raw;
+    const len = blockLines(t).length;
+    const want = dir < 0 ? bStart - 1 : bStart + len;   // Rohzeile, zu der es gehen soll
+    const total = changed ? lines.length - (bEnd - bStart) + len : lines.length;
+    if (want < 0 || want >= total) { lt.focus(); return; }   // Anfang/Ende des Blatts: bleibt
+    if (changed) { editMarks(s, (l) => l.splice(bStart, bEnd - bStart, ...blockLines(t))); viewSongKeepScroll(s.id); }
+    const lns = [...document.querySelectorAll('#sheet .ln[data-src]')];
+    const host = lns.find((e) => +e.dataset.src <= want && want < +e.dataset.src + (+e.dataset.n || 1))
+      || lns.find((e) => +e.dataset.src >= want) || lns[lns.length - 1];
+    if (!host) { lt.focus(); return; }
+    openMarkBox(s, host, want);
     const nb = $('#sheet .markbox'), nt = $('#lineText', nb);
-    if (nt) { nt.focus(); nt.setSelectionRange(0, 0); }
+    if (nt) nt.focus();
     // Sichtbar halten: unter Kopf- und Notenleiste, über der Tastatur
     const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
     const topLimit = ($('.sheetbar')?.getBoundingClientRect().bottom || 0) + 8;
@@ -548,19 +578,19 @@ function openMarkBox(s, ln) {
   box.querySelectorAll('[data-chip]').forEach((c) => c.onclick = () => {
     inp.value = inp.value.trim() ? `${inp.value.trim()}, ${c.dataset.chip}` : c.dataset.chip;
   });
-  $('#markCancel', box).onclick = () => box.remove();
+  $('#markCancel', box).onclick = closeMarkBox;
   $('#markSet', box).onclick = () => {
     const t = inp.value.trim();
     if (!t) { inp.focus(); return; }
-    done((l) => { if (isSwitch) l[src] = switchLine(t); else l.splice(src, 0, switchLine(t)); });
+    done((l) => { if (isSwitch) l[src] = switchLine(t); else l.splice(at, 0, switchLine(t)); });
   };
   const del = $('#markDel', box);
   if (del) del.onclick = () => done((l) => l.splice(src, 1));
   const save = $('#lineSave', box);
   if (save) save.onclick = () => {
-    const t = $('#lineText', box).value.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
-    if (t === raw.replace(/\s+$/, '')) { box.remove(); return; }   // nichts geändert → keine neue Version
-    done((l) => l.splice(src, n, ...(t ? t.split('\n') : [])));
+    const t = blockText();
+    if (t === raw) { closeMarkBox(); return; }   // nichts geändert → keine neue Version
+    done((l) => l.splice(bStart, bEnd - bStart, ...blockLines(t)));
   };
 }
 

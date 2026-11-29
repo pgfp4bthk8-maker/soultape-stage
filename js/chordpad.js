@@ -49,12 +49,13 @@ export function mountChordPad(box, ta, { text, key }) {
  * iPad/iPhone schieben die Tastatur über die Seite – visualViewport sagt, wo der sichtbare Teil endet.
  */
 // ---------- Steuerkreuz für den Cursor (seit 0.1.38) ----------
-// ◀ ▶ schieben den Cursor um einen Buchstaben (gedrückt halten = weiterlaufen), ▲ ▼ wechseln die Zeile im Blatt.
+// ◀ ▶ schieben den Cursor um einen Buchstaben (gedrückt halten = weiterlaufen), ▲ ▼ eine Zeile im Feld;
+// am oberen/unteren Rand des Felds rufen ▲ ▼ up()/down() auf (seit 0.1.39: Ausschnitt weiterschieben).
 // Mit dem Finger trifft man auf dem iPad selten genau die Stelle zwischen zwei Buchstaben.
 export const cursorPadHtml = () => `<div class="cursorpad">
-  <button type="button" class="cp-up" data-mv="up" title="Zur Zeile darüber (Änderung wird übernommen)">▲</button>
+  <button type="button" class="cp-up" data-mv="up" title="Cursor eine Zeile hoch (am Rand: Ausschnitt weiterschieben)">▲</button>
   <button type="button" class="cp-left" data-mv="left" title="Cursor nach links">◀</button>
-  <button type="button" class="cp-down" data-mv="down" title="Zur Zeile darunter (Änderung wird übernommen)">▼</button>
+  <button type="button" class="cp-down" data-mv="down" title="Cursor eine Zeile runter (am Rand: Ausschnitt weiterschieben)">▼</button>
   <button type="button" class="cp-right" data-mv="right" title="Cursor nach rechts">▶</button></div>`;
 
 /** Cursor um d Zeichen verschieben; eine Markierung klappt zuerst an ihrem Rand zusammen. */
@@ -62,6 +63,28 @@ export function moveCaret(ta, d) {
   const a = ta.selectionStart ?? 0, b = ta.selectionEnd ?? a;
   const p = a !== b ? (d < 0 ? a : b) : Math.max(0, Math.min(ta.value.length, a + d));
   ta.setSelectionRange(p, p);
+}
+
+/**
+ * Cursor eine Zeile hoch (d = −1) oder runter (+1), möglichst an dieselbe Stelle in der Zeile.
+ * Gibt false zurück, wenn es im Feld nicht weitergeht (erste bzw. letzte Zeile).
+ */
+export function moveLine(ta, d) {
+  const v = ta.value, p = ta.selectionStart ?? 0;
+  const ls = v.lastIndexOf('\n', p - 1) + 1, col = p - ls;
+  let q;
+  if (d < 0) {
+    if (ls === 0) return false;
+    const ps = v.lastIndexOf('\n', ls - 2) + 1;
+    q = ps + Math.min(col, ls - 1 - ps);
+  } else {
+    const le = v.indexOf('\n', p);
+    if (le === -1) return false;
+    let ne = v.indexOf('\n', le + 1); if (ne === -1) ne = v.length;
+    q = le + 1 + Math.min(col, ne - le - 1);
+  }
+  ta.setSelectionRange(q, q);
+  return true;
 }
 
 export function mountCursorPad(pad, ta, { up = null, down = null } = {}) {
@@ -83,8 +106,9 @@ export function mountCursorPad(pad, ta, { up = null, down = null } = {}) {
   pad.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mv]');
     if (!b) return;
-    if (b.dataset.mv === 'up' && up) up();
-    if (b.dataset.mv === 'down' && down) down();
+    // Erst im Feld bewegen; nur am oberen/unteren Rand weiterschieben
+    if (b.dataset.mv === 'up' && !moveLine(ta, -1) && up) up();
+    if (b.dataset.mv === 'down' && !moveLine(ta, 1) && down) down();
   });
 }
 
