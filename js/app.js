@@ -14,8 +14,9 @@ import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze,
 import { cleanFlow, matchFlow, flowBadges, flowBarHtml, flowText, sectionKey } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
+import { mountChordPad, floatChordPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.36';
+export const APP_VERSION = '0.1.37';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -512,11 +513,15 @@ function openMarkBox(s, ln) {
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
     <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `
     <b>Zeile ändern</b>
-    <div class="small muted">Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Feld leeren und speichern = Zeile löschen. Eine zusätzliche Zeile im Feld fügt eine neue Zeile ein.</div>
+    <div class="small muted">Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und unten einen Akkord antippen. Feld leeren und speichern = Zeile löschen. Eine zusätzliche Zeile im Feld fügt eine neue Zeile ein.</div>
     <textarea id="lineText" rows="${Math.max(2, n + 1)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(raw)}</textarea>
+    <div class="chordpad" id="linePad"></div>
     <div class="row"><button class="btn primary" id="lineSave">Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
     <details><summary>⇄ Soundwechsel vor dieser Zeile setzen</summary><div class="stack" style="margin-top:10px">${switchForm}</div></details>`;
   ln.before(box);
+  // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
+  const lt = $('#lineText', box);
+  if (lt) mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
   const done = (change) => { editMarks(s, change); viewSongKeepScroll(s.id); };
   const inp = $('#markText', box);
   box.querySelectorAll('[data-chip]').forEach((c) => c.onclick = () => {
@@ -798,14 +803,18 @@ function viewEdit(id) {
     $('#sheetEditor').innerHTML = `<div class="card stack" style="margin-top:12px"><b>${esc(title)}</b>
       <textarea id="sheetText" spellcheck="false">${esc(text)}</textarea>
       <div class="row"><button class="btn primary" id="saveSheet">Als neue Version speichern</button><button class="btn ghost" id="cancelSheet">Abbrechen</button></div></div>`;
-    $('#cancelSheet').onclick = () => { $('#sheetEditor').innerHTML = ''; };
+    // Akkord-Knöpfe fest über der Tastatur, solange das Textfeld aktiv ist
+    const ta = $('#sheetText');
+    const pad = floatChordPad(ta, { text: () => ta.value, key: () => s.key || '' });
+    $('#cancelSheet').onclick = () => { pad.close(); $('#sheetEditor').innerHTML = ''; };
     $('#saveSheet').onclick = () => {
       const t = $('#sheetText').value;
       if (!t.trim()) return;
+      pad.close();
       addSheet(s, `Bearbeitet ${fmtDate(new Date().toISOString())}`, t, true);
       toast('Neue Version gespeichert und aktiviert'); viewEdit(id);
     };
-    $('#sheetText').focus();
+    pad.focus();
   };
   app.querySelectorAll('[data-editsheet]').forEach((b) => b.onclick = () => {
     const v = s.sheets.find((x) => x.id === b.dataset.editsheet);

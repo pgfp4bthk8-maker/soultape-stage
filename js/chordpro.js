@@ -251,6 +251,57 @@ export function guessKey(raw) {
   return FLAT[first.semi].replace('Db', 'C#').replace('Gb', 'F#') + (minor ? 'm' : '');
 }
 
+// ---------- Akkord-Knöpfe zum Einfügen (seit 0.1.37) ----------
+// Stufen der Tonart: Dur I ii iii IV V vi; Moll i iv v VI VII III und V (Dur, z. B. E in Am)
+const DEGREES = {
+  major: [[0, ''], [5, ''], [7, ''], [9, 'm'], [2, 'm'], [4, 'm']],
+  minor: [[0, 'm'], [5, 'm'], [7, 'm'], [8, ''], [10, ''], [3, ''], [7, '']],
+};
+const chordId = (c) => `${c.semi}|${c.suffix}|${c.bassSemi}`;
+
+/**
+ * Akkorde zum schnellen Einfügen – immer in der Schreibweise des Rohtexts (nicht transponiert):
+ *  song: alle Akkorde des Blatts, häufigste zuerst, je Akkord die meistbenutzte Schreibweise des Nutzers
+ *  key:  typische Akkorde der Tonart (key, sonst aus dem Blatt geraten), die im Blatt noch fehlen
+ * Englische Namen (so liest der Parser), H statt B nur, wenn das Blatt selbst H schreibt.
+ */
+export function chordPalette(raw, key = '') {
+  const seen = new Map();   // chordId → { n, spell: Map(Schreibweise → Anzahl) }
+  const add = (t) => {
+    const s = t.trim();
+    const b = bracketKind(s);
+    const list = b.kind === 'chord' ? [s] : b.kind === 'multi' ? b.parts : (b.kind === 'paren' || b.kind === 'repeat') ? [b.chord] : [];
+    for (const x of list) {
+      const c = parseChord(x);
+      if (!c) continue;
+      const id = chordId(c);
+      const e = seen.get(id) || { n: 0, spell: new Map() };
+      e.n++; e.spell.set(x.trim(), (e.spell.get(x.trim()) || 0) + 1);
+      seen.set(id, e);
+    }
+  };
+  for (const r of parseSheet(raw || '')) {
+    if (r.type === 'chords') r.tokens.forEach((t) => { if (/\S/.test(t)) add(t.replace(/^\[|\]$/g, '')); });
+    if (r.type === 'lyric') r.segs.forEach((x) => { if (x.chord && x.chord.trim()) add(x.chord); });
+  }
+  const best = (m) => [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const song = [...seen.values()].sort((a, b) => b.n - a.n).map((e) => best(e.spell));
+  const usesH = song.some((c) => /^H|\/H/.test(c));
+  const k = parseChord(key || guessKey(raw || ''));
+  const out = { song, key: [] };
+  if (!k) return out;
+  const minor = /^m(?!aj)/.test(k.suffix);
+  const flats = prefersFlats(formatChord(key || guessKey(raw), 0, 'en'), 0);
+  for (const [step, suf] of DEGREES[minor ? 'minor' : 'major']) {
+    const semi = (k.semi + step) % 12;
+    if (seen.has(`${semi}|${suf}|null`)) continue;
+    let name = noteName(semi, flats, 'en') + suf;
+    if (usesH) name = name.replace(/^B(?!b)/, 'H');
+    if (!out.key.includes(name)) out.key.push(name);
+  }
+  return out;
+}
+
 function isChordLine(s) {
   const toks = s.replace(/\|/g, ' ').split(/\s+/).filter(Boolean);
   if (!toks.length) return false;

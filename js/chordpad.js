@@ -1,0 +1,78 @@
+// Akkord-Knöpfe zum Einfügen (seit 0.1.37): Cursor ins Textfeld setzen, Knopf tippen → „[Am]“ steht an der Stelle.
+// Oben die Akkorde aus dem Blatt (häufigste zuerst), darunter blasser die fehlenden Akkorde der Tonart.
+// Die Knöpfe nehmen dem Textfeld nie den Fokus weg (pointerdown → preventDefault): Tastatur und Cursor bleiben.
+import { chordPalette } from './chordpro.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export function chordPadHtml(pal) {
+  const chip = (c, cls) => `<button type="button" class="cpchip${cls}" data-ins="${esc(c)}">${esc(c)}</button>`;
+  if (!pal.song.length && !pal.key.length) return '<span class="small muted">Noch keine Akkorde im Blatt und keine Tonart eingetragen.</span>';
+  return (pal.song.length ? `<div class="cprow">${pal.song.map((c) => chip(c, '')).join('')}</div>` : '')
+    + (pal.key.length ? `<div class="cprow cpkey" title="Passend zur Tonart, im Blatt noch nicht verwendet">${pal.key.map((c) => chip(c, ' key')).join('')}</div>` : '');
+}
+
+/** Fügt „[Akkord]“ an der Cursorstelle ein (ersetzt eine Markierung) und meldet die Änderung wie eine Eingabe. */
+export function insertChord(ta, chord) {
+  const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  ta.setRangeText(`[${chord}]`, a, b, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Knöpfe in box zeichnen und an das Textfeld ta binden. text()/key() liefern den aktuellen Stand fürs Neuberechnen. */
+export function mountChordPad(box, ta, { text, key }) {
+  const draw = () => { box.innerHTML = chordPadHtml(chordPalette(text(), key())); };
+  draw();
+  box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-ins]')) e.preventDefault(); });
+  box.addEventListener('mousedown', (e) => { if (e.target.closest('[data-ins]')) e.preventDefault(); });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ins]');
+    if (!b) return;
+    insertChord(ta, b.dataset.ins);
+    ta.focus();
+  });
+  return { redraw: draw };
+}
+
+/**
+ * Für große Textfelder (Bearbeiten): Die Knopfreihe steht fest über der Tastatur, solange das Feld den Fokus hat.
+ * iPad/iPhone schieben die Tastatur über die Seite – visualViewport sagt, wo der sichtbare Teil endet.
+ */
+let placeNow = () => {};   // nur eine Leiste gleichzeitig; die Listener am visualViewport gibt es nur einmal
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => placeNow());
+  window.visualViewport.addEventListener('scroll', () => placeNow());
+}
+let closePrev = () => {};
+export function floatChordPad(ta, opts) {
+  closePrev();   // ein vorher geöffnetes Textfeld (z. B. Editor neu geöffnet) gibt seine Leiste ab
+  let bar = null, pad = null;
+  const place = () => {
+    if (!bar || !bar.isConnected) return;
+    const vv = window.visualViewport;
+    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    bar.style.top = Math.max(0, bottom - bar.offsetHeight) + 'px';
+  };
+  const open = () => {
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'chordbar';
+      bar.innerHTML = '<div class="cpinner"></div>';
+      document.body.appendChild(bar);
+      pad = mountChordPad(bar.firstChild, ta, opts);
+    } else pad.redraw();   // Akkorde im Feld können sich geändert haben
+    placeNow = place;
+    document.body.classList.add('cbar');   // Platz unter der Seite, damit die Leiste nichts verdeckt
+    place();
+  };
+  const close = () => { document.body.classList.remove('cbar'); if (bar) { bar.remove(); bar = null; pad = null; } };
+  closePrev = close;
+  ta.addEventListener('focus', open);
+  ta.addEventListener('click', () => { if (!bar) open(); });   // falls das Fokus-Ereignis ausbleibt
+  // Kurz warten: Ein Tipp auf einen Knopf behält den Fokus, ein Tipp daneben schließt die Leiste
+  ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta || !ta.isConnected) close(); }, 150));
+  window.addEventListener('hashchange', close, { once: true });
+  if (document.activeElement === ta) open();
+  // close: aufrufen, bevor das Textfeld verschwindet (Speichern, Abbrechen); focus: Feld aktivieren samt Leiste
+  return { close, focus: () => { ta.focus(); if (document.activeElement === ta && !bar) open(); } };
+}

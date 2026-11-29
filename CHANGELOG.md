@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.1.37 – 29.11.2026
+- **Akkord-Knöpfe zum Einfügen**: Cursor an die Stelle setzen, Akkord antippen – `[Am]` steht dort. Die Tastatur bleibt offen, man kann gleich weitermachen.
+  - **Oben** die Akkorde aus dem Blatt, die häufigsten zuerst, in der eigenen Schreibweise (auch `C/E`, `Esus4`, `H7`).
+  - **Darunter blasser** die typischen Akkorde der Tonart, die im Blatt noch fehlen. Ohne eingetragene Tonart wird sie aus dem Blatt geraten.
+  - Ist der Song transponiert, zeigen die Knöpfe die Akkorde so, wie sie im Text stehen (Originaltonart des Blatts).
+- **„✎ Im Blatt ändern“ → Zeile ändern**: Knöpfe direkt unter dem Feld.
+- **Bearbeiten → „Als neue Version bearbeiten“**: Die Knöpfe stehen als Leiste fest über der Tastatur, solange man im Textfeld schreibt.
+- Wie immer: Gespeichert wird eine neue Version bzw. die Arbeitsfassung, das Original bleibt.
+
 ## 0.1.36 – 29.11.2026
 - **Liedtitel bleibt auf der Bühne immer sichtbar**: In der Song-Ansicht zeigt die Kopfleiste oben `◀ vorheriges · Nummer + Titel · nächstes ▶` und bleibt beim Scrollen stehen.
 - **◀ / ▶ jederzeit**: Springen zum vorherigen oder nächsten Lied geht jetzt von überall im Blatt, nicht nur am Ende. Kommt man aus einer Setliste, gilt deren Reihenfolge; vor einer Pause steht ⏸ am Knopf. Ein Tipp auf den Titel führt zurück zur Setliste bzw. Songliste.
