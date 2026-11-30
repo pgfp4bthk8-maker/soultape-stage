@@ -1,15 +1,48 @@
 // Akkord-Knöpfe zum Einfügen (seit 0.1.37): Cursor ins Textfeld setzen, Knopf tippen → „[Am]“ steht an der Stelle.
 // Oben die Akkorde aus dem Blatt (häufigste zuerst), darunter blasser die fehlenden Akkorde der Tonart.
 // Die Knöpfe nehmen dem Textfeld nie den Fokus weg (pointerdown → preventDefault): Tastatur und Cursor bleiben.
-import { chordPalette } from './chordpro.js';
+import { chordPalette, isSectionLine } from './chordpro.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Abschnitts-Knöpfe (seit 0.1.47, Wunsch des Nutzers: einheitliche Namen statt Wildwuchs; am 30.11.2026 englisch
+// gewählt). Jeder Name muss vom Parser als Überschrift erkannt werden (SECTION_WORDS in chordpro.js, KINDS in flow.js).
+export const SECTION_BUTTONS = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Solo', 'Interlude', 'Outro'];
+
 export function chordPadHtml(pal) {
   const chip = (c, cls) => `<button type="button" class="cpchip${cls}" data-ins="${esc(c)}">${esc(c)}</button>`;
-  if (!pal.song.length && !pal.key.length) return '<span class="small muted">Noch keine Akkorde im Blatt und keine Tonart eingetragen.</span>';
-  return (pal.song.length ? `<div class="cprow">${pal.song.map((c) => chip(c, '')).join('')}</div>` : '')
+  const secs = `<div class="cprow cpsec" title="Abschnitt: füllt eine leere Zeile, ersetzt eine Überschrift oder kommt als neue Zeile über die Zeile mit dem Cursor">${
+    SECTION_BUTTONS.map((n) => `<button type="button" class="cpchip sec" data-sec="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+  if (!pal.song.length && !pal.key.length) return secs + '<div class="cprow"><span class="small muted">Noch keine Akkorde im Blatt und keine Tonart eingetragen.</span></div>';
+  return secs + (pal.song.length ? `<div class="cprow">${pal.song.map((c) => chip(c, '')).join('')}</div>` : '')
     + (pal.key.length ? `<div class="cprow cpkey" title="Passend zur Tonart, im Blatt noch nicht verwendet">${pal.key.map((c) => chip(c, ' key')).join('')}</div>` : '');
+}
+
+/**
+ * Setzt die Überschrift „Name:“ an der Cursorzeile: Eine leere Zeile wird gefüllt, eine vorhandene Überschrift
+ * ersetzt (so wird aus „Refrain:“ mit einem Tipp „Chorus:“), sonst kommt sie als neue Zeile darüber – mit einer
+ * Leerzeile davor, wie beim „Zeilen ordnen“. Der Cursor steht danach vor dem Doppelpunkt, damit man gleich eine
+ * Nummer anhängen kann („Verse 2:“).
+ */
+// Auch eigene Überschriften, die der Parser nicht kennt („Vorspiel:“, „Nachspiel:“, „Zwischenteil:“), werden
+// ersetzt: kurz (bis 3 Wörter), Doppelpunkt am Ende, keine Akkorde
+const looksLikeHead = (line) => /^[^[\]{}:]{1,30}:$/.test(line.trim()) && line.trim().split(/\s+/).length <= 3;
+
+export function insertSection(ta, name) {
+  const v = ta.value, p = ta.selectionStart ?? v.length;
+  const ls = lineStart(v, p);
+  let le = v.indexOf('\n', ls); if (le === -1) le = v.length;
+  const line = v.slice(ls, le);
+  const head = `${name}:`;
+  let text = head, a = ls, b = le, caret = ls + name.length;
+  if (line.trim() && !isSectionLine(line) && !looksLikeHead(line)) {
+    const prev = ls > 0 ? v.slice(lineStart(v, ls - 1), ls - 1) : '';
+    const gap = ls > 0 && prev.trim() ? '\n' : '';
+    text = `${gap}${head}\n`; b = ls; caret = ls + gap.length + name.length;
+  }
+  ta.setRangeText(text, a, b, 'end');
+  ta.setSelectionRange(caret, caret);
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 /**
@@ -33,12 +66,13 @@ export function insertChord(ta, chord) {
 export function mountChordPad(box, ta, { text, key }) {
   const draw = () => { box.innerHTML = chordPadHtml(chordPalette(text(), key())); };
   draw();
-  box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-ins]')) e.preventDefault(); });
-  box.addEventListener('mousedown', (e) => { if (e.target.closest('[data-ins]')) e.preventDefault(); });
+  box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-ins],[data-sec]')) e.preventDefault(); });
+  box.addEventListener('mousedown', (e) => { if (e.target.closest('[data-ins],[data-sec]')) e.preventDefault(); });
   box.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-ins]');
+    const b = e.target.closest('[data-ins],[data-sec]');
     if (!b) return;
-    insertChord(ta, b.dataset.ins);
+    if (b.dataset.sec) insertSection(ta, b.dataset.sec);
+    else insertChord(ta, b.dataset.ins);
     ta.focus();
   });
   return { redraw: draw };

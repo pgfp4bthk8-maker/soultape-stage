@@ -16,7 +16,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.46';
+export const APP_VERSION = '0.1.47';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -553,7 +553,7 @@ function openMarkBox(s, ln) {
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
     <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `${flowForm}
     <div class="mhead"><b>Zeilen ändern</b>
-      <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen – steht der Cursor in einem Akkord, wird er ersetzt. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
+      <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen – steht der Cursor in einem Akkord, wird er ersetzt. Die roten Knöpfe (Intro, Verse, Chorus …) setzen einheitliche Abschnitts-Überschriften: Sie füllen eine leere Zeile, ersetzen eine vorhandene Überschrift oder kommen als neue Zeile über die Zeile mit dem Cursor. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
     <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
     <textarea id="lineText" rows="${Math.max(BLOCK_LINES, blk.end - blk.start)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(blk.raw)}</textarea>
     <div class="row"><button class="btn primary" id="lineSave">Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>

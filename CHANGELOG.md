@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.47 – 30.11.2026
+- **Abschnitts-Knöpfe im Editor**: Über den Akkord-Knöpfen steht jetzt eine rote Reihe **Intro · Verse · Pre-Chorus · Chorus · Bridge · Solo · Interlude · Outro** – unter „✎ Im Blatt ändern“ und unter Bearbeiten. So bekommen alle Blätter dieselben Abschnittsnamen, die App erkennt sie sicher und zeigt sie rot an (auch für Ablauf und „Mein Sound“).
+  - Steht der Cursor in einer **leeren Zeile**, wird sie zur Überschrift.
+  - Steht er in einer **Überschrift**, wird sie ersetzt – auch eigene wie „Vorspiel:“ oder „Refrain leise:“ (kurze Zeile mit Doppelpunkt am Ende). Ein Zusatz wie „leise“ fällt dabei weg.
+  - Steht er in einer **Textzeile**, kommt die Überschrift als neue Zeile darüber, mit einer Leerzeile davor.
+  - Danach steht der Cursor vor dem Doppelpunkt: Für „Verse 2:“ einfach „ 2“ tippen.
+- Abweichende Namen kannst du weiterhin von Hand schreiben.
+
 ## 0.1.46 – 30.11.2026
 - **„Zeilen ändern“: ▲ ▼ hängen nicht mehr fest.** Stand oben im Feld eine Leerzeile (z. B. vor „Verse 1“ oder „Chorus“) und der Cursor darin, reagierten ▲ und ▼ nicht mehr – man kam weder weiter nach oben zum Liedanfang noch wieder nach unten. Ursache war eine falsch berechnete Zeilenposition, wenn der Cursor ganz am Anfang des Felds stand. Jetzt lässt sich das ganze Lied in beide Richtungen durchgehen.
 - Begann das Feld schon beim Öffnen mit einer Leerzeile, ging sie verloren: Der Browser verschluckte sie, und beim ersten ▲ ▼ wurde sie aus der Arbeitsfassung gelöscht (dabei entstand auch eine Arbeitsfassung, ohne dass du etwas geändert hattest). Behoben.

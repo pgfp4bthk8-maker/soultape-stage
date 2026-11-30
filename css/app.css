@@ -291,6 +291,9 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 }
 .cpchip.key { color: var(--muted); background: transparent; border-style: dashed; border-color: var(--line); font-weight: 600; }
 .cpchip:active { background: rgba(255, 209, 102, .35); }
+/* Abschnitts-Knöpfe (seit 0.1.47) in der Farbe der Überschriften im Blatt */
+.cpchip.sec { color: var(--section); font-size: 15px; background: rgba(255, 122, 107, .12); border-color: rgba(255, 122, 107, .45); }
+.cpchip.sec:active { background: rgba(255, 122, 107, .35); }
 /* Zeile ändern: links Akkord-Knöpfe, rechts das Steuerkreuz (seit 0.1.38) */
 .padrow { display: flex; gap: 14px; align-items: flex-start; }
 .padrow .chordpad { flex: 1; min-width: 0; }

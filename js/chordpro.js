@@ -150,6 +150,11 @@ const REPEAT = '(?:\\d{1,2}\\s*x|x\\s*\\d{1,2})';
 const SECTION_HEAD = `(?:\\d{1,2}(?:\\s*\\.\\s*|\\s+))?(?:${SECTION_WORDS})(?:\\s*\\.?\\s*\\d{1,2}\\.?)?(?:\\s*${REPEAT}|\\s*\\(\\s*${REPEAT}\\s*\\))?\\s*:?`;
 const SECTION_STRICT_RE = new RegExp(`^(?:${SECTION_HEAD}|\\(\\s*${SECTION_HEAD}\\s*\\)\\s*:?)$`, 'i');
 const isSection = (t) => SECTION_RE.test(t) || SECTION_STRICT_RE.test(t.trim());
+/** Ist diese Rohzeile eine Abschnitts-Überschrift? (für die Abschnitts-Knöpfe, seit 0.1.47; auch „[Intro]“) */
+export function isSectionLine(line) {
+  const t = String(line).trim().replace(/^\[([^\]]*)\]$/, '$1').trim();
+  return !!t && t.length <= 40 && !/[[\]{}]/.test(t) && isSection(t);
+}
 /** Anzeigename einer Überschrift. Eine Klammer am Ende („Chorus (2x)“) bleibt vollständig. */
 const sectionTitle = (s) => (!s.startsWith('(') && s.includes('(') ? s.replace(/\s*:$/, '') : s.replace(/^\(|\)\s*:?$|:$/g, '')).trim();
 const KAWAI_RE = /^\(?\s*\d{2}[A-C](?:[\s+]|$|\)|EFF)/;
