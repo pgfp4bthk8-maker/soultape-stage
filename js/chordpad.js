@@ -66,16 +66,23 @@ export function moveCaret(ta, d) {
 }
 
 /**
+ * Anfang der Zeile, in der Position p liegt. Nicht einfach lastIndexOf('\n', p - 1): Bei p = 0 sucht das ab
+ * Stelle 0 und findet einen Zeilenumbruch ganz vorne – begann das Feld mit einer Leerzeile und stand der Cursor
+ * darin, hingen ▲ und ▼ fest (Fehler bis 0.1.45).
+ */
+export const lineStart = (v, p) => (p > 0 ? v.lastIndexOf('\n', p - 1) + 1 : 0);
+
+/**
  * Cursor eine Zeile hoch (d = −1) oder runter (+1), möglichst an dieselbe Stelle in der Zeile.
  * Gibt false zurück, wenn es im Feld nicht weitergeht (erste bzw. letzte Zeile).
  */
 export function moveLine(ta, d) {
   const v = ta.value, p = ta.selectionStart ?? 0;
-  const ls = v.lastIndexOf('\n', p - 1) + 1, col = p - ls;
+  const ls = lineStart(v, p), col = p - ls;
   let q;
   if (d < 0) {
     if (ls === 0) return false;
-    const ps = v.lastIndexOf('\n', ls - 2) + 1;
+    const ps = lineStart(v, ls - 1);
     q = ps + Math.min(col, ls - 1 - ps);
   } else {
     const le = v.indexOf('\n', p);

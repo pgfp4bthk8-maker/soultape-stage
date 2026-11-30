@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1.46 – 30.11.2026
+- **„Zeilen ändern“: ▲ ▼ hängen nicht mehr fest.** Stand oben im Feld eine Leerzeile (z. B. vor „Verse 1“ oder „Chorus“) und der Cursor darin, reagierten ▲ und ▼ nicht mehr – man kam weder weiter nach oben zum Liedanfang noch wieder nach unten. Ursache war eine falsch berechnete Zeilenposition, wenn der Cursor ganz am Anfang des Felds stand. Jetzt lässt sich das ganze Lied in beide Richtungen durchgehen.
+- Begann das Feld schon beim Öffnen mit einer Leerzeile, ging sie verloren: Der Browser verschluckte sie, und beim ersten ▲ ▼ wurde sie aus der Arbeitsfassung gelöscht (dabei entstand auch eine Arbeitsfassung, ohne dass du etwas geändert hattest). Behoben.
+
 ## 0.1.45 – 30.11.2026
 - **Dauer als Startwert**: Songs mit leerem Feld „Dauer“ bekommen beim nächsten Start still eine Liedlänge eingetragen – die Länge der bekannten Originalaufnahme (bei den beiden Medleys grob geschätzt). Damit stimmen Spieldauer der Setlisten und automatisches Scrollen schon ungefähr.
   - Eigene Werte bleiben unberührt; eingetragen wird nur bei Songs mit Soundvorschlag aus der App (Zuordnung über den Titel). Eigene Stücke und unbekannte Songs bleiben leer.

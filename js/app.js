@@ -14,9 +14,9 @@ import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze,
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
-import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
+import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.45';
+export const APP_VERSION = '0.1.46';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -582,6 +582,9 @@ function openMarkBox(s, ln) {
   const lt = $('#lineText', box);
   let pad = null;
   if (lt) {
+    // Inhalt per value setzen: Im HTML verschluckt <textarea> einen Zeilenumbruch ganz am Anfang – eine Leerzeile
+    // oben im Feld galt sonst als gelöscht und verschwand beim ersten ▲ ▼ aus dem Blatt (Fehler bis 0.1.45)
+    lt.value = blk.raw;
     // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
     pad = mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
     lt.setSelectionRange(caretAt, caretAt);   // Cursor am Anfang der angetippten Zeile
@@ -603,7 +606,7 @@ function openMarkBox(s, ln) {
   };
   // ▲ ▼ am Rand des Felds: Änderung übernehmen und den Ausschnitt im selben Feld um eine Zeile weiterschieben
   const go = (dir) => {
-    const p = lt.selectionStart, col = p - (lt.value.lastIndexOf('\n', p - 1) + 1);
+    const p = lt.selectionStart, col = p - lineStart(lt.value, p);
     commit();
     const L = sheetLines(s);
     let focus;
