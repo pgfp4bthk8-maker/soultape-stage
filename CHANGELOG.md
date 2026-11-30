@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.45 – 30.11.2026
+- **Dauer als Startwert**: Songs mit leerem Feld „Dauer“ bekommen beim nächsten Start still eine Liedlänge eingetragen – die Länge der bekannten Originalaufnahme (bei den beiden Medleys grob geschätzt). Damit stimmen Spieldauer der Setlisten und automatisches Scrollen schon ungefähr.
+  - Eigene Werte bleiben unberührt; eingetragen wird nur bei Songs mit Soundvorschlag aus der App (Zuordnung über den Titel). Eigene Stücke und unbekannte Songs bleiben leer.
+  - Unter Bearbeiten steht bei solchen Werten „Schätzwert der App“. Sobald du die Dauer selbst einträgst, verschwindet der Hinweis.
+  - Geschätzte Werte gehen nicht in Song- und Band-Pakete, damit sie bei anderen keine echten Werte ersetzen.
+
 ## 0.1.44 – 29.11.2026
 - **Menüzeile in der Vorbereitung wieder da**: In 0.1.43 ersetzte die Zeile `◀ Titel ▶` in der Song-Ansicht auch in der Vorbereitung das Menü – Songs, Setlisten, Lexikon, Einstellungen und die Sicherungs-Ampel fehlten. Jetzt steht in der Vorbereitung oben wieder das Menü und darunter fest die Zeile `◀ Titel ▶`. Auf der Bühne bleibt es bei der einen Zeile.
 

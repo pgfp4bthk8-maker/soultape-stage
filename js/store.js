@@ -540,6 +540,9 @@ function carryMine(from, to) {
 // nichts ersetzt: Neue Songs werden angelegt, bei vorhandenen kommt das Blatt als zusätzliche
 // Fassung dazu. Die aktive Fassung des Empfängers bleibt, wie sie ist.
 
+// Geschätzte Dauer (Startwert der App) geht nicht ins Paket – sie soll beim Empfänger keinen echten Wert ersetzen.
+const realDur = (s) => (!s.durGuess && s.durationSec) || null;
+
 /**
  * Packt die gewählten Songs (jeweils mit dem aktiven Blatt).
  * sounds: Soundvorschläge mitgeben · textOf: Umformung des Blatt-Texts (z. B. Soundwechsel entfernen)
@@ -552,7 +555,7 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
     items: l.items.map((it) => {
       if (it.type === 'break') return { type: 'break', name: it.name || 'Pause' };
       const s = getSong(it.id);
-      return s ? { type: 'song', uid: songUid(s), no: s.no || null, title: s.title, artist: s.artist || '', key: s.key || '', durationSec: s.durationSec || null, bpm: s.bpm || null, beats: s.beats || null } : null;
+      return s ? { type: 'song', uid: songUid(s), no: s.no || null, title: s.title, artist: s.artist || '', key: s.key || '', durationSec: realDur(s), bpm: s.bpm || null, beats: s.beats || null } : null;
     }).filter(Boolean),
   }));
   // bare: Songs, die nur mit ihren Eckdaten mitgehen (Band-Paket: die ganze Songliste); ids: Songs mit Blatt
@@ -562,7 +565,7 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
     const o = {
       uid: songUid(s), no: s.no || null,
       title: s.title, artist: s.artist || '', key: s.key || '', transpose: s.transpose || 0,
-      durationSec: s.durationSec || null, bpm: s.bpm || null, beats: s.beats || null, aliases: s.aliases || [],
+      durationSec: realDur(s), bpm: s.bpm || null, beats: s.beats || null, aliases: s.aliases || [],
       flow: cleanFlow(s.flow), wingSnap: s.wingSnap || '',
       sheet: sh ? { name: sh.name, text: textOf(sh.text) } : null,
     };
@@ -710,12 +713,14 @@ export function applyPackage(pkg, { sounds = false } = {}) {
     } else {
       // leere Felder ergänzen, abweichende übernehmen – außer der Empfänger behält seinen Wert
       for (const f of plan.fill) s[f] = fieldVal(f, x[f]);
+      if (plan.fill.includes('durationSec')) delete s.durGuess;
       let any = false;
       for (const d of plan.diffs) {
         if ((it.keep || {})[d.f]) continue;
         // alter Titel bleibt als Alias, damit ChordPro-Dateien mit dem alten Namen weiter zugeordnet werden
         if (d.f === 'title' && !(s.aliases || []).some((a) => sameName(a, d.mine))) s.aliases = [...(s.aliases || []), d.mine];
         s[d.f] = d.theirs;
+        if (d.f === 'durationSec') delete s.durGuess;
         any = true;
       }
       if (any) changed++;
@@ -827,6 +832,8 @@ export function refreshSeeds({ overwriteSounds = false, addMissing = true } = {}
     if (!s.nordSlot && seed.nordSlot) s.nordSlot = seed.nordSlot;
     if (!s.artist && seed.artist) s.artist = seed.artist;
     if (!s.key && seed.key) s.key = seed.key;
+    // Dauer: nur in leere Felder, als Schätzung markiert (seit 0.1.45)
+    if (!s.durationSec && seed.durationSec) { s.durationSec = seed.durationSec; if (seed.durGuess) s.durGuess = true; }
     if (!(s.tags && s.tags.length) && seed.tags.length) s.tags = [...seed.tags];
   }
   state.seedVersion = SEED_VERSION;

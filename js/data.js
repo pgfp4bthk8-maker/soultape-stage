@@ -5,7 +5,7 @@
 // Alle Einstellwerte sind Startpunkte (Skala 0–10 wie auf den Reglern).
 // Im Proberaum mit der Band prüfen und nach Gehör anpassen.
 
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;   // 8: Dauer als Startwert (DURATIONS)
 
 // ---------- Sound-Lexikon ----------
 export const LEXICON = [
@@ -225,7 +225,50 @@ const song = (o) => ({
   sheets: [], activeSheet: null, aliases: [], ...o,
   nordProgram: o.nordProgram || o.title,
   nordSlot: o.nordSlot || NORD_SLOTS[o.id] || '',
+  ...(!o.durationSec && DURATIONS[o.id] ? { durationSec: durSec(DURATIONS[o.id]), durGuess: true } : {}),
 });
+
+// Dauer als Startwert (seit 0.1.45): Länge der bekannten Originalaufnahme (Album- bzw. Single-Fassung),
+// gerundet. Bei Medleys und Songs ohne festen Interpreten grob geschätzt. Live spielt die Band oft anders –
+// die App markiert die Werte als Schätzung (durGuess), bis der Nutzer sie unter Bearbeiten selbst einträgt.
+// Eigene Stücke bekommen keinen Wert.
+const durSec = (t) => { const [m, s] = t.split(':').map(Number); return m * 60 + s; };
+const DURATIONS = {
+  'so-what': '3:35', 'not-gonna-take-it': '3:38', trouble: '3:12', try: '4:08', smooth: '4:55', pride: '3:48',
+  'hit-the-road-jack': '2:00', medley: '8:00', 'summer-of-69': '3:36', 'use-somebody': '3:51',
+  'we-will-rock-you': '2:02', 'i-love-rock-n-roll': '2:55', denkmal: '3:30', 'sweet-child-o-mine': '5:56',
+  'castle-of-glass': '3:25', californication: '5:21', 'under-the-bridge': '4:24', uninvited: '4:36',
+  'my-immortal': '4:24', 'with-or-without-you': '4:56', 'dear-mr-president': '4:33',
+  'another-brick-in-the-wall': '3:59', 'here-i-go-again': '4:33', 'word-up': '2:53', 'long-train-runnin': '3:28',
+  'born-to-be-wild': '3:30', 'whiskey-in-the-jar': '5:04', 'enter-sandman': '5:31', 'when-i-come-around': '2:58',
+  tubthumping: '3:35', 'dont-stop-believin': '4:10', 'if-everyone-cared': '4:00', 'let-me-entertain-you': '4:21',
+  'basket-case': '3:01', 'all-the-small-things': '2:48', narcotic: '3:45', westerland: '3:40',
+  'schrei-nach-liebe': '4:15', 'sex-on-fire': '3:23', paranoid: '2:48', runaway: '3:51', 'ndw-medley': '9:00',
+  'the-final-countdown': '5:10', 'dont-look-back-in-anger': '4:48', centerfold: '3:38', zombie: '5:06',
+  'nothing-else-matters': '6:28',
+  'a-thousand-years': '4:45', 'air-bach': '5:00', 'all-of-me': '4:29', 'all-summer-long': '4:57',
+  'alles-aus-liebe': '4:10', 'applaus-applaus': '3:10', 'barfuss-am-klavier': '3:15', 'bed-of-roses': '6:35',
+  'beds-are-burning': '4:15', 'bohemian-rhapsody': '5:55', 'bonnie-und-clyde': '3:30', 'bring-me-to-life': '3:57',
+  creep: '3:56', cryin: '5:08', 'das-beste': '4:44', 'dir-gehoert-mein-herz': '4:18', 'dont-stop-me-now': '3:29',
+  'dont-you-forget-about-me': '4:20', 'easy-commodores': '4:16', 'ein-kompliment': '4:00',
+  'empire-state-of-mind': '3:36', 'entre-dos-tierras': '6:10', 'everybody-hurts': '5:20', 'family-portrait': '4:56',
+  'free-fallin': '4:15', 'good-riddance': '2:34', hallelujah: '4:40', 'halt-mich': '4:55', 'happy-birthday': '0:30',
+  hedonism: '3:30', 'hier-kommt-alex': '4:05', 'hold-the-line': '3:56', 'hymn-bjh': '5:15',
+  'i-dont-believe-you': '4:36', 'i-dont-know-how-to-love-him': '3:40', 'i-dont-want-to-miss-a-thing': '4:58',
+  'i-want-to-hold-your-hand': '2:25', 'ill-be-there-for-you': '3:08', 'im-gonna-be-500-miles': '3:37',
+  'ich-fuehl-wie-du': '4:00', 'ich-lass-fuer-dich-das-licht-an': '3:45', 'ich-lebe': '3:35', imagine: '3:03',
+  'jump-van-halen': '4:01', 'knockin-on-heavens-door': '4:30', 'lass-jetzt-los': '3:44', 'leb-deine-traeume': '3:45',
+  'lemon-tree': '3:11', 'let-it-rain': '4:00', 'make-you-feel-my-love': '3:32', 'memory-cats': '4:00',
+  'mr-brightside': '3:43', 'music-john-miles': '5:50', 'my-name-is-human': '4:15', 'no-roots': '3:56',
+  'november-rain': '8:57', 'nur-noch-kurz-die-welt-retten': '3:55', 'one-moment-in-time': '4:45',
+  'one-of-us': '5:20', 'piano-man': '5:38', 'poison-alice-cooper': '4:29', 'pretty-fly': '3:08',
+  'radio-ga-ga': '5:45', 'rockin-all-over-the-world': '3:35', 'smells-like-teen-spirit': '5:01',
+  'streets-of-london': '4:20', supergirl: '4:00', 'sweet-home-alabama': '4:44', 'tage-wie-diese': '4:15',
+  'tears-in-heaven': '4:32', 'teenage-dirtbag': '4:02', 'the-longest-time': '3:38', 'the-rose': '3:40',
+  'the-scientist': '5:09', 'thinking-out-loud': '4:41', titanium: '4:05', 'walking-on-sunshine': '3:58',
+  'we-found-love': '3:35', 'wanted-dead-or-alive': '5:09', 'weusd-a-herz': '4:20', 'what-a-wonderful-world': '2:20',
+  'whats-up': '4:55', willenlos: '4:40', wonderwall: '4:18', 'zu-spaet': '3:20', 'youll-be-in-my-heart': '4:18',
+};
 
 // Speicherplätze auf dem Nord des Nutzers (Bank + Platz), Stand 14.11.2026 laut Programmliste aus dem
 // Nord Sound Manager. Nur Vorbelegung – die Plätze ändern sich, wenn vor einem Auftritt umsortiert wird.

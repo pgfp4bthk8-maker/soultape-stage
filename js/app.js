@@ -16,7 +16,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad } from './chordpad.js';
 
-export const APP_VERSION = '0.1.44';
+export const APP_VERSION = '0.1.45';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -829,7 +829,7 @@ function viewEdit(id) {
         <label class="f"><span>Interpret</span><input type="text" id="f-artist" value="${esc(s.artist)}"></label>
         <label class="f"><span>Tonart (z. B. Am, F#, H)</span><input type="text" id="f-key" value="${esc(s.key)}"></label>
         <label class="f"><span>Songnummer (zum Zurufen in der Band)</span><input type="number" inputmode="numeric" min="1" max="9999" id="f-no" value="${s.no || ''}" placeholder="${state.settings.numbering ? 'z. B. ' + nextNo() : 'kommt über ein Paket'}"></label>
-        <label class="f"><span>Dauer (mm:ss)</span><input type="text" id="f-dur" value="${esc(fmtDur(s.durationSec))}" placeholder="3:45"></label>
+        <label class="f"><span>Dauer (mm:ss)${s.durGuess && s.durationSec ? ' – Schätzwert der App' : ''}</span><input type="text" id="f-dur" value="${esc(fmtDur(s.durationSec))}" placeholder="3:45"></label>
         <label class="f"><span>Tempo (BPM = Schläge pro Minute)</span><input type="number" inputmode="numeric" min="30" max="300" id="f-bpm" value="${s.bpm || ''}" placeholder="z. B. 120"></label>
         <label class="f"><span>Taktart (Schläge pro Takt)</span><select id="f-beats">${[2, 3, 4, 5, 6, 7, 9, 12].map((n) => `<option value="${n}" ${(s.beats || 4) === n ? 'selected' : ''}>${n}${n === 4 ? ' (Standard)' : ''}</option>`).join('')}</select></label>
         <label class="f"><span>Programmname auf dem Nord</span><input type="text" id="f-nord" value="${esc(s.nordProgram)}"></label>
@@ -893,7 +893,7 @@ function viewEdit(id) {
   bind('#f-title', (e) => { s.title = e.target.value.trim() || s.title; persist(); });
   bind('#f-artist', (e) => { s.artist = e.target.value.trim(); persist(); });
   bind('#f-key', (e) => { s.key = e.target.value.trim(); persist(); });
-  bind('#f-dur', (e) => { s.durationSec = parseDur(e.target.value); persist(); });
+  bind('#f-dur', (e) => { s.durationSec = parseDur(e.target.value); delete s.durGuess; persist(); });
   bind('#f-bpm', (e) => {
     const v = e.target.value.trim();
     const n = readBpm(v);
