@@ -49,6 +49,10 @@ a { color: inherit; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--muted); font-size: 15px; }
 .top nav a.on { background: var(--bg3); color: var(--text); }
+/* Hilfe (seit 0.1.56): rundes „?“ neben Einstellungen, gut sichtbar umrandet */
+.top nav a.help { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; margin: auto 0 auto 4px;
+  border: 2px solid var(--muted); font-weight: 800; font-size: 17px; color: var(--text); }
+.top nav a.help.on { border-color: var(--text); }
 /* Song-Ansicht (seit 0.1.36): ◀ vorheriges · Nummer + Titel · nächstes ▶ – immer sichtbar, eine Zeile.
    Bühne: ersetzt das Menü; Vorbereitung: zweite Zeile im Kopf unter dem Menü (.songrow, seit 0.1.44) */
 .songtop { gap: 8px; }
@@ -456,6 +460,7 @@ body.phone .top nav { gap: 2px; }
 body.phone .top nav a { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 8px 8px; font-size: 15px; }
 body.phone .top nav a .lbl-short { font-size: 18px; line-height: 1; }
 body.phone .top nav a .bk { width: 18px; height: 18px; margin-left: 3px; }
+body.phone .top nav a.help { width: 32px; height: 32px; padding: 0; }
 body.phone .top .ver { display: none; }
 /* Handy: nur ◀ Titel ▶ – die Nachbartitel zeigt der Knopf „nächster Song“ in der Notenleiste */
 body.phone .songtop { gap: 6px; }

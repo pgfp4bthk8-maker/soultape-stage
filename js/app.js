@@ -18,7 +18,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.55';
+export const APP_VERSION = '0.1.56';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -165,7 +165,30 @@ const SHOW = { chords: 'Akkorde im Blatt', nord: 'Nord-Sounds und Anleitungen', 
 // Schalter, die ohne ausdrückliche Wahl aus sind (alle anderen sind an)
 const SHOW_OFF = ['metro', 'wing', 'mine'];
 const profile = () => state.settings.profile || { name: '', role: 'keyboard' };
-/** Songnummer als kleines Schild (leer, wenn der Song keine hat). */
+// Mehrere Rollen (seit 0.1.56, z. B. Keyboard + Gesang oder Gitarre + Keyboard): profile.roles = ['keyboard', …].
+// profile.role bleibt die erste Rolle – ältere Versionen und Pakete lesen nur sie. Fehlt roles, gilt [role].
+/** Die gewählten Rollen dieses Geräts (mindestens eine). */
+function myRoles() {
+  const p = profile();
+  const list = (Array.isArray(p.roles) ? p.roles : []).filter((k) => ROLES[k]);
+  return list.length ? [...new Set(list)] : [ROLES[p.role] ? p.role : 'keyboard'];
+}
+/** Anzeige-Vorgabe mehrerer Rollen: ein Schalter ist an, sobald eine der Rollen ihn braucht. */
+function roleShow(list) {
+  const out = {};
+  for (const k of list) for (const [key, on] of Object.entries(ROLES[k].show)) out[key] = !!out[key] || on;
+  return out;
+}
+/** Rolle an- oder abwählen (die letzte bleibt immer stehen) und die Anzeige darauf einstellen. */
+function toggleRole(k) {
+  const cur = myRoles();
+  const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
+  if (!next.length || !ROLES[k]) return false;
+  state.settings.profile = { ...profile(), role: next[0], roles: next };
+  state.settings.show = roleShow(next);   // wie bisher: Rolle = Voreinstellung der Anzeige, einzelne Schalter danach frei
+  persist();
+  return true;
+}/** Songnummer als kleines Schild (leer, wenn der Song keine hat). */
 const noTag = (s) => (s.no ? `<span class="sno">${s.no}</span>` : '');
 /** Suchtext eines Songs: Titel, Interpret, Nummer, Lead und Chor (Suche „Name“ findet die Songs dieser Person). */
 const hay = (s) => `${s.title} ${s.artist} ${s.no || ''} ${s.lead || ''} ${s.choir || ''}`.toLowerCase();
@@ -175,9 +198,9 @@ const vocHtml = (s, changed = false) => (s.lead || s.choir
 const shows = (k) => {
   const v = (state.settings.show || {})[k];
   if (v !== undefined) return v !== false;
-  // Schalter, die es beim Wählen der Rolle noch nicht gab (z. B. wing seit 0.1.26): Vorgabe der Rolle
-  const r = ROLES[profile().role];
-  if (r && r.show[k] !== undefined) return r.show[k];
+  // Schalter, die es beim Wählen der Rolle noch nicht gab (z. B. wing seit 0.1.26): Vorgabe der Rolle(n)
+  const r = roleShow(myRoles());
+  if (r[k] !== undefined) return r[k];
   return !SHOW_OFF.includes(k);
 };
 // Metronom-Einstellungen dieses Geräts: off = in der Song-Ansicht ausgeschaltet, accent = Eins hervorheben,
@@ -271,6 +294,7 @@ function shell(active, body, { songTop = '' } = {}) {
         <a href="#/listen" class="${active === 'lists' ? 'on' : ''}">Setlisten</a>
         <a href="#/lexikon" class="${active === 'lex' ? 'on' : ''} prep-only nord-only">Lexikon</a>
         <a href="#/einstellungen" class="${active === 'set' ? 'on' : ''} prep-only" title="Einstellungen"><span class="lbl-long">Einstellungen</span><span class="lbl-short">⚙</span><i class="bk bk-${bk.level}" title="${esc(backupText(bk))}"></i></a>
+        <a href="#/einweisung" class="help ${active === 'help' ? 'on' : ''} prep-only" title="Hilfe: Kurzeinweisung" aria-label="Hilfe: Kurzeinweisung">?</a>
       </nav>
       <span class="spacer"></span>
       <span class="ver" title="Version der App">v${APP_VERSION}</span>
@@ -1920,20 +1944,25 @@ const ROLE_TIPS = {
   drums: 'Hat ein Song ein Tempo, pendelt oben ein Ball im Takt (Knopf ♩). Tippst du auf die Leiste, läuft er ab diesem Schlag mit der Band.',
   mixer: 'Beim Song steht oben der Wing-Snapshot, daneben der des nächsten Songs. Schilder an den Abschnitten zeigen, wer singt, wo Solos sind und welche Effekte gebraucht werden.',
 };
+/** Tipp einer Rolle – bei Gesang abhängig davon, ob eine andere Rolle die Akkorde einschaltet (z. B. Keyboard + Gesang). */
+const roleTip = (k) => (k === 'vocals' && shows('chords')
+  ? 'Schilder mit 🎤 an den Abschnitten zeigen, wer singt. Die Akkorde bleiben für deine andere Rolle an – brauchst du sie nicht, schalte sie unter Einstellungen → Anzeigen aus.'
+  : ROLE_TIPS[k] || ROLE_TIPS.keyboard);
 const INTRO_STEPS = 3;
 
 function viewIntro(arg) {
   const step = Math.min(INTRO_STEPS, Math.max(1, parseInt(arg, 10) || 1));
   const st = state.settings;
-  const role = profile().role;
+  const roles = myRoles();
   const phone = isPhone();
+  const chip = (k, r) => `<span class="chip ${roles.includes(k) ? 'on' : ''}" data-irole="${k}">${roles.includes(k) ? '✓ ' : ''}${r.name}</span>`;
   const bodies = {
     1: `<h1>Wer bist du?</h1>
       <p class="muted">Dein Name steht auf Paketen, die du verschickst. Die Rolle stellt ein, was du siehst – Akkorde, Nord-Sounds, Metronom, Mischpult. Jeder Punkt lässt sich später unter Einstellungen einzeln ändern.</p>
       <div class="card stack">
         <label class="f"><span>Vorname</span><input type="text" id="in-name" value="${esc(profile().name)}" placeholder="Vorname" autocomplete="given-name"></label>
-        <div><b>Ich spiele / mache</b><div class="row" style="margin-top:6px">
-          ${Object.entries(ROLES).map(([k, r]) => `<span class="chip ${role === k ? 'on' : ''}" data-irole="${k}">${r.name}</span>`).join('')}</div></div>
+        <div><b>Ich spiele / mache</b> <span class="muted small">(mehrere möglich, z. B. Keyboard + Gesang)</span><div class="row" style="margin-top:6px">
+          ${Object.entries(ROLES).map(([k, r]) => chip(k, r)).join('')}</div></div>
       </div>`,
     2: `<h1>So bedienst du die App</h1>
       <ul class="introtips">
@@ -1941,19 +1970,24 @@ function viewIntro(arg) {
         <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch.</li>
         <li><b>Automatisch scrollen:</b> „Scrollen ▶“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
+        <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende. Mit ≡ ziehst du ihn an die richtige Stelle.</li>
         <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
-        <li><b>Für dich als ${esc((ROLES[role] || ROLES.keyboard).name)}:</b> ${ROLE_TIPS[role] || ROLE_TIPS.keyboard}</li>
+        ${roles.map((k) => `<li><b>Für dich als ${esc(ROLES[k].name)}:</b> ${roleTip(k)}</li>`).join('')}
       </ul>`,
-    3: `<h1>Songs von der Band holen</h1>
+    3: `<h1>Austausch und Sicherung</h1>
+      <h2 style="margin-top:0">Songs von der Band holen</h2>
       <p class="muted">Die Songliste und die Setlisten bekommst du als <b>Band-Paket</b> – eine Datei, die dir jemand aus der Band schickt (z. B. per WhatsApp, Mail oder AirDrop). Speichere sie in „Dateien“ und wähle sie hier aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts.</p>
       <div class="card stack">
         <input type="file" id="introPkg" accept=".json,application/json">
         <div class="small muted">Noch kein Paket? Kein Problem – du findest das Einspielen jederzeit unter „Songs teilen“ in der Songliste.</div>
       </div>
+      <h2>Selbst etwas weitergeben</h2>
+      <p class="muted" style="margin-top:0">Unter „Songs teilen“ machst du aus Songs, Blättern und Setlisten ein Paket für die anderen. Auf iPad und iPhone öffnet der Knopf <b>„Teilen …“</b> gleich das Teilen-Menü: AirDrop, WhatsApp, Mail oder „In Dateien sichern“. Sonst speicherst du die Datei und schickst sie selbst weiter.</p>
       <h2>Wichtig: Sicherung</h2>
-      <p class="muted" style="margin-top:0">Deine Daten liegen nur auf diesem Gerät. Der Punkt neben „Einstellungen“ zeigt, ob alles gesichert ist: grün = gesichert, gelb = neue Änderungen, rot = Sicherung fällig. Unter Einstellungen → „Sicherung speichern“ – die Datei am besten in iCloud Drive oder Google Drive ablegen.</p>`,
+      <p class="muted" style="margin-top:0">Deine Daten liegen nur auf diesem Gerät. Der Punkt neben „Einstellungen“ zeigt, ob alles gesichert ist: grün = gesichert, gelb = neue Änderungen, rot = Sicherung fällig. Unter Einstellungen → „Sicherung speichern“ oder „Teilen …“ – die Datei am besten in iCloud Drive oder Google Drive ablegen. Den Zusatz im Dateinamen (z. B. „iPad“) stellst du dort auch ein.</p>
+      <p class="small muted">Diese Einweisung findest du jederzeit wieder über das <b>?</b> oben in der Leiste.</p>`,
   };
-  shell('', `
+  shell('help', `
     <div class="intro">
       <div class="small muted">Kurzeinweisung · Schritt ${step} von ${INTRO_STEPS}</div>
       ${bodies[step]}
@@ -1967,10 +2001,13 @@ function viewIntro(arg) {
   if (step === 1) {
     $('#in-name').oninput = (e) => { st.profile = { ...profile(), name: e.target.value.trim() }; persist(); };
     app.querySelectorAll('[data-irole]').forEach((c) => c.onclick = () => {
-      st.profile = { ...profile(), role: c.dataset.irole };
-      st.show = { ...ROLES[c.dataset.irole].show };   // wie in den Einstellungen: Rolle = Voreinstellung der Anzeige
-      persist();
-      app.querySelectorAll('[data-irole]').forEach((x) => x.classList.toggle('on', x === c));
+      if (!toggleRole(c.dataset.irole)) { toast('Mindestens eine Rolle bleibt gewählt'); return; }
+      const now = myRoles();
+      app.querySelectorAll('[data-irole]').forEach((x) => {
+        const on = now.includes(x.dataset.irole);
+        x.classList.toggle('on', on);
+        x.textContent = `${on ? '✓ ' : ''}${ROLES[x.dataset.irole].name}`;
+      });
       // Nicht neu zeichnen (sonst verliert das Namensfeld den Fokus) – nur die Anzeige im Menü anpassen
       document.body.classList.toggle('nonord', !shows('nord'));
       document.body.classList.toggle('nowing', !shows('wing'));
@@ -1990,7 +2027,8 @@ function viewSettings() {
       <p class="small muted" style="margin:0">Wer nutzt die App auf diesem Gerät? Die Rolle stellt ein, was angezeigt wird. Darunter kannst du jeden Punkt einzeln an- und ausschalten.</p>
       <label class="f"><span>Name</span><input type="text" id="set-name" value="${esc(profile().name)}" placeholder="Vorname"></label>
       <div><b>Rolle</b><div class="row" style="margin-top:6px">
-        ${Object.entries(ROLES).map(([k, r]) => `<span class="chip ${profile().role === k ? 'on' : ''}" data-role="${k}">${r.name}</span>`).join('')}</div></div>
+        ${Object.entries(ROLES).map(([k, r]) => `<span class="chip ${myRoles().includes(k) ? 'on' : ''}" data-role="${k}">${myRoles().includes(k) ? '✓ ' : ''}${r.name}</span>`).join('')}</div>
+        <div class="small muted" style="margin-top:4px">Mehrere möglich, z. B. Keyboard + Gesang. Angezeigt wird alles, was eine der Rollen braucht.</div></div>
       <div><b>Anzeigen</b><div class="row" style="margin-top:6px">
         ${Object.entries(SHOW).map(([k, name]) => `<span class="chip ${shows(k) ? 'on' : ''}" data-show="${k}">${shows(k) ? '✓ ' : ''}${name}</span>`).join('')}</div></div>
       <div class="row"><a class="btn" href="#/einweisung">Kurzeinweisung ansehen</a></div>
@@ -2088,9 +2126,8 @@ function viewSettings() {
   if (ui.lineupFrom) { ui.lineupFrom = null; $('#lineupHead').scrollIntoView({ block: 'start' }); }
   $('#set-name').onchange = (e) => { st.profile = { ...profile(), name: e.target.value.trim() }; persist(); };
   app.querySelectorAll('[data-role]').forEach((c) => c.onclick = () => {
-    st.profile = { ...profile(), role: c.dataset.role };
-    st.show = { ...ROLES[c.dataset.role].show };
-    persist(); viewSettings();
+    if (!toggleRole(c.dataset.role)) { toast('Mindestens eine Rolle bleibt gewählt'); return; }
+    keepY(viewSettings);
   });
   app.querySelectorAll('[data-show]').forEach((c) => c.onclick = () => {
     st.show = { ...(st.show || {}), [c.dataset.show]: !shows(c.dataset.show) };

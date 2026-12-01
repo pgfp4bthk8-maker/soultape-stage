@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.56 – 01.12.2026
+- **Mehrere Rollen**: Unter Einstellungen → Mein Profil und in der Kurzeinweisung kannst du jetzt mehrere Rollen antippen, z. B. Keyboard + Gesang oder Gitarre + Keyboard. Angezeigt wird alles, was eine der Rollen braucht: Bei Gitarre + Keyboard sind Nord-Sounds und „Mein Sound“ beide an. Ein weiterer Tipp nimmt eine Rolle wieder weg, eine bleibt immer gewählt. Die Einweisung zeigt für jede gewählte Rolle einen Tipp. Einzelne Anzeigen lassen sich danach wie bisher von Hand an- und ausschalten.
+- **Hilfe immer erreichbar**: Oben in der Leiste steht jetzt ein rundes **?** neben den Einstellungen. Es öffnet die Kurzeinweisung. Auf der Bühne ist es ausgeblendet.
+- **Kurzeinweisung ergänzt**: Schritt 3 heißt jetzt „Austausch und Sicherung“. Er erklärt auch, wie du selbst Pakete weitergibst, und nennt den Knopf „Teilen …“ auf iPad und iPhone sowie den Zusatz im Dateinamen der Sicherung. In Schritt 2 steht neu, wie du eine Setliste per Songnummer und Enter baust.
+
 ## 0.1.55 – 01.12.2026
 - **Teilen übers iPad**: Neben „Sicherung speichern“, „Band-Paket erstellen“, „Paket erstellen“ und „Als ChordPro-Datei“ gibt es jetzt einen Knopf **„Teilen …“**. Er öffnet das Teilen-Menü des Geräts mit der Datei: AirDrop, WhatsApp, Mail oder „In Dateien sichern“, ohne Umweg über die Downloads.
   - Der Knopf erscheint nur auf Geräten, die Dateien so weitergeben können (iPad, iPhone). Am PC und dort, wo es nicht geht, bleibt alles wie bisher.
