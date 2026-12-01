@@ -637,3 +637,6 @@ body.phone .lrow .meta .bpm::after { content: ''; }
 body.phone .mcurve i { width: 6px; }
 /* Sprungziele nicht unter der festen Kopfleiste verstecken */
 h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
+/* Reduzierte Besetzung (seit 0.1.49): „Wer spielt mit?“ im Song, „spielt nicht mit“ im Umbau-Kasten */
+.castchip.off { text-decoration: line-through; color: var(--muted); opacity: .75; }
+.bswitch .boff b { color: var(--muted); text-decoration: line-through; }

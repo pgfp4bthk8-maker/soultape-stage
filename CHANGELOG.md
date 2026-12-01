@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.49 – 01.12.2026
+- **Reduzierte Besetzung**: Unter Bearbeiten → Besetzung gibt es die neue Zeile **„Wer spielt mit?“** mit allen Musikern der Stamm-Besetzung. Ein Tipp schaltet jemanden für diesen Song ab (durchgestrichen) und ein zweiter wieder an. Hatte die Person bei dem Song ein anderes Instrument eingetragen, gilt es nach dem Wiedereinschalten wieder.
+- In der Setliste steht unter dem Titel „ohne …“. Davor steht ein Kasten „⇄ Besetzung · … spielt nicht mit“ und beim nächsten Song „… kommt wieder dazu“. „⇄ Umbau“ erscheint nur noch, wenn jemand das Instrument wechselt.
+- Wer in 0.1.48 schon „spielt nicht“ oder „Pause“ als Instrument eingetragen hat: Das wird erkannt und gilt als abgeschaltet.
+- Eine angefangene Zeile ohne Instrument zählt nicht mehr als Wechsel.
+
 ## 0.1.48 – 01.12.2026
 - **Merkmale pro Song für die Setliste**: Unter Bearbeiten gibt es neue Felder. Sie gehen wie Tempo und Ablauf im Band-Paket mit.
   - **Stimmung** in 5 Stufen: 1 Ballade · 2 ruhig · 3 mittel · 4 flott · 5 Vollgas. In der Setliste als kleiner Balken neben dem Tempo. Im Set-Kopf steht eine **Stimmungskurve** mit einem Balken pro Song. So siehst du sofort, ob drei Balladen hintereinander kommen.

@@ -10,14 +10,14 @@ import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
 import { mountRig, mountSong } from './mine-edit.js';
-import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
+import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.48';
+export const APP_VERSION = '0.1.49';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -804,14 +804,23 @@ function castSuggestions() {
     plays: [...new Set([...PLAYS_HINTS, ...lineup.map((r) => r.plays), ...used.map((r) => r.plays)].filter(Boolean))],
   };
 }
-/** Zeilen „Wer · spielt“ zum Bearbeiten. rows ist das gespeicherte Feld (darf leere Zeilen enthalten). */
-function castEditHtml(rows, { add, who, plays }) {
+/**
+ * Zeilen „Wer · spielt“ zum Bearbeiten. rows ist das gespeicherte Feld (darf leere Zeilen enthalten).
+ * withOff (nur beim Song, seit 0.1.49): oben „Wer spielt mit?“ – ein Schalter pro Musiker. Wer abgeschaltet ist,
+ * steht nicht in den Zeilen; ein vorher eingetragenes Instrument bleibt gespeichert und gilt beim Wiedereinschalten.
+ */
+function castEditHtml(rows, { add, who, plays, withOff = false }) {
   const sug = castSuggestions();
-  return `<div class="stack" id="castBox">
-    ${rows.map((r, i) => `<div class="casted">
+  const names = withOff ? [...new Map([...cleanCast(state.settings.lineup), ...cleanCast(rows)].map((r) => [r.who.toLowerCase(), r.who])).values()] : [];
+  const offOf = (name) => rows.some((r) => r && (r.who || '').trim().toLowerCase() === name.toLowerCase() && isOff(r));
+  const offRow = withOff ? `<div><b>Wer spielt mit?</b> <span class="small muted">(Tippen schaltet aus und wieder an)</span>
+      <div class="row" style="margin-top:6px">${names.length ? names.map((n) => `<span class="chip castchip ${offOf(n) ? 'off' : 'on'}" data-castoff="${esc(n)}">${offOf(n) ? '' : '✓ '}${esc(n)}</span>`).join('')
+        : '<span class="small muted">Erst die Stamm-Besetzung festlegen, dann stehen hier alle Musiker.</span>'}</div></div>` : '';
+  return `<div class="stack" id="castBox">${offRow}
+    ${rows.map((r, i) => (withOff && isOff(r) ? '' : `<div class="casted">
       <input type="text" data-cast="${i}" data-cf="who" list="cs-who" value="${esc(r.who || '')}" placeholder="${esc(who)}" aria-label="Wer">
       <input type="text" data-cast="${i}" data-cf="plays" list="cs-plays" value="${esc(r.plays || '')}" placeholder="${esc(plays)}" aria-label="spielt">
-      <button class="btn ghost" data-delcast="${i}" title="Zeile entfernen">✕</button></div>`).join('')}
+      <button class="btn ghost" data-delcast="${i}" title="Zeile entfernen">✕</button></div>`)).join('')}
     <datalist id="cs-who">${sug.who.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
     <datalist id="cs-plays">${sug.plays.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
     <div class="row"><button class="btn" id="addCast">${add}</button></div>
@@ -824,6 +833,20 @@ function bindCastEdit(arr, redraw) {
     if (r) { r[el.dataset.cf] = el.value.trim(); persist(); }
   });
   app.querySelectorAll('[data-delcast]').forEach((b) => b.onclick = () => { arr().splice(+b.dataset.delcast, 1); persist(); redraw(); });
+  // „Wer spielt mit?“: abschalten = Eintrag mit off, einschalten = off weg (ohne Instrument fällt die Zeile ganz weg)
+  app.querySelectorAll('[data-castoff]').forEach((c) => c.onclick = () => {
+    const a = arr(), name = c.dataset.castoff;
+    const i = a.findIndex((r) => r && (r.who || '').trim().toLowerCase() === name.toLowerCase());
+    const r = a[i];
+    if (!r) a.push({ who: name, plays: '', off: true });
+    else if (!isOff(r)) r.off = true;
+    else {
+      delete r.off;
+      if (offText(r.plays)) r.plays = '';   // alter Text „spielt nicht“ aus 0.1.48
+      if (!r.plays) a.splice(i, 1);
+    }
+    persist(); redraw();
+  });
   const add = $('#addCast');
   if (add) add.onclick = () => {
     arr().push({ who: '', plays: '' }); persist(); redraw();
@@ -908,10 +931,10 @@ function viewEdit(id) {
     ${flowEditHtml(s, sheet)}
 
     <h2>Besetzung</h2>
-    <p class="small muted" style="margin-top:0">Nur eintragen, was bei diesem Song <b>anders</b> ist als sonst – z. B. wer ans Keyboard wechselt oder wer umstimmen muss („Akustik, Drop D“). Die Setliste zeigt dann, wo zwischen zwei Songs umgebaut wird. Geht im Band-Paket mit.</p>
+    <p class="small muted" style="margin-top:0">Nur eintragen, was bei diesem Song <b>anders</b> ist als sonst – wer nicht mitspielt (reduzierte Besetzung), wer ans Keyboard wechselt oder wer umstimmen muss („Akustik, Drop D“). Die Setliste zeigt dann, wo sich zwischen zwei Songs etwas ändert. Geht im Band-Paket mit.</p>
     <div class="card stack">
       <div class="small"><span class="muted">Stamm-Besetzung:</span> ${lineup.length ? esc(castText(lineup)) : '<span class="muted">noch nicht festgelegt</span>'} · <a href="#/einstellungen" id="toLineup">${lineup.length ? 'ändern' : 'festlegen'}</a></div>
-      ${castEditHtml(Array.isArray(s.cast) ? s.cast : [], { add: '+ Abweichung', who: 'Wer (Name oder Rolle)', plays: 'spielt hier (z. B. Keyboard, Drop D)' })}
+      ${castEditHtml(Array.isArray(s.cast) ? s.cast : [], { add: '+ Anderes Instrument', who: 'Wer (Name oder Rolle)', plays: 'spielt hier (z. B. Keyboard, Drop D)', withOff: true })}
     </div>
 
     ${shows('mine') ? '<h2 id="myHead">Mein Sound</h2><div class="stack" id="mySong"></div>' : ''}

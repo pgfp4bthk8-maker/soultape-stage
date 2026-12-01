@@ -1,6 +1,7 @@
 // Merkmale pro Song (seit 0.1.48): Stimmung, Lead-Gesang, Besetzung.
 // Besetzung: Einmal die Stamm-Besetzung der Band (settings.lineup = [{ who, plays }]),
-// pro Song nur die Abweichungen (song.cast = [{ who, plays }], z. B. „Keyboard“ oder „Akustik, Drop D“).
+// pro Song nur die Abweichungen (song.cast = [{ who, plays, off? }], z. B. „Keyboard“ oder „Akustik, Drop D“).
+// off = spielt bei diesem Song nicht mit (reduzierte Besetzung, seit 0.1.49).
 // Alles gehört zur Band, nicht zur Person: Es geht im Band-Paket mit. Namen stehen nie im Code.
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -14,6 +15,13 @@ export const cleanMood = (v) => { const n = Math.round(+v); return n >= 1 && n <
 /** Vorschläge für „spielt“ – nur Instrumente und Stimmungen, keine Namen. */
 export const PLAYS_HINTS = ['Keyboard', 'Gitarre', 'E-Gitarre', 'Akustikgitarre', 'Bass', 'Gesang', 'Percussion', 'Drop D', 'Halbton tiefer', 'Kapo 2'];
 
+// Vor 0.1.49 gab es nur Text: „spielt nicht“, „Pause“ usw. zählt weiter als „spielt nicht mit“
+const OFF_RE = /^\s*(spielt\s+nicht(\s+mit)?|nicht\s+dabei|pause|pausiert|aus)\s*$/i;
+/** Spielt die Person bei diesem Song nicht mit? */
+export const isOff = (r) => !!(r && (r.off || OFF_RE.test(r.plays || '')));
+/** Steht „spielt“ nur als alter Text für „spielt nicht mit“ da? */
+export const offText = (plays) => OFF_RE.test(plays || '');
+
 /** Bereinigt eine Besetzungsliste: ohne leere Namen, jeder Name nur einmal (der erste zählt). */
 export function cleanCast(a) {
   if (!Array.isArray(a)) return [];
@@ -23,32 +31,42 @@ export function cleanCast(a) {
     const who = String(r.who || '').trim(), plays = String(r.plays || '').trim();
     if (!who || seen.has(key(who))) continue;
     seen.add(key(who));
-    out.push({ who, plays });
+    const o = { who, plays };
+    if (r.off) o.off = true;
+    out.push(o);
   }
   return out;
 }
 
-/** Kurztext, z. B. für die Paket-Vorschau: „Andrea: Keyboard · Chris: Gitarre“ */
-export const castText = (a) => cleanCast(a).map((r) => `${r.who}: ${r.plays || '–'}`).join(' · ');
+/** Kurztext: „ohne Anna, Ben · Carl: Keyboard“ (Stamm-Besetzung: „Anna: Gitarre · Ben: Keyboard“) */
+export function castText(a) {
+  const c = cleanCast(a);
+  const off = c.filter(isOff).map((r) => r.who);
+  const rest = c.filter((r) => !isOff(r)).map((r) => `${r.who}: ${r.plays || '–'}`);
+  return [off.length ? `ohne ${off.join(', ')}` : '', ...rest].filter(Boolean).join(' · ');
+}
+
+const OFF = '\u0000off';   // Vergleichswert für „spielt nicht mit“
 
 /**
  * Besetzung entlang einer Setliste.
  * songs: je Listenplatz der Song, null bei Pause oder fehlendem Song. lineup: Stamm-Besetzung.
- * → Map(Platz → { dev: [{ who, plays }], changes: [{ who, to, back }] })
- *   dev     = Abweichungen dieses Songs
+ * → Map(Platz → { dev: [{ who, plays, off? }], changes: [{ who, to, back, off, wasOff }] })
+ *   dev     = Abweichungen dieses Songs (Zeilen ohne Angabe zählen nicht)
  *   changes = was sich gegenüber dem vorigen Song ändert (vor dem ersten Song: gegenüber der Stamm-Besetzung)
  *   back    = die Person spielt wieder wie in der Stamm-Besetzung
+ *   off     = spielt jetzt nicht mit · wasOff = hat beim vorigen Song nicht mitgespielt
  * Pausen zählen nicht: Wer vor der Pause Keyboard spielt und danach auch, wechselt nicht.
  */
 export function castPlan(songs, lineup) {
   const stamm = new Map(cleanCast(lineup).map((r) => [key(r.who), r.plays]));
   const names = new Map(cleanCast(lineup).map((r) => [key(r.who), r.who]));
   const out = new Map();
-  let prev = null;   // Map(Name → spielt) beim vorigen Song
+  let prev = null;   // Map(Name → Vergleichswert) beim vorigen Song
   songs.forEach((s, i) => {
     if (!s) return;
-    const dev = cleanCast(s.cast);
-    const devMap = new Map(dev.map((r) => [key(r.who), r.plays]));
+    const dev = cleanCast(s.cast).filter((r) => isOff(r) || r.plays);
+    const devMap = new Map(dev.map((r) => [key(r.who), isOff(r) ? OFF : r.plays]));
     for (const r of dev) if (!names.has(key(r.who))) names.set(key(r.who), r.who);
     const now = new Map();
     const changes = [];
@@ -56,7 +74,9 @@ export function castPlan(songs, lineup) {
       const cur = devMap.has(k) ? devMap.get(k) : (stamm.get(k) || '');
       const before = prev && prev.has(k) ? prev.get(k) : (stamm.get(k) || '');
       now.set(k, cur);
-      if (!same(cur, before)) changes.push({ who, to: cur, back: !devMap.has(k) || same(cur, stamm.get(k) || '') });
+      if (same(cur, before)) continue;
+      const off = cur === OFF;
+      changes.push({ who, to: off ? '' : cur, off, wasOff: before === OFF, back: !off && (!devMap.has(k) || same(cur, stamm.get(k) || '')) });
     }
     out.set(i, { dev, changes });
     prev = now;
@@ -64,11 +84,21 @@ export function castPlan(songs, lineup) {
   return out;
 }
 
-const changeHtml = (c) => `<span class="bto"><b>${esc(c.who)}</b> ${c.back ? (c.to ? `zurück auf <b>${esc(c.to)}</b>` : 'wieder wie immer') : `→ <b>${esc(c.to || 'pausiert')}</b>`}</span>`;
-/** Hinweiszeile vor einem Song, bei dem jemand umbauen muss. Keine .lrow (Ziehen zählt nur Songs und Pausen). */
-export const castSwitchHtml = (changes) => (changes && changes.length ? `<div class="bswitch"><span>⇄ Umbau</span>${changes.map(changeHtml).join('')}</div>` : '');
-/** Im Song: vor dem nächsten Song der Liste muss jemand umbauen. */
-export const castNextHtml = (changes) => (changes && changes.length ? `<div class="bswitch bnext"><span>⇄ Danach umbauen</span>${changes.map(changeHtml).join('')}</div>` : '');
+function changeHtml(c) {
+  const who = `<b>${esc(c.who)}</b>`;
+  if (c.off) return `<span class="bto boff">${who} spielt nicht mit</span>`;
+  // Instrument nur nennen, wenn es nicht das übliche ist
+  if (c.wasOff) return `<span class="bto">${who} kommt wieder dazu${c.to && !c.back ? `: <b>${esc(c.to)}</b>` : ''}</span>`;
+  return `<span class="bto">${who} ${c.back ? (c.to ? `zurück auf <b>${esc(c.to)}</b>` : 'wieder wie immer') : `→ <b>${esc(c.to)}</b>`}</span>`;
+}
+// „Umbau“ nur, wenn jemand das Instrument wechselt; geht nur jemand von der Bühne oder kommt dazu: „Besetzung“
+const rebuild = (changes) => changes.some((c) => !c.off && !c.wasOff);
+/** Hinweiszeile vor einem Song, bei dem sich die Besetzung ändert. Keine .lrow (Ziehen zählt nur Songs und Pausen). */
+export const castSwitchHtml = (changes) => (changes && changes.length
+  ? `<div class="bswitch"><span>⇄ ${rebuild(changes) ? 'Umbau' : 'Besetzung'}</span>${changes.map(changeHtml).join('')}</div>` : '');
+/** Im Song: vor dem nächsten Song der Liste ändert sich die Besetzung. */
+export const castNextHtml = (changes) => (changes && changes.length
+  ? `<div class="bswitch bnext"><span>⇄ ${rebuild(changes) ? 'Danach umbauen' : 'Danach'}</span>${changes.map(changeHtml).join('')}</div>` : '');
 
 /** Stimmung als fünf kleine Balken. */
 export function moodHtml(n) {
