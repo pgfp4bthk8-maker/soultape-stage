@@ -18,7 +18,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.53';
+export const APP_VERSION = '0.1.54';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -1631,6 +1631,9 @@ function viewList(id) {
   const inList = new Set(songItems(l).map((it) => it.id));
   const q = (ui.listSearch || '').toLowerCase();
   const pick = sortedSongs().filter((s) => !inList.has(s.id) && (!q || hay(s).includes(q)));
+  // Nach einer Nummer gesucht (Zuruf in der Probe: „die 12“) → der Song mit genau dieser Nummer steht vorn
+  const qNo = /^\d+$/.test(q.trim()) ? +q.trim() : 0;
+  if (qNo) pick.sort((a, b) => (b.no === qNo) - (a.no === qNo));
   const edit = `<span class="ed prep-only"><button class="btn ghost" data-up>▲</button><button class="btn ghost" data-down>▼</button><button class="btn ghost danger" data-rm>✕</button></span>`;
   let setNo = 0, songNo = 0;
   const setHead = (name) => {
@@ -1710,7 +1713,7 @@ function viewList(id) {
     <div class="prep-only">
       <h2>Hinzufügen</h2>
       <div class="card stack">
-        <div class="row"><input type="search" id="l-q" placeholder="Song suchen …" value="${esc(ui.listSearch || '')}" style="flex:1;min-width:200px">
+        <div class="row"><input type="search" id="l-q" placeholder="Song oder Nummer – Enter fügt hinzu" value="${esc(ui.listSearch || '')}" style="flex:1;min-width:200px" enterkeyhint="done" autocomplete="off">
           <button class="btn" id="addBlock" title="Block-Überschrift, z. B. „Party-Block“ – kommt ans Ende, mit ≡ an die richtige Stelle ziehen">+ Block</button>
           ${gig ? '<button class="btn" id="addBreak">+ Pause</button>' : ''}</div>
         <div class="row">${pick.map((s) => `<span class="chip" data-add="${s.id}">+ ${esc(s.title)}</span>`).join('') || '<span class="muted small">Kein weiterer Song gefunden.</span>'}</div>
@@ -1764,7 +1767,24 @@ function viewList(id) {
 
   const qi = $('#l-q');
   qi.oninput = () => { ui.listSearch = qi.value; const pos = qi.selectionStart; redraw(); const n = $('#l-q'); n.focus(); n.setSelectionRange(pos, pos); };
-  app.querySelectorAll('[data-add]').forEach((c) => c.onclick = () => change(() => l.items.push({ type: 'song', id: c.dataset.add })));
+  // Hinzufügen leert die Suche, damit das Feld frei für den nächsten Zuruf ist; kurze Bestätigung, weil die Liste oben steht
+  const addSong = (s, refocus) => {
+    ui.listSearch = '';
+    change(() => l.items.push({ type: 'song', id: s.id }));
+    toast(`${s.no ? `${s.no} · ` : ''}„${s.title}“ ans Ende der Liste gesetzt`, 2500);
+    if (refocus) $('#l-q').focus();   // Enter: Tastatur bleibt offen für die nächste Nummer
+  };
+  qi.onkeydown = (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    // Reine Zahl: nur der Song mit genau dieser Nummer – „12“ soll nie aus Versehen die 112 hinzufügen
+    const hit = qNo ? pick.find((s) => s.no === qNo) : pick[0];
+    if (hit) { addSong(hit, true); return; }
+    const there = qNo && songByNo(qNo);
+    toast(there && inList.has(there.id) ? `${qNo} · „${there.title}“ steht schon in der Liste`
+      : qNo ? `Kein Song mit Nummer ${qNo}` : 'Kein Song gefunden', 3000);
+  };
+  app.querySelectorAll('[data-add]').forEach((c) => c.onclick = () => addSong(getSong(c.dataset.add), false));
   const ab = $('#addBreak'); if (ab) ab.onclick = () => change(() => l.items.push({ type: 'break', name: 'Pause' }));
 
   $('#snapBtn').onclick = () => {

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.54 – 01.12.2026
+- **Setliste → Hinzufügen per Zuruf**: Nummer ins Suchfeld tippen und **Enter** drücken, dann steht der Song am Ende der Liste („die 12!“ → `12` + Enter). Bei Text fügt Enter den ersten Treffer hinzu.
+  - Bei einer Nummer zählt nur genau diese Nummer: `12` fügt nie aus Versehen die 112 hinzu. Wer nach einer Nummer sucht, sieht den passenden Song zuerst.
+  - Nach dem Hinzufügen ist das Suchfeld wieder leer. Nach Enter bleibt die Tastatur offen für die nächste Nummer.
+  - Eine kurze Meldung bestätigt, welcher Song dazugekommen ist. Sie sagt auch, wenn er schon in der Liste steht oder es die Nummer nicht gibt.
+
 ## 0.1.53 – 01.12.2026
 - **Sicherung mit eigenem Zusatz im Dateinamen**: Unter Einstellungen → Sicherung trägst du z. B. „iPad“ oder „PC“ ein. Die Datei heißt dann `soultape-backup-2026-12-01-1930-iPad.json`. So siehst du sofort, von welchem Gerät und von wann sie stammt. Der Zusatz gilt nur für dieses Gerät und bleibt auch beim Einspielen einer Sicherung erhalten.
 - Im Dateinamen steht jetzt auch die **Uhrzeit**. Zwei Sicherungen am selben Tag heißen deshalb nicht mehr gleich. Das Datum richtet sich nach der Uhr des Geräts.
