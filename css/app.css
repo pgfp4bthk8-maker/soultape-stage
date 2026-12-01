@@ -673,6 +673,15 @@ h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
 .card.missing a.chip { text-decoration: none; color: var(--text); }
 body.phone .lrow.blk .bk-ic { width: 1.4em; }
 
+/* Einfügeziel in der Setliste (seit 0.1.57): Block oder Pause, an deren Stelle neue Songs kommen */
+.lrow .tgt { font-size: 13px; padding: 6px 10px; white-space: nowrap; align-self: center; }
+.lrow .tgt.on { color: var(--chord); font-weight: 700; }
+.lrow.target { outline: 2px solid var(--chord); outline-offset: -2px; }
+.addto { line-height: 1.5; }
+.addto.on b { color: var(--chord); }
+.addto .btn { margin-left: 6px; padding: 4px 10px; font-size: 14px; }
+body.phone .lrow .tgt { padding: 6px 6px; font-size: 12px; white-space: normal; max-width: 5.5em; text-align: center; line-height: 1.15; }
+
 /* Schnell eintragen (seit 0.1.51): Tabelle auf Tablet/PC, Karten auf dem Handy */
 .fillbar { margin-bottom: 10px; }
 .fillbar select { width: auto; max-width: 100%; }

@@ -18,7 +18,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.56';
+export const APP_VERSION = '0.1.57';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -1697,6 +1697,22 @@ function viewList(id) {
   const qNo = /^\d+$/.test(q.trim()) ? +q.trim() : 0;
   if (qNo) pick.sort((a, b) => (b.no === qNo) - (a.no === qNo));
   const edit = `<span class="ed prep-only"><button class="btn ghost" data-up>▲</button><button class="btn ghost" data-down>▼</button><button class="btn ghost danger" data-rm>✕</button></span>`;
+  // Einfügeziel (seit 0.1.57): ein Block oder eine Pause, an deren Stelle neue Songs aus „Hinzufügen“ kommen; sonst Ende
+  // der Liste. Gemerkt wird das Listenelement selbst (Ziehen/▲▼ behalten es), nicht die Position. Gilt nur in dieser Liste.
+  if (ui.addTo && (ui.addTo.list !== l.id || !l.items.includes(ui.addTo.item))) ui.addTo = null;
+  const target = ui.addTo ? ui.addTo.item : null;
+  const targetText = !target ? 'ans Ende der Liste'
+    : target.type === 'block' ? `ans Ende von „${blockName(target)}“` : `ans Ende des Sets vor „${target.name || 'Pause'}“`;
+  /** Stelle für einen neuen Song: Block → vor dem nächsten Block bzw. der nächsten Pause; Pause → direkt davor. */
+  const insertAt = () => {
+    const t = target ? l.items.indexOf(target) : -1;
+    if (t < 0) return l.items.length;
+    if (target.type === 'break') return t;
+    let j = t + 1;
+    while (j < l.items.length && l.items[j].type === 'song') j++;
+    return j;
+  };
+  const tgtBtn = (it, i) => `<button class="btn ghost tgt prep-only${it === target ? ' on' : ''}" data-tgt="${i}" title="Neue Songs aus „Hinzufügen“ kommen hierher">${it === target ? '✓ Einfügeziel' : '＋ hier einfügen'}</button>`;
   let setNo = 0, songNo = 0;
   const setHead = (name) => {
     const st = sets[setNo++];
@@ -1724,7 +1740,7 @@ function viewList(id) {
       const b = blockAt.get(i), r = b.r, kind = cleanKind(it.kind);
       const first = b.songs[0];
       if (first) hintMoved.add(first.pos);
-      return `${first ? hintsAt(first.pos) : ''}<div class="lrow blk" data-i="${i}"><span class="drag prep-only">≡</span><span class="bk-ic">▦</span>
+      return `${first ? hintsAt(first.pos) : ''}<div class="lrow blk${it === target ? ' target' : ''}" data-i="${i}"><span class="drag prep-only">≡</span><span class="bk-ic">▦</span>
         <div class="bmain">
           <div class="bedit prep-only">
             <input type="text" data-bname="${i}" value="${esc(it.name || '')}" placeholder="${esc(blockName(it))}" aria-label="Name des Blocks">
@@ -1734,11 +1750,11 @@ function viewList(id) {
           <b class="stage-only">${esc(blockName(it))}</b>
           <div class="binfo">${kind ? `<span class="badge bkind">${esc(kind === 'stimme' ? `🎤 ${it.who || 'Lead'}` : BLOCK_KINDS[kind])}</span>` : ''}<span>${b.songs.length} ${b.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(r.sec, r.noDur, r.guess)}</span>${moodCurve(b.songs.map((x) => x.song))}${b.songs.length > 1 ? `<span class="prep-only">${changesHtml(r)}</span>` : ''}</div>
           <div class="prep-only">${notesHtml(r.notes)}</div>
-        </div>${edit}</div>`;
+        </div>${tgtBtn(it, i)}${edit}</div>`;
     }
     if (it.type === 'break') {
-      return `<div class="lrow brk" data-i="${i}"><span class="drag prep-only">≡</span><span class="pz">⏸</span>
-        <input type="text" class="prep-only" data-brk="${i}" value="${esc(it.name)}" placeholder="Pause"><b class="stage-only">${esc(it.name || 'Pause')}</b>${edit}</div>${isSongAt(i + 1) ? setHead(!it.name || /pause/i.test(it.name) ? '' : it.name) : ''}`;
+      return `<div class="lrow brk${it === target ? ' target' : ''}" data-i="${i}"><span class="drag prep-only">≡</span><span class="pz">⏸</span>
+        <input type="text" class="prep-only" data-brk="${i}" value="${esc(it.name)}" placeholder="Pause"><b class="stage-only">${esc(it.name || 'Pause')}</b>${tgtBtn(it, i)}${edit}</div>${isSongAt(i + 1) ? setHead(!it.name || /pause/i.test(it.name) ? '' : it.name) : ''}`;
     }
     const s = getSong(it.id);
     if (!s) return '';
@@ -1773,8 +1789,11 @@ function viewList(id) {
     ${l.items.length ? '' : '<p class="muted">Die Liste ist noch leer. Füge unten Songs hinzu.</p>'}
 
     <div class="prep-only">
-      <h2>Hinzufügen</h2>
+      <h2 id="addHead">Hinzufügen</h2>
       <div class="card stack">
+        <div class="addto${target ? ' on' : ''}">→ Neue Songs kommen <b>${esc(targetText)}</b>.
+          ${target ? '<button class="btn ghost" id="tgtOff">Stattdessen ans Ende der Liste</button>'
+            : '<span class="muted small">Mit „＋ hier einfügen“ an einem Block oder einer Pause wählst du eine andere Stelle.</span>'}</div>
         <div class="row"><input type="search" id="l-q" placeholder="Song oder Nummer – Enter fügt hinzu" value="${esc(ui.listSearch || '')}" style="flex:1;min-width:200px" enterkeyhint="done" autocomplete="off">
           <button class="btn" id="addBlock" title="Block-Überschrift, z. B. „Party-Block“ – kommt ans Ende, mit ≡ an die richtige Stelle ziehen">+ Block</button>
           ${gig ? '<button class="btn" id="addBreak">+ Pause</button>' : ''}</div>
@@ -1832,10 +1851,18 @@ function viewList(id) {
   // Hinzufügen leert die Suche, damit das Feld frei für den nächsten Zuruf ist; kurze Bestätigung, weil die Liste oben steht
   const addSong = (s, refocus) => {
     ui.listSearch = '';
-    change(() => l.items.push({ type: 'song', id: s.id }));
-    toast(`${s.no ? `${s.no} · ` : ''}„${s.title}“ ans Ende der Liste gesetzt`, 2500);
+    change(() => l.items.splice(insertAt(), 0, { type: 'song', id: s.id }));
+    toast(`${s.no ? `${s.no} · ` : ''}„${s.title}“ ${targetText} gesetzt`, 2500);
     if (refocus) $('#l-q').focus();   // Enter: Tastatur bleibt offen für die nächste Nummer
   };
+  // „＋ hier einfügen“: Ziel setzen (nochmal tippen = zurück auf Ende der Liste), dann zum Hinzufügen springen
+  app.querySelectorAll('[data-tgt]').forEach((b) => b.onclick = () => {
+    const it = l.items[+b.dataset.tgt];
+    ui.addTo = it === target ? null : { list: l.id, item: it };
+    redraw();
+    if (ui.addTo) { const h = $('#addHead'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  const tOff = $('#tgtOff'); if (tOff) tOff.onclick = () => { ui.addTo = null; redraw(); };
   qi.onkeydown = (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -1970,7 +1997,7 @@ function viewIntro(arg) {
         <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch.</li>
         <li><b>Automatisch scrollen:</b> „Scrollen ▶“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
-        <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende. Mit ≡ ziehst du ihn an die richtige Stelle.</li>
+        <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>
         <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
         ${roles.map((k) => `<li><b>Für dich als ${esc(ROLES[k].name)}:</b> ${roleTip(k)}</li>`).join('')}
       </ul>`,
@@ -2341,6 +2368,7 @@ function route() {
   startPending = false;
   if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
+  if (view !== 'liste') ui.addTo = null;   // Einfügeziel gilt nur, solange die Setliste offen ist
   if (view === 'song' && arg) return viewSong(arg);
   if (view === 'bearbeiten' && arg) return viewEdit(arg);
   if (view === 'import') return viewImport();

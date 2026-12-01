@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.57 – 01.12.2026
+- **Songs gezielt in einen Block einfügen**: Jeder Block und jede Pause in der Setliste hat jetzt den Knopf **„＋ hier einfügen“**. Tippst du ihn an, wird die Stelle zum Einfügeziel (gelb umrandet, „✓ Einfügeziel“), und die App springt zu „Hinzufügen“. Alles, was du dort antippst oder per Nummer + Enter eingibst, landet dann direkt dort und nicht mehr am Ende der Liste.
+  - Bei einem Block kommt der Song ans Ende dieses Blocks. Bei einer Pause kommt er ans Ende des Sets davor.
+  - Über dem Suchfeld steht, wohin neue Songs kommen. Mit „Stattdessen ans Ende der Liste“ oder einem zweiten Tipp auf „✓ Einfügeziel“ geht es wieder ans Ende.
+  - Das Ziel bleibt, auch wenn du den Block verschiebst. Verlässt du die Setliste, gilt wieder „Ende der Liste“.
+- Die Kurzeinweisung erklärt das unter „Setliste bauen“.
+
 ## 0.1.56 – 01.12.2026
 - **Mehrere Rollen**: Unter Einstellungen → Mein Profil und in der Kurzeinweisung kannst du jetzt mehrere Rollen antippen, z. B. Keyboard + Gesang oder Gitarre + Keyboard. Angezeigt wird alles, was eine der Rollen braucht: Bei Gitarre + Keyboard sind Nord-Sounds und „Mein Sound“ beide an. Ein weiterer Tipp nimmt eine Rolle wieder weg, eine bleibt immer gewählt. Die Einweisung zeigt für jede gewählte Rolle einen Tipp. Einzelne Anzeigen lassen sich danach wie bisher von Hand an- und ausschalten.
 - **Hilfe immer erreichbar**: Oben in der Leiste steht jetzt ein rundes **?** neben den Einstellungen. Es öffnet die Kurzeinweisung. Auf der Bühne ist es ausgeblendet.
