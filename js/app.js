@@ -18,12 +18,14 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.51';
+export const APP_VERSION = '0.1.52';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const TAGS = ['Opener', 'Abschluss', 'Zugabe', 'Mitsingen', 'Tanzflächenfüller', 'Ballade', 'Langsam', 'Schnell', 'Party', 'Hintergrund', 'Deutsch'];
+// Seit 0.1.52 ohne Ballade/Langsam/Schnell/Party – das sagt jetzt die Stimmung (1–5). Schon gesetzte
+// Schlagworte bleiben am Song und erscheinen weiter (als eigene Schlagworte).
+const TAGS = ['Opener', 'Abschluss', 'Zugabe', 'Mitsingen', 'Tanzflächenfüller', 'Hintergrund', 'Deutsch'];
 
 let ui = { part: 0, step: 0, guide: false, importItems: null };
 
@@ -44,7 +46,7 @@ const SAVE_PROBLEM = {
   broken: 'Nicht gespeichert: Die Daten auf diesem Gerät sind unlesbar.',
   access: 'Nicht gespeichert: Der Speicher ist nicht erreichbar.',
   stale: 'Nicht gespeichert: In einem anderen Fenster wurde etwas geändert.',
-  failed: 'Speichern fehlgeschlagen – bitte Backup exportieren.',
+  failed: 'Speichern fehlgeschlagen – bitte Sicherung speichern.',
 };
 function saveWarning() {
   showProblem();
@@ -61,7 +63,7 @@ function showProblem() {
     broken: '<b>Deine Daten konnten nicht gelesen werden.</b> Du siehst nur Startdaten. Der alte Stand bleibt unangetastet, und solange wird nichts gespeichert. <a href="#/einstellungen" id="storeFix">Zur Rettung in den Einstellungen</a>',
     access: '<b>Der Speicher ist nicht erreichbar.</b> Es wird nichts gespeichert. Bitte die App schließen und neu öffnen.',
     stale: '<b>In einem anderen Fenster wurde etwas geändert.</b> Hier wird erst wieder gespeichert, wenn du aktualisierst. Was du hier seitdem eingegeben hast, musst du danach wiederholen. <button class="btn" id="storeSync">Aktualisieren</button>',
-    failed: '<b>Das letzte Speichern ist fehlgeschlagen.</b> Bitte gleich unter <a href="#/einstellungen">Einstellungen</a> ein Backup exportieren und die App so lange offen lassen.',
+    failed: '<b>Das letzte Speichern ist fehlgeschlagen.</b> Bitte gleich unter <a href="#/einstellungen">Einstellungen</a> die Sicherung speichern und die App so lange offen lassen.',
   };
   main.insertAdjacentHTML('afterbegin', `<div class="notice storebar prep-only" id="storeBar" role="status">${text[p]}</div>`);
   const b = $('#storeSync');
@@ -328,7 +330,7 @@ function viewSong(id) {
     <div class="songhead">
       <div class="titles">
         <h1>${noTag(s)}${esc(s.title)}</h1>
-        <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}</div>
+        <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + songDur(s) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}</div>
         ${s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}
         ${ctx ? `<a class="listctx" href="#/liste/${ctx.list.id}">${esc(ctx.list.name)}${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''}${ctx.block ? ` · ${esc(blockName(ctx.block))}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</a>` : ''}
       </div>
@@ -359,7 +361,7 @@ function viewSong(id) {
     </div>
 
     <div class="sheetbar${shows('chords') ? '' : ' nochords'}">
-      <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Original' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button></div>
+      <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button></div>
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
@@ -416,7 +418,8 @@ function viewSong(id) {
   if (asPlay) {
     const paint = () => {
       const on = autoRunning(s.id);
-      asPlay.innerHTML = `${on ? '⏸' : '▶'} ${rateText(s.scrollRate)}`;
+      // Kleine Überschrift wie beim Transponieren: drei −/+ Gruppen nebeneinander sind sonst nicht zu unterscheiden
+      asPlay.innerHTML = `<small>Scrollen</small>${on ? '⏸' : '▶'} ${rateText(s.scrollRate)}`;
       asPlay.classList.toggle('on', on);
     };
     const opts = () => ({ key: s.id, sec: s.durationSec, rate: s.scrollRate, busy: () => !!glideRaf, onStop: paint });
@@ -1278,10 +1281,16 @@ function viewShare() {
     <p class="muted">Einzelne Songs und Setlisten als kleines Paket an einen Kollegen schicken – oder ein Paket von einem Kollegen einspielen.
       Beim Einspielen wird nichts überschrieben: Hat der Empfänger den Song schon, kommt das Blatt als zusätzliche Fassung dazu.</p>
 
+    <h2>Paket einspielen</h2>
+    <div class="card stack">
+      <p class="small muted" style="margin:0">Paket-Datei eines Kollegen wählen. Du siehst zuerst eine Vorschau und entscheidest, was übernommen wird.</p>
+      <input type="file" id="pkgFile" accept=".json,application/json">
+    </div>
+
     <h2>Band-Paket</h2>
     <div class="card stack">
-      <p style="margin:0">Die ganze Songliste (${songs.length} Songs mit Titel, Interpret, Tonart, Dauer${songs.some((s) => s.no) ? ' und Nummer' : ''})
-        und alle ${state.lists.length} Setlisten in einer Datei – für die ganze Band.</p>
+      <p style="margin:0">Die ganze Songliste (${songs.length} Songs)${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''} in einer Datei – für die ganze Band.</p>
+      <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ bleibt immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
       <p class="small muted" style="margin:0">Die Kollegen sehen beim Einspielen, was sich bei ihnen ändert, und können einzelne Werte behalten.
         Blätter gehen nur mit, wenn du sie unten anhakst: <b id="shBandSheets"></b>.</p>
       <div class="row"><button class="btn primary" id="shBand">Band-Paket erstellen</button></div>
@@ -1309,12 +1318,6 @@ function viewShare() {
       <div class="row"><button class="btn primary" id="shPack">Paket erstellen</button>
         <button class="btn" id="shCho">Als ChordPro-Datei (für OnSong)</button></div>
       <p class="small muted" style="margin:0">Das Paket ist eine Datei – verschicke sie per AirDrop, Mail oder iCloud. Mitgegeben wird jeweils die aktive Fassung des Blatts.</p>
-    </div>
-
-    <h2>Paket einspielen</h2>
-    <div class="card stack">
-      <p class="small muted" style="margin:0">Paket-Datei eines Kollegen wählen. Du siehst zuerst eine Vorschau und entscheidest, was übernommen wird.</p>
-      <input type="file" id="pkgFile" accept=".json,application/json">
     </div>`);
   const count = () => {
     const n = sh.sel.size, k = sh.lists.size;
@@ -1487,9 +1490,14 @@ function setsOf(l) {
     else { const s = getSong(it.id); if (s) sets[sets.length - 1].songs.push(s); }
   }
   return sets.filter((x) => x.songs.length).map((x) => ({ ...x,
-    sec: x.songs.reduce((n, s) => n + (s.durationSec || 0), 0), noDur: x.songs.filter((s) => !s.durationSec).length }));
+    sec: x.songs.reduce((n, s) => n + (s.durationSec || 0), 0), noDur: x.songs.filter((s) => !s.durationSec).length,
+    guess: x.songs.filter(isGuess).length }));
 }
-const durText = (sec, noDur) => (sec ? fmtDur(sec) : '') + (noDur ? `${sec ? ' + ' : ''}${noDur} ohne Dauer` : '') || '–';
+/** Summe der Dauern; „ca.“, sobald ein Wert nur geschätzt ist (guess = Anzahl geschätzter Dauern). */
+const durText = (sec, noDur, guess = 0) => (sec ? (guess ? 'ca. ' : '') + fmtDur(sec) : '') + (noDur ? `${sec ? ' + ' : ''}${noDur} ohne Dauer` : '') || '–';
+/** Dauer eines Songs: geschätzte Werte (Länge der Originalaufnahme) mit „ca.“ */
+const isGuess = (s) => !!(s.durationSec && s.durGuess);
+const songDur = (s) => (s.durationSec ? (isGuess(s) ? 'ca. ' : '') + fmtDur(s.durationSec) : '');
 
 /** Wo steht der Song in der gerade gespielten Liste? Liefert Vorgänger/Nachfolger oder null. */
 function listContext(songId) {
@@ -1564,11 +1572,11 @@ function viewLists() {
   const lists = [...state.lists].sort((a, b) => (b.date || b.created).localeCompare(a.date || a.created));
   const card = (l) => {
     const sets = setsOf(l), n = songItems(l).length;
-    const sec = sets.reduce((a, x) => a + x.sec, 0), noDur = sets.reduce((a, x) => a + x.noDur, 0);
+    const sec = sets.reduce((a, x) => a + x.sec, 0), noDur = sets.reduce((a, x) => a + x.noDur, 0), guess = sets.reduce((a, x) => a + x.guess, 0);
     return `<li><a href="#/liste/${l.id}">
       <div><div class="t">${esc(l.name)}</div>
-        <div class="a">${KIND[l.kind] || 'Liste'}${l.date ? ' · ' + new Date(l.date).toLocaleDateString('de-DE') : ''} · ${n} Songs${l.kind === 'gig' && sets.length > 1 ? ` · ${sets.length} Sets` : ''}</div></div>
-      <div class="k">${durText(sec, noDur)}${(l.snapshots || []).length ? `<br>${l.snapshots.length} Stand/Stände` : ''}</div></a></li>`;
+        <div class="a">${KIND[l.kind] || 'Liste'}${l.date ? ' · ' + new Date(l.date).toLocaleDateString('de-DE') : ''} · ${n} ${n === 1 ? 'Song' : 'Songs'}${l.kind === 'gig' && sets.length > 1 ? ` · ${sets.length} Sets` : ''}</div></div>
+      <div class="k">${durText(sec, noDur, guess)}${(l.snapshots || []).length ? `<br>${l.snapshots.length} Stand/Stände` : ''}</div></a></li>`;
   };
   shell('lists', `
     <div class="row" style="margin-bottom:12px">
@@ -1608,7 +1616,7 @@ function viewList(id) {
   if (!l) { location.hash = '#/listen'; return; }
   const gig = l.kind === 'gig';
   const sets = setsOf(l);
-  const total = sets.reduce((a, x) => a + x.sec, 0), totalNo = sets.reduce((a, x) => a + x.noDur, 0);
+  const total = sets.reduce((a, x) => a + x.sec, 0), totalNo = sets.reduce((a, x) => a + x.noDur, 0), totalGuess = sets.reduce((a, x) => a + x.guess, 0);
   const inList = new Set(songItems(l).map((it) => it.id));
   const q = (ui.listSearch || '').toLowerCase();
   const pick = sortedSongs().filter((s) => !inList.has(s.id) && (!q || hay(s).includes(q)));
@@ -1617,7 +1625,7 @@ function viewList(id) {
   const setHead = (name) => {
     const st = sets[setNo++];
     // Nach einer „Zugabe“ heißt der Block so, sonst wird durchgezählt
-    return gig && st ? `<div class="sethead"><span>${name ? esc(name) : `Set ${setNo}`} <span class="muted">· ${st.songs.length} ${st.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(st.sec, st.noDur)}</span></span>${moodCurve(st.songs)}</div>` : '';
+    return gig && st ? `<div class="sethead"><span>${name ? esc(name) : `Set ${setNo}`} <span class="muted">· ${st.songs.length} ${st.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(st.sec, st.noDur, st.guess)}</span></span>${moodCurve(st.songs)}</div>` : '';
   };
   // Eine Set-Überschrift steht nur vor einem Song (zwei Pausen hintereinander ergeben kein leeres Set).
   // Beginnt das Set mit einem Block, steht sie vor dem Block.
@@ -1648,7 +1656,7 @@ function viewList(id) {
             ${kind === 'stimme' ? `<input type="text" data-bwho="${i}" list="bwho-list" value="${esc(it.who || '')}" placeholder="Wer singt?" aria-label="Wer singt in diesem Block">` : ''}
           </div>
           <b class="stage-only">${esc(blockName(it))}</b>
-          <div class="binfo">${kind ? `<span class="badge bkind">${esc(kind === 'stimme' && it.who ? `🎤 ${it.who}` : BLOCK_KINDS[kind])}</span>` : ''}<span>${b.songs.length} ${b.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(r.sec, r.noDur)}</span>${moodCurve(b.songs.map((x) => x.song))}${b.songs.length > 1 ? `<span class="prep-only">${changesHtml(r)}</span>` : ''}</div>
+          <div class="binfo">${kind ? `<span class="badge bkind">${esc(kind === 'stimme' ? `🎤 ${it.who || 'Lead'}` : BLOCK_KINDS[kind])}</span>` : ''}<span>${b.songs.length} ${b.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(r.sec, r.noDur, r.guess)}</span>${moodCurve(b.songs.map((x) => x.song))}${b.songs.length > 1 ? `<span class="prep-only">${changesHtml(r)}</span>` : ''}</div>
           <div class="prep-only">${notesHtml(r.notes)}</div>
         </div>${edit}</div>`;
     }
@@ -1664,7 +1672,7 @@ function viewList(id) {
     // Die Hinweise sind keine .lrow: Ziehen und ▲/▼ zählen nur Songs und Pausen
     return `${hintMoved.has(i) ? '' : hintsAt(i)}<div class="lrow" data-i="${i}"><span class="drag prep-only">≡</span><span class="no">${songNo}</span>
       <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${sub}</span>${cp && cp.dev.length ? `<span class="cdev">${esc(castText(cp.dev))}</span>` : ''}</a>
-      <span class="meta">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}<b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot">${esc(s.nordSlot)}</span>` : ''}${s.durationSec ? fmtDur(s.durationSec) : ''}</span>${edit}</div>`;
+      <span class="meta">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}<b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot">${esc(s.nordSlot)}</span>` : ''}${s.durationSec ? (isGuess(s) ? `<span class="dguess" title="Geschätzt (Länge der Originalaufnahme)">${fmtDur(s.durationSec)}</span>` : fmtDur(s.durationSec)) : ''}</span>${edit}</div>`;
   }).join('');
 
   shell('lists', `
@@ -1679,7 +1687,7 @@ function viewList(id) {
     </div>
     <h1 class="stage-only">${esc(l.name)}</h1>
     <div class="row" style="margin:14px 0 6px">
-      <b>${songItems(l).length} Songs · ${durText(total, totalNo)}</b><span style="flex:1"></span>
+      <b>${songItems(l).length} ${songItems(l).length === 1 ? 'Song' : 'Songs'} · ${durText(total, totalNo, totalGuess)}</b><span style="flex:1"></span>
       ${songItems(l).length ? '<button class="btn primary" id="startList">▶ Ab dem ersten Song</button>' : ''}
     </div>
     ${l.missing && l.missing.length ? `<div class="notice small prep-only">Nicht in der App gefunden und deshalb ausgelassen: ${esc(l.missing.join(', '))}. <button class="btn ghost" id="missOk">Hinweis ausblenden</button></div>` : ''}
@@ -1813,6 +1821,95 @@ function viewLexikon(focusId) {
 }
 
 // ---------- Einstellungen ----------
+// ---------- Startbildschirm und Kurzeinweisung (seit 0.1.52) ----------
+// Am 01.12.2026 mit dem Nutzer entschieden: Der Startbildschirm erscheint nur, solange im Profil kein Name steht,
+// nie auf der Bühne und nur beim Start der App auf der Songliste (nicht bei einem Link direkt in einen Song).
+// Kein Pop-up, sondern eine eigene Seite. Die Kurzeinweisung (#/einweisung) ist jederzeit über die Einstellungen erreichbar.
+let startPending = true;   // nur beim ersten route() nach dem Laden prüfen (siehe route())
+const wantsStart = (view) => !view && !isStage() && !profile().name;
+
+function viewStart() {
+  shell('', `
+    <div class="welcome">
+      <div class="wlogo"><i></i>SoulTape Stage</div>
+      <p>Leadsheets, Setlisten und Ablauf für die ganze Band – auf iPad, Handy und PC, auch ohne Internet.</p>
+      <div class="wbtns">
+        <a class="btn primary" href="#/einweisung">Kurzeinweisung (2 Minuten)</a>
+        <button class="btn" id="toApp">Weiter zur App</button>
+      </div>
+      <p class="small muted">Diese Seite erscheint beim Start, bis du in der Einweisung oder unter Einstellungen deinen Namen eingetragen hast.</p>
+    </div>`);
+  $('#toApp').onclick = () => { if ((location.hash || '#/') === '#/') viewSongs(); else location.hash = '#/'; };
+}
+
+// Tipps je Rolle: nur, was die App wirklich anzeigt (Anzeige-Schalter der Rolle, siehe ROLES)
+const ROLE_TIPS = {
+  keyboard: 'Unter jedem Song steht der Nord-Sound mit Speicherplatz. „Anleitung am Nord“ zeigt Schritt für Schritt, welche Regler du stellst. Magenta-Balken im Blatt sind Soundwechsel.',
+  vocals: 'Akkorde sind ausgeblendet, du siehst nur Text, Abschnitte und Hinweise. Schilder mit 🎤 an den Abschnitten zeigen, wer singt.',
+  guitar: 'Unter Einstellungen → „Mein Sound“ trägst du deine Gitarren und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst.',
+  bass: 'Unter Einstellungen → „Mein Sound“ trägst du deine Bässe und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst.',
+  drums: 'Hat ein Song ein Tempo, pendelt oben ein Ball im Takt (Knopf ♩). Tippst du auf die Leiste, läuft er ab diesem Schlag mit der Band.',
+  mixer: 'Beim Song steht oben der Wing-Snapshot, daneben der des nächsten Songs. Schilder an den Abschnitten zeigen, wer singt, wo Solos sind und welche Effekte gebraucht werden.',
+};
+const INTRO_STEPS = 3;
+
+function viewIntro(arg) {
+  const step = Math.min(INTRO_STEPS, Math.max(1, parseInt(arg, 10) || 1));
+  const st = state.settings;
+  const role = profile().role;
+  const phone = isPhone();
+  const bodies = {
+    1: `<h1>Wer bist du?</h1>
+      <p class="muted">Dein Name steht auf Paketen, die du verschickst. Die Rolle stellt ein, was du siehst – Akkorde, Nord-Sounds, Metronom, Mischpult. Jeder Punkt lässt sich später unter Einstellungen einzeln ändern.</p>
+      <div class="card stack">
+        <label class="f"><span>Vorname</span><input type="text" id="in-name" value="${esc(profile().name)}" placeholder="Vorname" autocomplete="given-name"></label>
+        <div><b>Ich spiele / mache</b><div class="row" style="margin-top:6px">
+          ${Object.entries(ROLES).map(([k, r]) => `<span class="chip ${role === k ? 'on' : ''}" data-irole="${k}">${r.name}</span>`).join('')}</div></div>
+      </div>`,
+    2: `<h1>So bedienst du die App</h1>
+      <ul class="introtips">
+        <li><b>Song öffnen:</b> in der Songliste oder in einer Setliste antippen. Oben suchst du nach Titel oder Songnummer. Solange ein Song offen ist, bleibt der Bildschirm an.</li>
+        <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch.</li>
+        <li><b>Automatisch scrollen:</b> „Scrollen ▶“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
+        <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
+        <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
+        <li><b>Für dich als ${esc((ROLES[role] || ROLES.keyboard).name)}:</b> ${ROLE_TIPS[role] || ROLE_TIPS.keyboard}</li>
+      </ul>`,
+    3: `<h1>Songs von der Band holen</h1>
+      <p class="muted">Die Songliste und die Setlisten bekommst du als <b>Band-Paket</b> – eine Datei, die dir jemand aus der Band schickt (z. B. per WhatsApp, Mail oder AirDrop). Speichere sie in „Dateien“ und wähle sie hier aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts.</p>
+      <div class="card stack">
+        <input type="file" id="introPkg" accept=".json,application/json">
+        <div class="small muted">Noch kein Paket? Kein Problem – du findest das Einspielen jederzeit unter „Songs teilen“ in der Songliste.</div>
+      </div>
+      <h2>Wichtig: Sicherung</h2>
+      <p class="muted" style="margin-top:0">Deine Daten liegen nur auf diesem Gerät. Der Punkt neben „Einstellungen“ zeigt, ob alles gesichert ist: grün = gesichert, gelb = neue Änderungen, rot = Sicherung fällig. Unter Einstellungen → „Sicherung speichern“ – die Datei am besten in iCloud Drive oder Google Drive ablegen.</p>`,
+  };
+  shell('', `
+    <div class="intro">
+      <div class="small muted">Kurzeinweisung · Schritt ${step} von ${INTRO_STEPS}</div>
+      ${bodies[step]}
+      <div class="row introbtns">
+        ${step > 1 ? `<a class="btn" href="#/einweisung/${step - 1}">◀ Zurück</a>` : ''}
+        <span style="flex:1"></span>
+        ${step < INTRO_STEPS ? `<a class="btn ghost" href="#/">Überspringen</a><a class="btn primary" href="#/einweisung/${step + 1}">Weiter ▶</a>`
+          : '<a class="btn primary" href="#/">Fertig – zur App</a>'}
+      </div>
+    </div>`);
+  if (step === 1) {
+    $('#in-name').oninput = (e) => { st.profile = { ...profile(), name: e.target.value.trim() }; persist(); };
+    app.querySelectorAll('[data-irole]').forEach((c) => c.onclick = () => {
+      st.profile = { ...profile(), role: c.dataset.irole };
+      st.show = { ...ROLES[c.dataset.irole].show };   // wie in den Einstellungen: Rolle = Voreinstellung der Anzeige
+      persist();
+      app.querySelectorAll('[data-irole]').forEach((x) => x.classList.toggle('on', x === c));
+      // Nicht neu zeichnen (sonst verliert das Namensfeld den Fokus) – nur die Anzeige im Menü anpassen
+      document.body.classList.toggle('nonord', !shows('nord'));
+      document.body.classList.toggle('nowing', !shows('wing'));
+    });
+  }
+  if (step === 3) $('#introPkg').onchange = async (e) => { const f = e.target.files[0]; if (f) openPackage(await f.text()); };
+}
+
 function viewSettings() {
   const st = state.settings;
   const bk = backupStatus();
@@ -1827,6 +1924,7 @@ function viewSettings() {
         ${Object.entries(ROLES).map(([k, r]) => `<span class="chip ${profile().role === k ? 'on' : ''}" data-role="${k}">${r.name}</span>`).join('')}</div></div>
       <div><b>Anzeigen</b><div class="row" style="margin-top:6px">
         ${Object.entries(SHOW).map(([k, name]) => `<span class="chip ${shows(k) ? 'on' : ''}" data-show="${k}">${shows(k) ? '✓ ' : ''}${name}</span>`).join('')}</div></div>
+      <div class="row"><a class="btn" href="#/einweisung">Kurzeinweisung ansehen</a></div>
     </div>
 
     ${shows('mine') ? '<h2>Mein Sound</h2><div class="card stack" id="rigCard"></div>' : ''}
@@ -1884,28 +1982,30 @@ function viewSettings() {
     <h2>Sicherung & Übertragung</h2>
     ${rescueHtml()}
     <div class="card stack">
-      <p class="small muted" style="margin:0">Deine Daten liegen nur auf diesem Gerät. Zum Übertragen vom PC aufs iPad: hier exportieren, Datei aufs iPad bringen (z. B. per Mail oder iCloud) und dort importieren.</p>
+      <p class="small muted" style="margin:0">Deine Daten liegen nur auf diesem Gerät. Zum Übertragen auf ein anderes Gerät (z. B. vom PC aufs iPad): hier die Sicherung speichern, die Datei aufs andere Gerät bringen (z. B. per Mail, AirDrop oder iCloud) und dort einspielen.</p>
       <div class="bkline"><i class="bk bk-${bk.level}"></i><span>${esc(backupText(bk))}</span></div>
       <p class="small muted" style="margin:0">Grün = alles gesichert · Gelb = es gibt neue Änderungen · Rot = seit ${BACKUP_DUE_DAYS} Tagen ungesichert. Die Sicherungsdatei am besten in iCloud Drive ablegen – liegt sie nur auf dem iPad, hilft sie nicht, wenn das iPad ausfällt.</p>
       <div class="small muted" id="persistInfo"></div>
-      <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>Backup exportieren</button>
-        <label class="btn">Backup importieren<input type="file" id="imp" accept=".json,application/json" hidden></label>
+      <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>Sicherung speichern</button>
+        <label class="btn">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
         <button class="btn" id="expCho">Alle Leadsheets als ChordPro</button></div>
       ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${prev.songs} Songs, ${prev.lists} ${prev.lists === 1 ? 'Liste' : 'Listen'} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">Diesen Stand zurückholen</button></div>` : ''}
     </div>
 
-    <h2>Startdaten</h2>
-    <div class="card stack">
+    <h2 class="nord-only">Startdaten</h2>
+    <div class="card stack nord-only">
       <p class="small muted" style="margin:0">Fehlende Start-Songs wieder ergänzen und Soundvorschläge für Songs nachtragen, die noch keinen haben. Optional die Soundvorschläge der Start-Songs auf den Auslieferungsstand zurücksetzen (Leadsheets bleiben erhalten).</p>
       <div class="row"><button class="btn" id="seedAdd">Fehlende Start-Songs ergänzen</button><button class="btn danger" id="seedReset">Soundvorschläge zurücksetzen</button></div>
     </div>
 
     <h2>KI-Unterstützung</h2>
-    <div class="card"><span class="muted">Kommt in Version 0.2: Soundvorschläge für neue Songs, Aufräumen von Leadsheets, Setlist-Vorschläge. Dafür wird ein API-Schlüssel benötigt.</span></div>
+    <div class="card"><span class="muted">Geplant, noch ohne Termin: Soundvorschläge für neue Songs, Aufräumen von Leadsheets, Setlist-Vorschläge. Dafür wird ein API-Schlüssel benötigt.</span></div>
 
-    <h2>Auf dem iPad installieren</h2>
-    <div class="card small">In Safari diese Seite öffnen → Teilen-Symbol → „Zum Home-Bildschirm“. Danach startet die App wie eine normale App und funktioniert auch ohne Internet.
-      Für die Bühne zusätzlich: Fokus „Nicht stören“ einschalten.</div>
+    <h2>Als App installieren</h2>
+    <div class="card small stack">
+      <div><b>iPad und iPhone:</b> In Safari diese Seite öffnen → Teilen-Symbol (Kästchen mit Pfeil nach oben) → „Zum Home-Bildschirm“.</div>
+      <div><b>Android:</b> In Chrome diese Seite öffnen → Menü ⋮ oben rechts → „Zum Startbildschirm hinzufügen“ bzw. „App installieren“.</div>
+      <div>Danach startet die App wie eine normale App und funktioniert auch ohne Internet. Für die Bühne zusätzlich „Nicht stören“ einschalten.</div></div>
 
     <p class="small muted" style="margin-top:24px">SoulTape Stage · Version ${APP_VERSION}</p>`);
   const rigCard = $('#rigCard');
@@ -1958,12 +2058,12 @@ function viewSettings() {
   } catch (e) { /* nicht unterstützt */ }
   $('#imp').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    if (!confirm('Backup importieren? Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Der jetzige Stand wird beiseitegelegt und lässt sich hier zurückholen.\n\nAnsicht, Schriftgröße, Blätter-Tempo, Metronom und die Songnummern-Vergabe bleiben, wie sie auf diesem Gerät eingestellt sind.')) return;
+    if (!confirm('Sicherung einspielen? Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Der jetzige Stand wird beiseitegelegt und lässt sich hier zurückholen.\n\nAnsicht, Schriftgröße, Blätter-Tempo, Metronom und die Songnummern-Vergabe bleiben, wie sie auf diesem Gerät eingestellt sind.')) return;
     try {
       const r = importBackup(await f.text(), {
         askMine: () => confirm('Die Sicherung und dieses Gerät haben beide Angaben zu „Mein Sound“.\n\nOK = Es ist meine Sicherung, ihre Angaben übernehmen.\nAbbrechen = Meine Angaben von diesem Gerät behalten.'),
       });
-      if (lastSaveOk()) toast((r.kept ? 'Backup importiert – bisheriger Stand beiseitegelegt' : 'Backup importiert (bisheriger Stand konnte nicht beiseitegelegt werden)')
+      if (lastSaveOk()) toast((r.kept ? 'Sicherung eingespielt – bisheriger Stand beiseitegelegt' : 'Sicherung eingespielt (bisheriger Stand konnte nicht beiseitegelegt werden)')
           + (r.ownProfile ? '. Die Sicherung stammt von jemand anderem – dein Profil bleibt.' : '')
           + (r.mineStayed ? ' „Mein Sound“ bleibt, wie es auf diesem Gerät war.' : ''), r.ownProfile || r.mineStayed ? 6000 : 2200);
       route();
@@ -1989,7 +2089,7 @@ function rescueHtml() {
   if (storageProblem() === 'broken') {
     return `<div class="card stack rescue"><b>Unlesbare Daten retten</b>
       <p class="small muted" style="margin:0">1. Speichere die Rettungsdatei und hebe sie auf, vielleicht lässt sich daraus noch etwas holen.<br>
-        2. Spiele dann deine letzte Sicherung mit „Backup importieren“ ein. Ohne Sicherung kannst du mit den Startdaten neu beginnen.</p>
+        2. Spiele dann deine letzte Sicherung mit „Sicherung einspielen“ ein. Ohne Sicherung kannst du mit den Startdaten neu beginnen.</p>
       <div class="row"><button class="btn primary" id="rescueSave">Rettungsdatei speichern</button>
         <button class="btn danger" id="rescueFresh">Mit Startdaten neu beginnen</button></div></div>`;
   }
@@ -2118,6 +2218,8 @@ function route() {
   adoptStored();
   const h = location.hash || '#/';
   const [, view, arg] = h.split('/');
+  const first = startPending;   // Startbildschirm nur beim ersten Zeichnen nach dem Laden
+  startPending = false;
   if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
   if (view === 'song' && arg) return viewSong(arg);
@@ -2129,6 +2231,8 @@ function route() {
   if (view === 'liste' && arg) return viewList(arg);
   if (view === 'lexikon') return viewLexikon(arg);
   if (view === 'einstellungen') return viewSettings();
+  if (view === 'einweisung') return viewIntro(arg);
+  if (first && wantsStart(view)) return viewStart();
   ui.importItems = view === 'import' ? ui.importItems : null;
   return viewSongs();
 }

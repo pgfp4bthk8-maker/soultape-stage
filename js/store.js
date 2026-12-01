@@ -1,5 +1,5 @@
 // Datenspeicherung lokal im Browser (pro Gerät).
-// Übertragung PC → iPad über „Backup exportieren/importieren“.
+// Übertragung PC → iPad über „Sicherung speichern/einspielen“ (bis 0.1.51 „Backup exportieren/importieren“).
 
 import { SEED_SONGS, SEED_VERSION } from './data.js';
 import { cleanFlow } from './flow.js';

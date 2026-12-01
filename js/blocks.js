@@ -8,10 +8,12 @@ import { cleanMood, MOODS } from './cast.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Charakter eines Blocks. '' = frei (nur Wechsel zählen). */
-export const BLOCK_KINDS = { '': 'frei', ruhig: 'ruhig', party: 'Party', mitsingen: 'Mitsingen', stimme: 'eine Stimme' };
+export const BLOCK_KINDS = { '': 'frei', ruhig: 'ruhig', party: 'Party', mitsingen: 'Mitsingen', stimme: 'ein Lead-Gesang' };
+// Name eines Blocks ohne eigenen Namen (seit 0.1.52 – vorher z. B. „ruhig-Block“, „eine Stimme-Block“)
+const KIND_BLOCK = { ruhig: 'Ruhiger Block', party: 'Party-Block', mitsingen: 'Mitsing-Block', stimme: 'Lead-Block' };
 export const cleanKind = (k) => (Object.prototype.hasOwnProperty.call(BLOCK_KINDS, k) ? k : '');
 /** Vorgabe für den Namen, wenn keiner eingetragen ist. */
-export const blockName = (b) => (b.name || '').trim() || (b.kind === 'stimme' && b.who ? `Block ${b.who}` : (b.kind ? `${BLOCK_KINDS[b.kind]}-Block` : 'Block'));
+export const blockName = (b) => (b.name || '').trim() || (b.kind === 'stimme' && b.who ? `Block ${b.who}` : (KIND_BLOCK[b.kind] || 'Block'));
 
 /** Bereinigter Listeneintrag (für Pakete). */
 export const cleanBlock = (it) => ({ type: 'block', name: String(it.name || '').trim(), kind: cleanKind(it.kind), who: String(it.who || '').trim() });
@@ -72,6 +74,7 @@ export function blockCheck(b, cast) {
   });
   return {
     sec: b.songs.reduce((n, x) => n + (x.song.durationSec || 0), 0), noDur: b.songs.filter((x) => !x.song.durationSec).length,
+    guess: b.songs.filter((x) => x.song.durationSec && x.song.durGuess).length,
     voc, vocAt, castN, notes,
   };
 }

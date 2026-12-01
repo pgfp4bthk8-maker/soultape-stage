@@ -128,7 +128,7 @@ label.f > span { display: block; font-size: 13px; color: var(--muted); margin-bo
 .prevbox { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
 .prevbox > div { flex: 1; min-width: 240px; }
 /* Anzeige nach Profil: Nord-Teil und Akkorde ausblendbar */
-body.nonord .nord-only, body.nonord .sheet .ln.kawai { display: none !important; }
+body.nonord .nord-only, body.nonord .sheet .ln.kawai, body.nonord .sheet .ln.switch { display: none !important; }
 .sheet.nochords .ln.chords, .sheet.nochords .ln.tab, .sheet.nochords .sc { display: none; }
 /* Songs teilen: Auswahlliste */
 .picklist { max-height: 46vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; -webkit-overflow-scrolling: touch; }
@@ -398,6 +398,8 @@ body.metro-bottom main { padding-bottom: 60px; }
 /* Automatisch scrollen: − ▶ 1,0× + */
 .sheetbar .autogrp #asPlay { min-width: 78px; padding: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 .sheetbar .autogrp #asPlay.on { background: var(--red); color: #fff; }
+.sheetbar .autogrp #asPlay small { display: block; font-size: 14px; font-weight: 400; line-height: 1.15; }
+body.phone .sheetbar .autogrp #asPlay small { font-size: 13px; }
 
 /* ---------- Setlisten ---------- */
 .listrows { border-top: 1px solid var(--line); }
@@ -678,6 +680,20 @@ body.phone .lrow.blk .bk-ic { width: 1.4em; }
 .frow .ft .a { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frow input[type=text] { min-width: 0; width: 100%; padding: 8px 8px; font-size: 15px; }
 .frow input.guess { color: var(--muted); font-style: italic; }
+.dguess { color: var(--muted); font-style: italic; }
+
+/* Startbildschirm und Kurzeinweisung (seit 0.1.52) */
+.welcome { max-width: 560px; margin: 8vh auto 0; text-align: center; }
+.welcome .wlogo { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 30px; font-weight: 800; letter-spacing: .02em; }
+.welcome .wlogo i { width: 36px; height: 36px; border-radius: 9px; background: var(--red); display: inline-block; }
+.welcome > p:not(.small) { font-size: 18px; line-height: 1.45; }
+.welcome .wbtns { display: flex; flex-direction: column; gap: 12px; margin: 28px auto 20px; max-width: 360px; }
+.welcome .wbtns .btn { justify-content: center; text-align: center; padding: 14px 18px; font-size: 18px; }
+.intro { max-width: 680px; margin: 0 auto; }
+.intro > p { line-height: 1.45; }
+.introtips { padding-left: 1.2em; line-height: 1.45; }
+.introtips li + li { margin-top: 12px; }
+.introbtns { margin-top: 24px; }
 .fmood { display: flex; gap: 3px; }
 .fmood button { width: 30px; height: 36px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg3); color: var(--muted); font-weight: 700; cursor: pointer; }
 .fmood button.on { color: #111; border-color: transparent; }

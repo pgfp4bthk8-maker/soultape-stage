@@ -1,5 +1,21 @@
 # Änderungen
 
+## 0.1.52 – 01.12.2026
+- **Startbildschirm und Kurzeinweisung** für neue Bandmitglieder: Solange im Profil kein Name steht, zeigt die App beim Start eine Begrüßung mit „Kurzeinweisung“ und „Weiter zur App“. Auf der Bühne und bei einem Link direkt in einen Song erscheint sie nie.
+  - Die Kurzeinweisung hat drei Schritte: Name und Rolle wählen (die Anzeige stellt sich passend ein), die wichtigsten Handgriffe (Blättern, Scrollen, Setliste spielen, Bühnenmodus, dazu ein Tipp für die eigene Rolle) und das Band-Paket einspielen plus der Hinweis zur Sicherung.
+  - Unter Einstellungen → „Mein Profil“ lässt sie sich jederzeit wieder ansehen.
+
+Texte und Anzeigen durchgesehen und klarer gemacht:
+- **Song-Ansicht**: Über dem Auto-Scroll-Knopf steht jetzt „Scrollen“. So sind die drei −/+ Gruppen (Tonart, Schrift, Scrollen) leichter auseinanderzuhalten. Beim Transponieren steht „Tonart“ statt „Original“, damit es nicht mit dem Namen der Blattfassung verwechselt wird.
+- **Geschätzte Dauern** sind jetzt erkennbar: Im Song-Kopf steht „ca. 3:30“, in der Setliste ist die Dauer grau und kursiv, und Summen von Sets, Blöcken und Listen bekommen ein „ca.“, sobald eine Dauer nur geschätzt ist.
+- **Sicherung** heißt jetzt überall gleich: „Sicherung speichern“ und „Sicherung einspielen“ statt „Backup exportieren/importieren“.
+- **Songs teilen**: „Paket einspielen“ steht jetzt ganz oben, weil Kollegen das am häufigsten brauchen. Beim Band-Paket steht, welche Angaben wirklich mitgehen (u. a. Tempo, Ablauf, Stimmung, Lead-Gesang, Chor, Besetzung).
+- **Blöcke**: Die Art „eine Stimme“ heißt jetzt „ein Lead-Gesang“. Blöcke ohne eigenen Namen heißen „Ruhiger Block“, „Party-Block“, „Mitsing-Block“ oder „Lead-Block“.
+- **Schlagworte**: „Ballade“, „Langsam“, „Schnell“ und „Party“ werden nicht mehr angeboten, das sagt jetzt die Stimmung (1–5). Schon gesetzte Schlagworte bleiben am Song.
+- **Ohne Nord-Anzeige** (z. B. Gesang, Gitarre) erscheinen die Soundwechsel-Balken im Blatt und der Bereich „Startdaten“ in den Einstellungen nicht mehr.
+- **Einstellungen**: Installationshinweis jetzt auch für iPhone und Android. Der Hinweis zur KI-Unterstützung verspricht keine Versionsnummer mehr.
+- Kleinigkeiten: „1 Song“ statt „1 Songs“, „die Setliste“ statt „alle 1 Setlisten“.
+
 ## 0.1.51 – 01.12.2026
 - **Schnell eintragen**: In einer neuen Tabelle füllst du für alle Songs Stimmung, Lead-Gesang, Chor, Tempo, Dauer und Tonart direkt aus, ohne jeden Song einzeln zu öffnen. Du erreichst sie über den Knopf „Schnell eintragen“ in der Songliste oder über „In Tabelle eintragen“ in der Karte „Fehlende Angaben“ einer Setliste.
   - Stimmung tippst du über fünf Knöpfe 1–5 ein. Ein zweiter Tipp auf denselben Knopf löscht sie wieder.
