@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.55 – 01.12.2026
+- **Teilen übers iPad**: Neben „Sicherung speichern“, „Band-Paket erstellen“, „Paket erstellen“ und „Als ChordPro-Datei“ gibt es jetzt einen Knopf **„Teilen …“**. Er öffnet das Teilen-Menü des Geräts mit der Datei: AirDrop, WhatsApp, Mail oder „In Dateien sichern“, ohne Umweg über die Downloads.
+  - Der Knopf erscheint nur auf Geräten, die Dateien so weitergeben können (iPad, iPhone). Am PC und dort, wo es nicht geht, bleibt alles wie bisher.
+  - Brichst du das Teilen ab, zählt die Sicherung nicht als erledigt, und die Ampel bleibt, wie sie ist.
+  - Klappt das Teilen nicht, speichert die App die Datei stattdessen und sagt das kurz an.
+
 ## 0.1.54 – 01.12.2026
 - **Setliste → Hinzufügen per Zuruf**: Nummer ins Suchfeld tippen und **Enter** drücken, dann steht der Song am Ende der Liste („die 12!“ → `12` + Enter). Bei Text fügt Enter den ersten Treffer hinzu.
   - Bei einer Nummer zählt nur genau diese Nummer: `12` fügt nie aus Versehen die 112 hinzu. Wer nach einer Nummer sucht, sieht den passenden Song zuerst.

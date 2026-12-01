@@ -18,7 +18,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.54';
+export const APP_VERSION = '0.1.55';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -101,6 +101,35 @@ function parseDur(s) {
   const m = /^(\d+):(\d{1,2})$/.exec((s || '').trim());
   return m ? +m[1] * 60 + +m[2] : null;
 }
+// ---------- Teilen-Menü des Geräts (seit 0.1.55) ----------
+// iPad/iPhone: AirDrop, WhatsApp, Mail, „In Dateien sichern“ … Die Knöpfe erscheinen nur, wenn das Gerät die Datei
+// teilen kann (Android-Chrome z. B. teilt keine .json-Dateien – dort bleibt nur Speichern). Nur in der Vorbereitung.
+/** Kann dieses Gerät eine Datei mit diesem Namen/Typ über sein Teilen-Menü weitergeben? */
+function canShareFile(name, type) {
+  try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([''], name, { type })] })); } catch (e) { return false; }
+}
+/**
+ * Öffnet das Teilen-Menü mit der Datei → 'shared' | 'cancel' (abgebrochen) | 'failed'.
+ * Muss direkt im Klick aufgerufen werden (vorher kein await), sonst lehnt Safari ab.
+ */
+async function shareFile(name, text, type = 'text/plain') {
+  try { await navigator.share({ files: [new File([text], name, { type })] }); return 'shared'; } catch (e) { return e && e.name === 'AbortError' ? 'cancel' : 'failed'; }
+}
+/** Speichern oder teilen; klappt das Teilen nicht, wird gespeichert. → 'shared' | 'saved' | '' (abgebrochen) */
+async function deliver(share, name, text, type = 'text/plain') {
+  if (share) {
+    const r = await shareFile(name, text, type);
+    if (r === 'shared') return 'shared';
+    if (r === 'cancel') return '';
+    toast('Teilen hat nicht geklappt – die Datei wird stattdessen gespeichert', 3500);
+    download(name, text, type);
+    return 'saved';
+  }
+  download(name, text, type);
+  return 'saved';
+}
+const shareBtn = (id, name, type) => (canShareFile(name, type) ? `<button class="btn" id="${id}" title="Über das Teilen-Menü des Geräts: AirDrop, WhatsApp, Mail, In Dateien sichern …">Teilen …</button>` : '');
+
 function download(name, text, type = 'text/plain') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -1304,7 +1333,7 @@ function viewShare() {
       <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ bleibt immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
       <p class="small muted" style="margin:0">Die Kollegen sehen beim Einspielen, was sich bei ihnen ändert, und können einzelne Werte behalten.
         Blätter gehen nur mit, wenn du sie unten anhakst: <b id="shBandSheets"></b>.</p>
-      <div class="row"><button class="btn primary" id="shBand">Band-Paket erstellen</button></div>
+      <div class="row"><button class="btn primary" id="shBand">Band-Paket erstellen</button>${shareBtn('shBandShare', 'x.json', 'application/json')}</div>
     </div>
 
     <h2>Paket erstellen</h2>
@@ -1326,9 +1355,9 @@ function viewShare() {
       <label class="row nord-only" style="flex-wrap:nowrap"><input type="checkbox" id="shSounds" ${sh.sounds ? 'checked' : ''} style="width:22px;height:22px;flex:none">
         <span>Meine Nord-Sounds und Soundwechsel-Balken mitgeben <span class="muted small">(für Kollegen am Keyboard; sonst geht nur das Blatt mit)</span></span></label>
       <div class="row"><b id="shCount"></b></div>
-      <div class="row"><button class="btn primary" id="shPack">Paket erstellen</button>
-        <button class="btn" id="shCho">Als ChordPro-Datei (für OnSong)</button></div>
-      <p class="small muted" style="margin:0">Das Paket ist eine Datei – verschicke sie per AirDrop, Mail oder iCloud. Mitgegeben wird jeweils die aktive Fassung des Blatts.</p>
+      <div class="row"><button class="btn primary" id="shPack">Paket erstellen</button>${shareBtn('shPackShare', 'x.json', 'application/json')}</div>
+      <div class="row"><button class="btn" id="shCho">Als ChordPro-Datei (für OnSong)</button>${shareBtn('shChoShare', 'x.chopro', 'text/plain')}</div>
+      <p class="small muted" style="margin:0">Das Paket ist eine Datei – verschicke sie per AirDrop, Mail oder iCloud${canShareFile('x.json', 'application/json') ? ' („Teilen …“ öffnet dafür gleich das Teilen-Menü)' : ''}. Mitgegeben wird jeweils die aktive Fassung des Blatts.</p>
     </div>`);
   const count = () => {
     const n = sh.sel.size, k = sh.lists.size;
@@ -1348,29 +1377,38 @@ function viewShare() {
   $('#shSounds').onchange = (e) => { sh.sounds = e.target.checked; };
   const picked = () => songs.filter((s) => sh.sel.has(s.id));
   const day = new Date().toISOString().slice(0, 10);
-  $('#shPack').onclick = () => {
+  // share = über das Teilen-Menü statt Speichern (Knopf „Teilen …“, nur wenn das Gerät es kann)
+  const makePack = async (share) => {
     const list = picked();
     if (!list.length && !sh.lists.size) { toast('Bitte zuerst eine Setlist oder Songs anhaken'); return; }
     const sounds = sh.sounds && shows('nord');
-    download(`soultape-paket-${day}.json`, exportPackage(list.map((s) => s.id),
+    const r = await deliver(share, `soultape-paket-${day}.json`, exportPackage(list.map((s) => s.id),
       { sounds, from: profile().name, role: profile().role, textOf: sounds ? (t) => t : noSwitches, lists: [...sh.lists], made: APP_VERSION }), 'application/json');
-    toast('Paket erstellt');
+    if (r) toast(r === 'shared' ? 'Paket weitergegeben' : 'Paket erstellt');
   };
-  $('#shBand').onclick = () => {
+  const makeBand = async (share) => {
     if (!songs.length) { toast('Noch keine Songs vorhanden'); return; }
     const sounds = sh.sounds && shows('nord');
-    download(`soultape-bandpaket-${day}.json`, exportPackage(picked().map((s) => s.id),
+    const r = await deliver(share, `soultape-bandpaket-${day}.json`, exportPackage(picked().map((s) => s.id),
       { sounds, from: profile().name, role: profile().role, textOf: sounds ? (t) => t : noSwitches, lists: state.lists.map((l) => l.id),
         bare: songs.map((s) => s.id), band: true, made: APP_VERSION }), 'application/json');
-    toast('Band-Paket erstellt');
+    if (r) toast(r === 'shared' ? 'Band-Paket weitergegeben' : 'Band-Paket erstellt');
   };
-  $('#shCho').onclick = () => {
+  const makeCho = async (share) => {
     const list = picked().filter(activeSheet);
     if (!list.length) { toast('Keiner der gewählten Songs hat ein Blatt'); return; }
     const parts = list.map((s) => toChordPro(s, { text: noSwitches(activeSheet(s).text) }));
-    download(`soultape-songs-${day}.chopro`, parts.join('\n{new_song}\n'));
-    toast(`${list.length} ${list.length === 1 ? 'Blatt' : 'Blätter'} als ChordPro gespeichert`);
+    const n = `${list.length} ${list.length === 1 ? 'Blatt' : 'Blätter'}`;
+    const r = await deliver(share, `soultape-songs-${day}.chopro`, parts.join('\n{new_song}\n'));
+    if (r) toast(r === 'shared' ? `${n} als ChordPro weitergegeben` : `${n} als ChordPro gespeichert`);
   };
+  $('#shPack').onclick = () => makePack(false);
+  $('#shBand').onclick = () => makeBand(false);
+  $('#shCho').onclick = () => makeCho(false);
+  const onShare = (sel, fn) => { const b = $(sel); if (b) b.onclick = () => fn(true); };
+  onShare('#shPackShare', makePack);
+  onShare('#shBandShare', makeBand);
+  onShare('#shChoShare', makeCho);
   $('#pkgFile').onchange = async (e) => { const f = e.target.files[0]; if (f) openPackage(await f.text()); };
 }
 
@@ -2021,7 +2059,7 @@ function viewSettings() {
       <label class="f"><span>Zusatz im Dateinamen <span class="muted">(z. B. „iPad“ oder „PC“ – merkt sich dieses Gerät)</span></span>
         <input type="text" id="set-bktag" value="${esc(st.backupTag || '')}" placeholder="z. B. iPad" maxlength="40" autocomplete="off"></label>
       <div class="small muted" style="margin-top:4px">Dateiname: <code id="bkName">${esc(backupFileName(st.backupTag))}</code></div>
-      <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>Sicherung speichern</button>
+      <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>Sicherung speichern</button>${['broken', 'access'].includes(storageProblem()) ? '' : shareBtn('expShare', 'x.json', 'application/json')}
         <label class="btn">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
         <button class="btn" id="expCho">Alle Leadsheets als ChordPro</button></div>
       ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${prev.songs} Songs, ${prev.lists} ${prev.lists === 1 ? 'Liste' : 'Listen'} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">Diesen Stand zurückholen</button></div>` : ''}
@@ -2078,17 +2116,22 @@ function viewSettings() {
   bt.oninput = () => { st.backupTag = cleanTag(bt.value); persist(); showName(); };
   bt.onchange = () => { bt.value = st.backupTag || ''; showName(); };
   bindRescue();
-  $('#exp').onclick = () => {
+  const backupNow = async (share) => {
     checkStored();
     const p = storageProblem();
     // 'failed' darf exportieren: Dann ist die Datei die einzige Kopie der letzten Änderung
     if (p && p !== 'failed') { saveWarning(); return; }
-    download(backupFileName(st.backupTag), exportBackup(), 'application/json');
+    // Teilen abgebrochen → nicht als gesichert zählen (Ampel bleibt, wie sie ist)
+    const r = await deliver(share, backupFileName(st.backupTag), exportBackup(), 'application/json');
+    if (!r) return;
     markBackupDone();
+    if (r === 'shared') toast('Sicherung weitergegeben');
     // Bei der Gelegenheit den Browser bitten, die Daten dauerhaft zu behalten (kein Dialog in Safari)
     try { navigator.storage?.persist?.().catch(() => {}); } catch (e) { /* nicht unterstützt */ }
-    setTimeout(viewSettings, 600);
+    setTimeout(() => { if (location.hash === '#/einstellungen') keepY(viewSettings); }, 600);
   };
+  $('#exp').onclick = () => backupNow(false);
+  const exs = $('#expShare'); if (exs) exs.onclick = () => backupNow(true);
   try {
     navigator.storage?.persisted?.().then((ok) => {
       const el = $('#persistInfo');
