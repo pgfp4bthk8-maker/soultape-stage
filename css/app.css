@@ -665,3 +665,28 @@ h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
 .card.missing .misslist { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .card.missing a.chip { text-decoration: none; color: var(--text); }
 body.phone .lrow.blk .bk-ic { width: 1.4em; }
+
+/* Schnell eintragen (seit 0.1.51): Tabelle auf Tablet/PC, Karten auf dem Handy */
+.fillbar { margin-bottom: 10px; }
+.fillbar select { width: auto; max-width: 100%; }
+.fhead, .frow { display: grid; grid-template-columns: minmax(120px, 1.5fr) 168px minmax(70px, 1fr) minmax(70px, 1fr) 62px 66px 66px; gap: 6px; align-items: center; }
+.fhead { padding: 0 0 4px; border-bottom: 1px solid var(--line); position: sticky; top: var(--headh, 57px); background: var(--bg); z-index: 5; }
+.frow { padding: 6px 0; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; padding-left: 4px; }
+.frow.done { border-left-color: #50c878; }
+.frow .ft { min-width: 0; display: flex; flex-direction: column; }
+.frow .ft a { font-weight: 650; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .ft .a { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow input[type=text] { min-width: 0; width: 100%; padding: 8px 8px; font-size: 15px; }
+.frow input.guess { color: var(--muted); font-style: italic; }
+.fmood { display: flex; gap: 3px; }
+.fmood button { width: 30px; height: 36px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg3); color: var(--muted); font-weight: 700; cursor: pointer; }
+.fmood button.on { color: #111; border-color: transparent; }
+.fmood button.m1.on { background: var(--mood1); } .fmood button.m2.on { background: var(--mood2); } .fmood button.m3.on { background: var(--mood3); }
+.fmood button.m4.on { background: var(--mood4); } .fmood button.m5.on { background: var(--mood5); }
+body.phone .fhead { display: none; }
+body.phone .frow { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "t t t" "m m m" "l l c" "b d k"; padding: 10px 0 10px 6px; }
+body.phone .frow .ft { grid-area: t; }
+body.phone .frow .fmood { grid-area: m; }
+body.phone .frow .fmood button { flex: 1; height: 40px; }
+body.phone .frow [data-ff=lead] { grid-area: l; } body.phone .frow [data-ff=choir] { grid-area: c; }
+body.phone .frow [data-ff=bpm] { grid-area: b; } body.phone .frow [data-ff=dur] { grid-area: d; } body.phone .frow [data-ff=key] { grid-area: k; }

@@ -18,7 +18,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.50';
+export const APP_VERSION = '0.1.51';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -258,6 +258,7 @@ function viewSongs() {
     ${bk.level === 'alert' && !['broken', 'access'].includes(storageProblem()) ? `<a class="notice bknote prep-only" href="#/einstellungen"><i class="bk bk-alert"></i><span><b>Sicherung fällig.</b> ${esc(backupText(bk))}. Tippen, um jetzt zu sichern.</span></a>` : ''}
     <div class="row" style="margin-bottom:12px">
       <input type="search" id="q" placeholder="Song oder Nummer suchen …" value="${esc(ui.search || '')}" style="flex:1;min-width:200px">
+      <a class="btn prep-only" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">Schnell eintragen</a>
       <a class="btn prep-only" href="#/teilen">Songs teilen</a>
       <a class="btn prep-only" href="#/import">Leadsheets importieren</a>
       <button class="btn primary prep-only" id="add">+ Song</button>
@@ -1546,7 +1547,8 @@ function missingHtml(l) {
   const open = found.find((x) => x.k === ui.missOpen);
   if (!found.length) return '<div class="card missing prep-only small muted">✓ Alle Songs dieser Liste haben Stimmung, Lead-Gesang, Dauer, Tempo und Tonart.</div>';
   return `<div class="card missing prep-only">
-    <div class="row"><b>Fehlende Angaben</b>${found.map((x) => `<span class="chip ${open === x ? 'on' : ''}" data-miss="${x.k}">${x.list.length} ${x.label}</span>`).join('')}</div>
+    <div class="row"><b>Fehlende Angaben</b>${found.map((x) => `<span class="chip ${open === x ? 'on' : ''}" data-miss="${x.k}">${x.list.length} ${x.label}</span>`).join('')}
+      <a class="btn" href="#/eintragen" id="fillFrom" title="Alle Songs dieser Liste mit Lücken in einer Tabelle">In Tabelle eintragen</a></div>
     ${open ? `<div class="row misslist">${open.list.map((s) => `<a class="chip" href="#/bearbeiten/${s.id}" data-medit="${s.id}">✎ ${esc(s.title)}</a>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -1554,6 +1556,8 @@ function bindMissing(l) {
   app.querySelectorAll('[data-miss]').forEach((c) => c.onclick = () => { ui.missOpen = ui.missOpen === c.dataset.miss ? null : c.dataset.miss; keepY(() => viewList(l.id)); });
   // Aus der Liste ins Formular: „Zurück“ und „Fertig“ führen wieder zur Liste
   app.querySelectorAll('[data-medit]').forEach((a) => a.addEventListener('click', () => { ui.backTo = { id: a.dataset.medit, hash: `#/liste/${l.id}` }; }));
+  const ff = $('#fillFrom');
+  if (ff) ff.addEventListener('click', () => { ui.fill = { list: l.id, gaps: true }; });
 }
 
 function viewLists() {
@@ -2015,6 +2019,99 @@ function bindRescue() {
 }
 
 // ---------- Router ----------
+// ---------- Schnell eintragen (seit 0.1.51) ----------
+// Alle Songs als Tabelle: Stimmung, Lead, Chor, Tempo, Dauer, Tonart direkt ausfüllen, ohne jeden Song zu öffnen.
+// Jedes Feld speichert sofort; die Tabelle wird dabei nicht neu gezeichnet (Fokus und Zeilen bleiben stehen).
+// Geschätzte Dauer zählt hier nicht als Lücke (sonst wäre fast jeder Start-Song „unvollständig“); sie ist grau-kursiv markiert
+const hasGap = (s) => MISSING.some(([k, , test]) => k !== 'guess' && test(s));
+function viewFill() {
+  const f = ui.fill || (ui.fill = { list: '', gaps: false });
+  if (f.list && !getList(f.list)) f.list = '';
+  const l = f.list ? getList(f.list) : null;
+  const q = (f.q || '').toLowerCase();
+  const all = l ? [...new Map(songItems(l).map((it) => [it.id, getSong(it.id)])).values()] : sortedSongs();
+  const songs = all.filter((s) => (!f.gaps || hasGap(s)) && (!q || hay(s).includes(q)));
+  const done = () => all.filter((s) => !hasGap(s)).length;
+  const voc = [...new Set([...singerNames(), ...state.songs.map((s) => (s.lead || '').trim()).filter(Boolean)])];
+  const row = (s) => {
+    const m = cleanMood(s.mood), guess = !!(s.durationSec && s.durGuess);
+    return `<div class="frow${hasGap(s) ? '' : ' done'}" data-id="${s.id}">
+      <div class="ft"><a href="#/bearbeiten/${s.id}" data-fedit="${s.id}">${noTag(s)}${esc(s.title)}</a><span class="a">${esc(s.artist)}</span></div>
+      <div class="fmood" role="group" aria-label="Stimmung">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="m${n}${m === n ? ' on' : ''}" data-fmood="${n}" title="${n} – ${MOODS[n]}">${n}</button>`).join('')}</div>
+      <input type="text" data-ff="lead" list="fill-voc" value="${esc(s.lead || '')}" placeholder="Lead" aria-label="Lead-Gesang">
+      <input type="text" data-ff="choir" list="fill-voc" value="${esc(s.choir || '')}" placeholder="Chor" aria-label="Chor">
+      <input type="text" data-ff="bpm" inputmode="numeric" value="${s.bpm || ''}" placeholder="BPM" aria-label="Tempo">
+      <input type="text" data-ff="dur" inputmode="numeric" class="${guess ? 'guess' : ''}" value="${esc(fmtDur(s.durationSec))}" placeholder="m:ss" aria-label="Dauer"${guess ? ' title="Schätzwert der App – eigenen Wert eintragen"' : ''}>
+      <input type="text" data-ff="key" value="${esc(s.key || '')}" placeholder="Tonart" aria-label="Tonart">
+    </div>`;
+  };
+  shell('songs', `
+    <div class="row"><a class="btn ghost" href="${l ? `#/liste/${l.id}` : '#/'}">◀ ${l ? 'Setliste' : 'Songs'}</a></div>
+    <h1>Schnell eintragen</h1>
+    <p class="small muted" style="margin-top:0">Jedes Feld speichert sofort. Mit <b>Enter</b> springst du ins selbe Feld beim nächsten Song – so füllst du eine ganze Spalte schnell aus.
+      Stimmung: ${[1, 2, 3, 4, 5].map((n) => `${n} ${MOODS[n]}`).join(' · ')} (noch einmal tippen = leer). Grau-kursive Dauer = Schätzwert der App.</p>
+    <div class="card stack fillbar">
+      <div class="row">
+        <select id="fillList" aria-label="Welche Songs"><option value="">Alle Songs</option>${state.lists.map((x) => `<option value="${x.id}" ${x.id === f.list ? 'selected' : ''}>Setliste: ${esc(x.name)}</option>`).join('')}</select>
+        <span class="chip ${f.gaps ? 'on' : ''}" id="fillGaps">${f.gaps ? '✓ ' : ''}nur Songs mit Lücken</span>
+        <input type="search" id="fillQ" placeholder="Suchen …" value="${esc(f.q || '')}" style="flex:1;min-width:140px">
+      </div>
+      <div class="small muted" id="fillCount">${done()} von ${all.length} Songs vollständig</div>
+    </div>
+    <datalist id="fill-voc">${voc.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
+    <div class="fhead small muted"><span>Song</span><span>Stimmung</span><span>Lead</span><span>Chor</span><span>Tempo</span><span>Dauer</span><span>Tonart</span></div>
+    <div id="fillRows">${songs.map(row).join('') || `<p class="muted">${f.gaps ? 'Keine Lücken mehr – alles eingetragen. ✓' : 'Kein Song gefunden.'}</p>`}</div>`);
+
+  const redraw = () => keepY(viewFill);
+  $('#fillList').onchange = (e) => { f.list = e.target.value; redraw(); };
+  $('#fillGaps').onclick = () => { f.gaps = !f.gaps; redraw(); };
+  const qi = $('#fillQ');
+  qi.oninput = () => { f.q = qi.value; const pos = qi.selectionStart; redraw(); const n = $('#fillQ'); n.focus(); n.setSelectionRange(pos, pos); };
+  // Aus der Tabelle ins Formular: „Zurück“ und „Fertig“ führen wieder hierher
+  app.querySelectorAll('[data-fedit]').forEach((a) => a.addEventListener('click', () => { ui.backTo = { id: a.dataset.fedit, hash: '#/eintragen' }; }));
+
+  const mark = (rowEl, s) => { rowEl.classList.toggle('done', !hasGap(s)); $('#fillCount').textContent = `${done()} von ${all.length} Songs vollständig`; };
+  app.querySelectorAll('.frow').forEach((rowEl) => {
+    const s = getSong(rowEl.dataset.id);
+    rowEl.querySelectorAll('[data-fmood]').forEach((b) => b.onclick = () => {
+      const n = +b.dataset.fmood;
+      s.mood = cleanMood(s.mood) === n ? null : n;
+      persist();
+      rowEl.querySelectorAll('[data-fmood]').forEach((x) => x.classList.toggle('on', +x.dataset.fmood === s.mood));
+      mark(rowEl, s);
+    });
+    rowEl.querySelectorAll('[data-ff]').forEach((el) => {
+      el.onchange = () => {
+        const v = el.value.trim();
+        switch (el.dataset.ff) {
+          case 'lead': s.lead = v; break;
+          case 'choir': s.choir = v; break;
+          case 'key': s.key = v; break;
+          case 'bpm': {
+            const n = readBpm(v);
+            if (v && !n) { toast('Bitte ein Tempo von 30 bis 300 BPM eingeben'); el.value = s.bpm || ''; return; }
+            s.bpm = n; break;
+          }
+          case 'dur': {
+            const n = parseDur(v);
+            if (v && !n) { toast('Dauer bitte als Minuten:Sekunden, z. B. 3:45'); el.value = fmtDur(s.durationSec); return; }
+            s.durationSec = n; delete s.durGuess; el.classList.remove('guess'); el.removeAttribute('title'); break;
+          }
+        }
+        persist();
+        mark(rowEl, s);
+      };
+      // Enter: gleiches Feld im nächsten Song (der Fokuswechsel löst das Speichern aus)
+      el.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const next = rowEl.nextElementSibling && rowEl.nextElementSibling.querySelector(`[data-ff="${el.dataset.ff}"]`);
+        if (next) { next.focus(); next.select(); } else el.blur();
+      };
+    });
+  });
+}
+
 function route() {
   // Hat ein anderes Fenster gespeichert? Beim Wechsel der Ansicht ist der sichere Moment zum Übernehmen
   checkStored();
@@ -2027,6 +2124,7 @@ function route() {
   if (view === 'bearbeiten' && arg) return viewEdit(arg);
   if (view === 'import') return viewImport();
   if (view === 'teilen') return viewShare();
+  if (view === 'eintragen') return viewFill();
   if (view === 'listen') return viewLists();
   if (view === 'liste' && arg) return viewList(arg);
   if (view === 'lexikon') return viewLexikon(arg);

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.1.51 – 01.12.2026
+- **Schnell eintragen**: In einer neuen Tabelle füllst du für alle Songs Stimmung, Lead-Gesang, Chor, Tempo, Dauer und Tonart direkt aus, ohne jeden Song einzeln zu öffnen. Du erreichst sie über den Knopf „Schnell eintragen“ in der Songliste oder über „In Tabelle eintragen“ in der Karte „Fehlende Angaben“ einer Setliste.
+  - Stimmung tippst du über fünf Knöpfe 1–5 ein. Ein zweiter Tipp auf denselben Knopf löscht sie wieder.
+  - Jedes Feld speichert sofort. Mit **Enter** springst du ins selbe Feld beim nächsten Song, so ist eine ganze Spalte schnell ausgefüllt.
+  - Filter: alle Songs oder nur eine Setliste, „nur Songs mit Lücken“, dazu eine Suche. Oben steht, wie viele Songs vollständig sind. Vollständige Zeilen haben links einen grünen Strich.
+  - Geschätzte Dauern der App erscheinen grau und kursiv. Sobald du einen eigenen Wert einträgst, gilt er.
+  - Ein Tipp auf den Titel öffnet den Song unter Bearbeiten. „Zurück“ führt dann wieder zur Tabelle.
+  - Auf dem Handy steht jeder Song als eigener Kasten untereinander.
+
 ## 0.1.50 – 01.12.2026
 - **Blöcke in der Setliste**: Mit **+ Block** setzt du eine Block-Überschrift, z. B. „Party-Block“, und ziehst sie mit ≡ an die richtige Stelle. Ein Block reicht bis zum nächsten Block oder zur nächsten Pause. Jeder Block hat einen Namen und einen Charakter: frei, ruhig, Party, Mitsingen oder „eine Stimme“ (mit Namen).
   - Pro Block siehst du Anzahl Songs, Dauer und Stimmungskurve.
