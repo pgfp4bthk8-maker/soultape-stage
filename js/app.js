@@ -11,13 +11,14 @@ import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
 import { mountRig, mountSong } from './mine-edit.js';
 import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
+import { BLOCK_KINDS, cleanKind, blockName, blocksOf, blockCheck, changesHtml, notesHtml } from './blocks.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.49';
+export const APP_VERSION = '0.1.50';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -124,8 +125,11 @@ const SHOW_OFF = ['metro', 'wing', 'mine'];
 const profile = () => state.settings.profile || { name: '', role: 'keyboard' };
 /** Songnummer als kleines Schild (leer, wenn der Song keine hat). */
 const noTag = (s) => (s.no ? `<span class="sno">${s.no}</span>` : '');
-/** Suchtext eines Songs: Titel, Interpret, Nummer und Lead-Gesang (Suche „Name“ findet die Songs dieser Person). */
-const hay = (s) => `${s.title} ${s.artist} ${s.no || ''} ${s.lead || ''}`.toLowerCase();
+/** Suchtext eines Songs: Titel, Interpret, Nummer, Lead und Chor (Suche „Name“ findet die Songs dieser Person). */
+const hay = (s) => `${s.title} ${s.artist} ${s.no || ''} ${s.lead || ''} ${s.choir || ''}`.toLowerCase();
+/** Gesang kurz: „🎤 Lead (+ Chor)“ – leer, wenn nichts eingetragen ist. */
+const vocHtml = (s, changed = false) => (s.lead || s.choir
+  ? `<span class="lead${changed ? ' vchg' : ''}"${changed ? ' title="Andere Stimme(n) als beim Song davor"' : ''}>${changed ? '↔ ' : ''}🎤 ${esc(s.lead || '–')}${s.choir ? ` <span class="choir">(+ ${esc(s.choir)})</span>` : ''}</span>` : '');
 const shows = (k) => {
   const v = (state.settings.show || {})[k];
   if (v !== undefined) return v !== false;
@@ -324,8 +328,8 @@ function viewSong(id) {
       <div class="titles">
         <h1>${noTag(s)}${esc(s.title)}</h1>
         <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}</div>
-        ${s.lead || ownDev.length ? `<div class="traits">${s.lead ? `<span class="lead">🎤 ${esc(s.lead)}</span>` : ''}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}
-        ${ctx ? `<a class="listctx" href="#/liste/${ctx.list.id}">${esc(ctx.list.name)}${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</a>` : ''}
+        ${s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}
+        ${ctx ? `<a class="listctx" href="#/liste/${ctx.list.id}">${esc(ctx.list.name)}${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''}${ctx.block ? ` · ${esc(blockName(ctx.block))}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</a>` : ''}
       </div>
       <a class="btn prep-only" href="#/bearbeiten/${s.id}">Bearbeiten</a>
     </div>
@@ -859,7 +863,7 @@ function leadSuggestions(s) {
   const fromFlow = [...new Set(cleanFlow(s.flow).map((r) => (r.voc || '').trim()).filter(Boolean))];
   const own = profile().name ? [profile().name.trim()] : [];
   return { guess: fromFlow.join(' & '), all: [...new Set([...(fromFlow.length > 1 ? [fromFlow.join(' & ')] : []), ...fromFlow, ...own,
-    ...state.songs.map((x) => (x.lead || '').trim()).filter(Boolean)])] };
+    ...state.songs.flatMap((x) => [(x.lead || '').trim(), (x.choir || '').trim()]).filter(Boolean)])] };
 }
 
 function bindFlowEdit(s, sheet, redraw) {
@@ -898,9 +902,11 @@ function viewEdit(id) {
   const custom = (s.tags || []).filter((t) => !TAGS.includes(t));
   const lead = leadSuggestions(s);
   const lineup = cleanCast(state.settings.lineup);
+  // Aus „Fehlende Angaben“ einer Setliste gekommen → zurück zur Liste, sonst zum Song
+  const backHash = ui.backTo && ui.backTo.id === id ? ui.backTo.hash : `#/song/${s.id}`;
 
   shell('songs', `
-    <div class="row"><a class="btn ghost" href="#/song/${s.id}">◀ Zurück</a><span style="flex:1"></span>
+    <div class="row"><a class="btn ghost" href="${backHash}">◀ Zurück</a><span style="flex:1"></span>
       <button class="btn danger" id="del">Song löschen</button></div>
     <h1>Song bearbeiten</h1>
     <div class="card stack">
@@ -915,6 +921,7 @@ function viewEdit(id) {
         <label class="f"><span>Stimmung (für die Setliste)</span><select id="f-mood"><option value="">– noch nicht eingeordnet</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${cleanMood(s.mood) === n ? 'selected' : ''}>${n} – ${MOODS[n]}</option>`).join('')}</select></label>
         <label class="f"><span>Lead-Gesang (wer singt die Hauptstimme)</span><input type="text" id="f-lead" list="lead-list" value="${esc(s.lead || '')}" placeholder="${esc(lead.guess ? `aus dem Ablauf: ${lead.guess}` : 'Name, bei Duett z. B. „A & B“')}"></label>
         <datalist id="lead-list">${lead.all.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
+        <label class="f"><span>Chor / zweite Stimme (wer mehrstimmig mitsingt)</span><input type="text" id="f-choir" list="lead-list" value="${esc(s.choir || '')}" placeholder="leer = niemand, mehrere mit Komma"></label>
         <label class="f"><span>Programmname auf dem Nord</span><input type="text" id="f-nord" value="${esc(s.nordProgram)}"></label>
         <label class="f"><span>Speicherplatz auf dem Nord (z. B. M 23)</span><input type="text" id="f-slot" value="${esc(s.nordSlot || '')}" placeholder="M 23"></label>
         <label class="f"><span>Wing-Snapshot (Mischpult, z. B. 12 oder Name)</span><input type="text" id="f-wing" value="${esc(s.wingSnap || '')}" placeholder="z. B. 12"></label>
@@ -977,7 +984,7 @@ function viewEdit(id) {
       <button class="btn" id="pasteSheet">Leadsheet einfügen</button>
       ${sheet ? '<button class="btn" id="exportSheet">Als ChordPro exportieren</button>' : ''}
     </div>
-    <div class="row" style="margin:24px 0"><a class="btn primary" href="#/song/${s.id}">Fertig</a></div>`);
+    <div class="row" style="margin:24px 0"><a class="btn primary" href="${backHash}">Fertig</a></div>`);
 
   const bind = (sel, fn) => { const el = $(sel); if (el) el.onchange = fn; };
   bind('#f-title', (e) => { s.title = e.target.value.trim() || s.title; persist(); });
@@ -993,6 +1000,7 @@ function viewEdit(id) {
   bind('#f-beats', (e) => { const n = +e.target.value; s.beats = n === 4 ? null : n; persist(); });
   bind('#f-mood', (e) => { s.mood = cleanMood(e.target.value); persist(); });
   bind('#f-lead', (e) => { s.lead = e.target.value.trim(); persist(); });
+  bind('#f-choir', (e) => { s.choir = e.target.value.trim(); persist(); });
   bindCastEdit(() => (Array.isArray(s.cast) ? s.cast : (s.cast = [])), () => keepY(() => viewEdit(id), true));
   const tl = $('#toLineup'); if (tl) tl.addEventListener('click', () => { ui.lineupFrom = id; });
   bind('#f-nord', (e) => { s.nordProgram = e.target.value.trim(); persist(); });
@@ -1494,8 +1502,11 @@ function listContext(songId) {
   let nextPos = pos + 1, breakBefore = '';
   while (nextPos < l.items.length && !isSong(l.items[nextPos])) { if (l.items[nextPos].type === 'break') breakBefore = l.items[nextPos].name || 'Pause'; nextPos++; }
   const before = l.items.slice(0, pos + 1);
+  // Block, in dem der Song steht (seit 0.1.50): letzter Block-Eintrag davor, keine Pause dazwischen
+  let block = null;
+  for (let k = pos - 1; k >= 0 && l.items[k].type !== 'break'; k--) if (l.items[k].type === 'block') { block = l.items[k]; break; }
   return {
-    list: l, pos,
+    list: l, pos, block,
     prev: prevPos >= 0 ? getSong(l.items[prevPos].id) : null, prevPos,
     next: nextPos < l.items.length ? getSong(l.items[nextPos].id) : null, nextPos,
     breakBefore: nextPos < l.items.length ? breakBefore : '',
@@ -1508,6 +1519,42 @@ function listContext(songId) {
 const listInsts = (l) => instPlan(l.items.map((it) => (it.type === 'song' ? getSong(it.id) : null)), state.settings.rig);
 /** Besetzung entlang einer Liste (Platz → { dev, changes }), gegenüber der Stamm-Besetzung der Band. */
 const listCast = (l) => castPlan(l.items.map((it) => (it.type === 'song' ? getSong(it.id) || null : null)), state.settings.lineup);
+
+/** Alle eingetragenen Sängernamen (Lead und Chor, einzeln) – für die Auswahl „Block einer Stimme“. */
+function singerNames() {
+  const out = new Map();
+  for (const s of state.songs) {
+    for (const n of `${s.lead || ''},${s.choir || ''}`.split(/\s*(?:&|,|\+|\/|\bund\b|\band\b)\s*/i)) if (n.trim()) out.set(n.trim().toLowerCase(), n.trim());
+  }
+  return [...out.values()].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+// ---------- Fehlende Angaben in einer Liste (seit 0.1.50) ----------
+const MISSING = [
+  ['mood', 'ohne Stimmung', (s) => !cleanMood(s.mood)],
+  ['lead', 'ohne Lead-Gesang', (s) => !s.lead],
+  ['dur', 'ohne Dauer', (s) => !s.durationSec],
+  ['guess', 'Dauer nur geschätzt', (s) => !!s.durationSec && !!s.durGuess],
+  ['bpm', 'ohne Tempo', (s) => !s.bpm],
+  ['key', 'ohne Tonart', (s) => !s.key],
+];
+/** Karte über der Liste: was fehlt noch? Tippen klappt die Songs auf, jeder führt direkt ins Formular. */
+function missingHtml(l) {
+  const songs = [...new Map(songItems(l).map((it) => [it.id, getSong(it.id)])).values()];
+  if (!songs.length) return '';
+  const found = MISSING.map(([k, label, test]) => ({ k, label, list: songs.filter(test) })).filter((x) => x.list.length);
+  const open = found.find((x) => x.k === ui.missOpen);
+  if (!found.length) return '<div class="card missing prep-only small muted">✓ Alle Songs dieser Liste haben Stimmung, Lead-Gesang, Dauer, Tempo und Tonart.</div>';
+  return `<div class="card missing prep-only">
+    <div class="row"><b>Fehlende Angaben</b>${found.map((x) => `<span class="chip ${open === x ? 'on' : ''}" data-miss="${x.k}">${x.list.length} ${x.label}</span>`).join('')}</div>
+    ${open ? `<div class="row misslist">${open.list.map((s) => `<a class="chip" href="#/bearbeiten/${s.id}" data-medit="${s.id}">✎ ${esc(s.title)}</a>`).join('')}</div>` : ''}
+  </div>`;
+}
+function bindMissing(l) {
+  app.querySelectorAll('[data-miss]').forEach((c) => c.onclick = () => { ui.missOpen = ui.missOpen === c.dataset.miss ? null : c.dataset.miss; keepY(() => viewList(l.id)); });
+  // Aus der Liste ins Formular: „Zurück“ und „Fertig“ führen wieder zur Liste
+  app.querySelectorAll('[data-medit]').forEach((a) => a.addEventListener('click', () => { ui.backTo = { id: a.dataset.medit, hash: `#/liste/${l.id}` }; }));
+}
 
 function viewLists() {
   const lists = [...state.lists].sort((a, b) => (b.date || b.created).localeCompare(a.date || a.created));
@@ -1568,12 +1615,39 @@ function viewList(id) {
     // Nach einer „Zugabe“ heißt der Block so, sonst wird durchgezählt
     return gig && st ? `<div class="sethead"><span>${name ? esc(name) : `Set ${setNo}`} <span class="muted">· ${st.songs.length} ${st.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(st.sec, st.noDur)}</span></span>${moodCurve(st.songs)}</div>` : '';
   };
-  // Eine Set-Überschrift steht nur vor einem Song (zwei Pausen hintereinander ergeben kein leeres Set)
-  const isSongAt = (i) => { const it = l.items[i]; return !!(it && it.type === 'song' && getSong(it.id)); };
+  // Eine Set-Überschrift steht nur vor einem Song (zwei Pausen hintereinander ergeben kein leeres Set).
+  // Beginnt das Set mit einem Block, steht sie vor dem Block.
+  const isSongAt = (i) => {
+    while (l.items[i] && l.items[i].type === 'block') i++;
+    const it = l.items[i];
+    return !!(it && it.type === 'song' && getSong(it.id));
+  };
   const head0 = isSongAt(0) ? setHead('') : '';
   const insts = shows('mine') ? listInsts(l) : new Map();
   const casts = listCast(l);
+  // Blöcke (seit 0.1.50): Auswertung pro Block, Gesangswechsel innerhalb eines Blocks markieren
+  const blockAt = new Map(blocksOf(l.items, (it) => (it.type === 'song' ? getSong(it.id) || null : null)).map((b) => [b.at, { ...b, r: blockCheck(b, casts) }]));
+  const vocChanged = new Set([...blockAt.values()].flatMap((b) => [...b.r.vocAt]));
+  // Hinweise vor einem Song (Umbau, eigenes Instrument). Am Blockanfang stehen sie vor der Block-Überschrift.
+  const hintsAt = (pos) => { const cp = casts.get(pos), gi = insts.get(pos); return `${cp ? castSwitchHtml(cp.changes) : ''}${gi && gi.change ? instSwitchHtml(gi.inst) : ''}`; };
+  const hintMoved = new Set();
   const rows = l.items.map((it, i) => {
+    if (it.type === 'block') {
+      const b = blockAt.get(i), r = b.r, kind = cleanKind(it.kind);
+      const first = b.songs[0];
+      if (first) hintMoved.add(first.pos);
+      return `${first ? hintsAt(first.pos) : ''}<div class="lrow blk" data-i="${i}"><span class="drag prep-only">≡</span><span class="bk-ic">▦</span>
+        <div class="bmain">
+          <div class="bedit prep-only">
+            <input type="text" data-bname="${i}" value="${esc(it.name || '')}" placeholder="${esc(blockName(it))}" aria-label="Name des Blocks">
+            <select data-bkind="${i}" aria-label="Charakter des Blocks">${Object.entries(BLOCK_KINDS).map(([k, v]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${k ? v : 'frei (nur Wechsel zählen)'}</option>`).join('')}</select>
+            ${kind === 'stimme' ? `<input type="text" data-bwho="${i}" list="bwho-list" value="${esc(it.who || '')}" placeholder="Wer singt?" aria-label="Wer singt in diesem Block">` : ''}
+          </div>
+          <b class="stage-only">${esc(blockName(it))}</b>
+          <div class="binfo">${kind ? `<span class="badge bkind">${esc(kind === 'stimme' && it.who ? `🎤 ${it.who}` : BLOCK_KINDS[kind])}</span>` : ''}<span>${b.songs.length} ${b.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(r.sec, r.noDur)}</span>${moodCurve(b.songs.map((x) => x.song))}${b.songs.length > 1 ? `<span class="prep-only">${changesHtml(r)}</span>` : ''}</div>
+          <div class="prep-only">${notesHtml(r.notes)}</div>
+        </div>${edit}</div>`;
+    }
     if (it.type === 'break') {
       return `<div class="lrow brk" data-i="${i}"><span class="drag prep-only">≡</span><span class="pz">⏸</span>
         <input type="text" class="prep-only" data-brk="${i}" value="${esc(it.name)}" placeholder="Pause"><b class="stage-only">${esc(it.name || 'Pause')}</b>${edit}</div>${isSongAt(i + 1) ? setHead(!it.name || /pause/i.test(it.name) ? '' : it.name) : ''}`;
@@ -1582,9 +1656,9 @@ function viewList(id) {
     if (!s) return '';
     songNo++;
     const gi = insts.get(i), cp = casts.get(i);
-    const sub = [s.artist ? esc(s.artist) : '', s.lead ? `<span class="lead">🎤 ${esc(s.lead)}</span>` : ''].filter(Boolean).join(' · ');
+    const sub = [s.artist ? esc(s.artist) : '', vocHtml(s, vocChanged.has(i))].filter(Boolean).join(' · ');
     // Die Hinweise sind keine .lrow: Ziehen und ▲/▼ zählen nur Songs und Pausen
-    return `${cp ? castSwitchHtml(cp.changes) : ''}${gi && gi.change ? instSwitchHtml(gi.inst) : ''}<div class="lrow" data-i="${i}"><span class="drag prep-only">≡</span><span class="no">${songNo}</span>
+    return `${hintMoved.has(i) ? '' : hintsAt(i)}<div class="lrow" data-i="${i}"><span class="drag prep-only">≡</span><span class="no">${songNo}</span>
       <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${sub}</span>${cp && cp.dev.length ? `<span class="cdev">${esc(castText(cp.dev))}</span>` : ''}</a>
       <span class="meta">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}<b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot">${esc(s.nordSlot)}</span>` : ''}${s.durationSec ? fmtDur(s.durationSec) : ''}</span>${edit}</div>`;
   }).join('');
@@ -1605,6 +1679,8 @@ function viewList(id) {
       ${songItems(l).length ? '<button class="btn primary" id="startList">▶ Ab dem ersten Song</button>' : ''}
     </div>
     ${l.missing && l.missing.length ? `<div class="notice small prep-only">Nicht in der App gefunden und deshalb ausgelassen: ${esc(l.missing.join(', '))}. <button class="btn ghost" id="missOk">Hinweis ausblenden</button></div>` : ''}
+    ${missingHtml(l)}
+    <datalist id="bwho-list">${singerNames().map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
     <div class="listrows" id="rows">${head0}${rows}</div>
     ${l.items.length ? '' : '<p class="muted">Die Liste ist noch leer. Füge unten Songs hinzu.</p>'}
 
@@ -1612,6 +1688,7 @@ function viewList(id) {
       <h2>Hinzufügen</h2>
       <div class="card stack">
         <div class="row"><input type="search" id="l-q" placeholder="Song suchen …" value="${esc(ui.listSearch || '')}" style="flex:1;min-width:200px">
+          <button class="btn" id="addBlock" title="Block-Überschrift, z. B. „Party-Block“ – kommt ans Ende, mit ≡ an die richtige Stelle ziehen">+ Block</button>
           ${gig ? '<button class="btn" id="addBreak">+ Pause</button>' : ''}</div>
         <div class="row">${pick.map((s) => `<span class="chip" data-add="${s.id}">+ ${esc(s.title)}</span>`).join('') || '<span class="muted small">Kein weiterer Song gefunden.</span>'}</div>
       </div>
@@ -1623,7 +1700,8 @@ function viewList(id) {
           <button class="btn primary" id="snapBtn">Stand festhalten</button></div>
         ${(l.snapshots || []).map((x) => `
           <div class="snap"><div style="flex:1"><b>${esc(x.name)}</b><div class="small muted">${fmtDate(x.created)} · ${x.items.filter((it) => it.type === 'song' && getSong(it.id)).length} Songs</div>
-            ${ui.snapOpen === x.id ? `<ol class="small">${x.items.map((it) => (it.type === 'break' ? `<li class="muted" style="list-style:none">⏸ ${esc(it.name || 'Pause')}</li>` : (getSong(it.id) ? `<li>${esc(getSong(it.id).title)}</li>` : ''))).join('')}</ol>` : ''}</div>
+            ${ui.snapOpen === x.id ? `<ol class="small">${x.items.map((it) => (it.type === 'break' ? `<li class="muted" style="list-style:none">⏸ ${esc(it.name || 'Pause')}</li>`
+              : it.type === 'block' ? `<li class="muted" style="list-style:none">▦ ${esc(blockName(it))}</li>` : (getSong(it.id) ? `<li>${esc(getSong(it.id).title)}</li>` : ''))).join('')}</ol>` : ''}</div>
             <button class="btn ghost" data-snapshow="${x.id}">${ui.snapOpen === x.id ? 'Zuklappen' : 'Ansehen'}</button>
             <button class="btn" data-snapback="${x.id}">Zurückholen</button>
             <button class="btn ghost danger" data-snapdel="${x.id}">✕</button></div>`).join('')}
@@ -1647,6 +1725,12 @@ function viewList(id) {
     b('[data-rm]', () => change(() => l.items.splice(i, 1)));
   });
   app.querySelectorAll('[data-brk]').forEach((el) => el.onchange = () => change(() => { l.items[+el.dataset.brk].name = el.value.trim(); }));
+  app.querySelectorAll('[data-bname]').forEach((el) => el.onchange = () => change(() => { l.items[+el.dataset.bname].name = el.value.trim(); }));
+  app.querySelectorAll('[data-bkind]').forEach((el) => el.onchange = () => change(() => { l.items[+el.dataset.bkind].kind = cleanKind(el.value); }));
+  app.querySelectorAll('[data-bwho]').forEach((el) => el.onchange = () => change(() => { l.items[+el.dataset.bwho].who = el.value.trim(); }));
+  const abk = $('#addBlock');
+  if (abk) abk.onclick = () => { change(() => l.items.push({ type: 'block', name: '', kind: '' })); toast('Block steht am Ende – mit ≡ an die richtige Stelle ziehen', 3500); };
+  bindMissing(l);
   enableDrag($('#rows'), (from, to) => change(() => move(from, to)));
 
   $('#l-name').onchange = (e) => { l.name = e.target.value.trim() || l.name; persist(); };

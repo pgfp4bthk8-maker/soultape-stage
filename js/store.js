@@ -5,6 +5,7 @@ import { SEED_SONGS, SEED_VERSION } from './data.js';
 import { cleanFlow } from './flow.js';
 import { hasMine, hasRig } from './mine.js';
 import { cleanCast, cleanMood } from './cast.js';
+import { cleanBlock } from './blocks.js';
 
 const KEY = 'soultape-stage';
 const SCHEMA = 1;
@@ -565,6 +566,7 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
     name: l.name, kind: l.kind, date: l.date || '',
     items: l.items.map((it) => {
       if (it.type === 'break') return { type: 'break', name: it.name || 'Pause' };
+      if (it.type === 'block') return cleanBlock(it);   // Blöcke seit 0.1.50
       const s = getSong(it.id);
       return s ? { type: 'song', uid: songUid(s), no: s.no || null, title: s.title, artist: s.artist || '', key: s.key || '', durationSec: realDur(s), bpm: s.bpm || null, beats: s.beats || null } : null;
     }).filter(Boolean),
@@ -578,7 +580,7 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
       title: s.title, artist: s.artist || '', key: s.key || '', transpose: s.transpose || 0,
       durationSec: realDur(s), bpm: s.bpm || null, beats: s.beats || null, aliases: s.aliases || [],
       flow: cleanFlow(s.flow), wingSnap: s.wingSnap || '',
-      mood: cleanMood(s.mood), lead: s.lead || '', cast: cleanCast(s.cast),
+      mood: cleanMood(s.mood), lead: s.lead || '', choir: s.choir || '', cast: cleanCast(s.cast),
       sheet: sh ? { name: sh.name, text: textOf(sh.text) } : null,
     };
     if (sounds) o.parts = clone(s.parts || []);
@@ -591,7 +593,8 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
 }
 
 const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
-const sameItems = (a, b) => a.length === b.length && a.every((x, i) => x.type === b[i].type && (x.type === 'song' ? x.id === b[i].id : (x.name || '') === (b[i].name || '')));
+const sameItems = (a, b) => a.length === b.length && a.every((x, i) => x.type === b[i].type && (x.type === 'song' ? x.id === b[i].id
+  : (x.name || '') === (b[i].name || '') && (x.type !== 'block' || ((x.kind || '') === (b[i].kind || '') && (x.who || '') === (b[i].who || '')))));
 
 /** Liest eine Paket-Datei und schlägt für jeden Song die Zuordnung vor. Wirft bei falschen Dateien. */
 export function readPackage(text) {
@@ -612,7 +615,7 @@ export function readPackage(text) {
     .map((l) => {
       const clean = {
         name: l.name.trim(), kind: l.kind === 'probe' ? 'probe' : 'gig', date: typeof l.date === 'string' ? l.date : '',
-        items: l.items.filter((it) => it && (it.type === 'break' || (it.type === 'song' && typeof it.title === 'string' && it.title.trim()))),
+        items: l.items.filter((it) => it && (it.type === 'break' || it.type === 'block' || (it.type === 'song' && typeof it.title === 'string' && it.title.trim()))),
       };
       const ex = state.lists.find((x) => sameName(x.name, clean.name));
       return { list: clean, target: ex ? ex.id : 'new', include: true };
@@ -652,6 +655,7 @@ export function listPlan(pkg, pl) {
   let songs = 0, breaks = 0, fresh = 0;
   const items = pl.list.items.map((it) => {
     if (it.type === 'break') { breaks++; return { type: 'break', name: it.name || 'Pause' }; }
+    if (it.type === 'block') return cleanBlock(it);
     songs++;
     const id = resolveTitle(pkg, it);
     if (!id) fresh++;
@@ -686,8 +690,9 @@ function takeIdentity(s, x) {
 // Ablauf (flow: wer singt, Solos, Effekte) seit 0.1.25 – ein Feld aus mehreren Zeilen, verglichen als Ganzes.
 // Wing-Snapshot (wingSnap: gespeicherte Pult-Einstellung pro Song, Text) seit 0.1.26.
 // Stimmung (mood 1–5), Lead-Gesang (lead, Text) und Besetzung (cast: Abweichungen von der Stamm-Besetzung) seit 0.1.48.
+// Chor (choir: wer mehrstimmig mitsingt, Text) seit 0.1.50.
 export const SHARED_FIELDS = [['title', 'Titel'], ['artist', 'Interpret'], ['key', 'Tonart'], ['durationSec', 'Dauer'], ['bpm', 'Tempo'], ['beats', 'Taktart'], ['flow', 'Ablauf'], ['wingSnap', 'Wing-Snapshot'],
-  ['mood', 'Stimmung'], ['lead', 'Lead-Gesang'], ['cast', 'Besetzung']];
+  ['mood', 'Stimmung'], ['lead', 'Lead-Gesang'], ['choir', 'Chor'], ['cast', 'Besetzung']];
 const NUM_FIELDS = ['durationSec', 'bpm', 'beats'];
 const fieldVal = (f, v) => {
   if (f === 'flow') { const c = cleanFlow(v); return c.length ? c : null; }
@@ -737,7 +742,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
         title: x.title.trim(), artist: x.artist || '', key: x.key || '', transpose: +x.transpose || 0,
         durationSec: x.durationSec || null, bpm: fieldVal('bpm', x.bpm), beats: fieldVal('beats', x.beats),
         aliases: Array.isArray(x.aliases) ? x.aliases : [], no: +x.no || null, flow: fieldVal('flow', x.flow) || [], wingSnap: fieldVal('wingSnap', x.wingSnap) || '',
-        mood: fieldVal('mood', x.mood), lead: fieldVal('lead', x.lead) || '', cast: fieldVal('cast', x.cast) || [],
+        mood: fieldVal('mood', x.mood), lead: fieldVal('lead', x.lead) || '', choir: fieldVal('choir', x.choir) || '', cast: fieldVal('cast', x.cast) || [],
       });
       created++;
     } else {
@@ -776,6 +781,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
     if (!pl.include) continue;
     const items = pl.list.items.map((it) => {
       if (it.type === 'break') return { type: 'break', name: it.name || 'Pause' };
+      if (it.type === 'block') return cleanBlock(it);
       let id = resolveTitle(pkg, it, byTitle);
       if (!id) {
         // Song gibt es hier noch nicht → als leeren Song anlegen, damit die Liste vollständig ist

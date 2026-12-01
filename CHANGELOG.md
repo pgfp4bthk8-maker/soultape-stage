@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.1.50 – 01.12.2026
+- **Blöcke in der Setliste**: Mit **+ Block** setzt du eine Block-Überschrift, z. B. „Party-Block“, und ziehst sie mit ≡ an die richtige Stelle. Ein Block reicht bis zum nächsten Block oder zur nächsten Pause. Jeder Block hat einen Namen und einen Charakter: frei, ruhig, Party, Mitsingen oder „eine Stimme“ (mit Namen).
+  - Pro Block siehst du Anzahl Songs, Dauer und Stimmungskurve.
+  - **Wechsel im Block**: Die App zählt, wie oft innerhalb des Blocks der Gesang wechselt (Lead oder Chor) und wie oft sich die Besetzung ändert, z. B. wer Keyboard spielt. Wechsel zwischen zwei Blöcken zählen nicht, die sind eingeplant. Songs mit anderer Stimme als davor sind in der Liste mit ↔ markiert.
+  - **Passt nicht zum Block**: Es gibt einen Hinweis, wenn ein flotter Song im ruhigen Block steht oder eine Ballade im Party-Block. Ebenso, wenn ein Song im Mitsing-Block kein Schlagwort „Mitsingen“ hat oder im Block einer Stimme jemand anderes singt.
+  - Ein Umbau direkt am Blockanfang steht jetzt vor der Block-Überschrift.
+  - In der Song-Ansicht steht der Blockname bei Setliste und Set.
+  - Blöcke gehen mit, wenn du Setlisten im Paket teilst. Ältere App-Versionen überspringen sie einfach.
+- **Neues Feld „Chor / zweite Stimme“** unter Bearbeiten: wer mehrstimmig mitsingt. In der Setliste steht es als „🎤 Lead (+ Chor)“. Es geht im Band-Paket mit, und die Suche findet Songs auch über diese Namen.
+- **Fehlende Angaben**: Über jeder Setliste steht, wie vielen Songs noch Stimmung, Lead-Gesang, Dauer, Tempo oder Tonart fehlen. Bei der Dauer steht auch, wo sie nur geschätzt ist. Ein Tipp zeigt die Songs, ein weiterer öffnet das Formular. „Zurück“ und „Fertig“ führen dann wieder zur Setliste.
+
 ## 0.1.49 – 01.12.2026
 - **Reduzierte Besetzung**: Unter Bearbeiten → Besetzung gibt es die neue Zeile **„Wer spielt mit?“** mit allen Musikern der Stamm-Besetzung. Ein Tipp schaltet jemanden für diesen Song ab (durchgestrichen) und ein zweiter wieder an. Hatte die Person bei dem Song ein anderes Instrument eingetragen, gilt es nach dem Wiedereinschalten wieder.
 - In der Setliste steht unter dem Titel „ohne …“. Davor steht ein Kasten „⇄ Besetzung · … spielt nicht mit“ und beim nächsten Song „… kommt wieder dazu“. „⇄ Umbau“ erscheint nur noch, wenn jemand das Instrument wechselt.
