@@ -602,3 +602,38 @@ body.phone .badge.ginst { max-width: 6.5em; }
 .tidycmp .sheet .ln.empty.tidied { height: .8em; }
 .tidycmp .sheet .switch.tidied { background: var(--switch-bg); }
 body.phone .tidycmp { grid-template-columns: 1fr; }
+
+/* Merkmale pro Song (seit 0.1.48): Stimmung, Lead-Gesang, Besetzung und Umbau-Hinweise */
+:root { --mood1: #5b8def; --mood2: #6fb7e8; --mood3: #e8c75b; --mood4: #f0964a; --mood5: #ef5b5b; --bs: #ffcf8a; --bs-bg: #33260f; --bs-line: #8a6420; }
+.mood { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
+.mood i { width: 4px; border-radius: 1px; background: var(--line); }
+.mood i:nth-child(1) { height: 30%; } .mood i:nth-child(2) { height: 45%; } .mood i:nth-child(3) { height: 60%; }
+.mood i:nth-child(4) { height: 80%; } .mood i:nth-child(5) { height: 100%; }
+.mood.m1 i.on { background: var(--mood1); } .mood.m2 i.on { background: var(--mood2); } .mood.m3 i.on { background: var(--mood3); }
+.mood.m4 i.on { background: var(--mood4); } .mood.m5 i.on { background: var(--mood5); }
+.lrow .meta .tmp { display: inline-flex; align-items: center; gap: 6px; }
+.lrow .meta .bpm { font-variant-numeric: tabular-nums; }
+.lrow .meta .bpm::after { content: ' BPM'; font-size: 11px; }
+.lead { color: var(--fl-voc); white-space: nowrap; }
+.cdev { font-size: 13px; color: var(--bs); overflow-wrap: anywhere; }
+.lrow .lt .cdev { margin-top: 1px; }
+.songhead .traits { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; font-size: 15px; }
+.songhead .traits .cdev { font-size: 15px; }
+.sethead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mcurve { display: inline-flex; align-items: flex-end; gap: 3px; height: 28px; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+.mcurve i { width: 10px; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--line); }
+.mcurve i.m1 { background: var(--mood1); } .mcurve i.m2 { background: var(--mood2); } .mcurve i.m3 { background: var(--mood3); }
+.mcurve i.m4 { background: var(--mood4); } .mcurve i.m5 { background: var(--mood5); }
+.bswitch {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0; padding: 6px 12px;
+  border: 1px solid var(--bs-line); border-radius: 8px; background: var(--bs-bg); color: var(--bs); font-size: 15px;
+}
+.bswitch b { color: var(--text); }
+.bswitch .bto { overflow-wrap: anywhere; min-width: 0; }
+body.stage .bswitch { font-size: 18px; }
+.casted { display: grid; grid-template-columns: 1fr 1.4fr 44px; gap: 8px; align-items: center; }
+.casted input { min-width: 0; }
+body.phone .lrow .meta .bpm::after { content: ''; }
+body.phone .mcurve i { width: 6px; }
+/* Sprungziele nicht unter der festen Kopfleiste verstecken */
+h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }

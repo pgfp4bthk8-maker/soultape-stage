@@ -4,6 +4,7 @@
 import { SEED_SONGS, SEED_VERSION } from './data.js';
 import { cleanFlow } from './flow.js';
 import { hasMine, hasRig } from './mine.js';
+import { cleanCast, cleanMood } from './cast.js';
 
 const KEY = 'soultape-stage';
 const SCHEMA = 1;
@@ -361,8 +362,14 @@ function hash(t) {
   for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
-// Die Einrichtung von „Mein Sound“ zählt mit. Ohne sie bleibt der Fingerabdruck wie vor 0.1.31 (Ampel springt nicht um).
-const fingerprint = () => hash(JSON.stringify(state.settings.rig ? [state.songs, state.lists, state.settings.rig] : [state.songs, state.lists]));
+// Die Einrichtung von „Mein Sound“ und die Stamm-Besetzung (seit 0.1.48) zählen mit.
+// Ohne sie bleibt der Fingerabdruck wie vorher (Ampel springt nicht um).
+const fingerprint = () => {
+  const parts = [state.songs, state.lists];
+  if (state.settings.rig) parts.push(state.settings.rig);
+  if (cleanCast(state.settings.lineup).length) parts.push({ lineup: state.settings.lineup });
+  return hash(JSON.stringify(parts));
+};
 
 let meta = {};
 // Jedes Mal frisch lesen: Ein anderes Fenster kann inzwischen gesichert haben
@@ -407,7 +414,7 @@ export function exportBackup() {
 
 // Sicherheitsnetz: Vor dem Einspielen wird der Stand des Geräts beiseitegelegt (immer nur einer).
 const PREV = 'soultape-stage-vorher';
-const snapshotNow = () => JSON.stringify({ saved: new Date().toISOString(), songs: state.songs, lists: state.lists, seedVersion: state.seedVersion, rig: state.settings.rig || null });
+const snapshotNow = () => JSON.stringify({ saved: new Date().toISOString(), songs: state.songs, lists: state.lists, seedVersion: state.seedVersion, rig: state.settings.rig || null, lineup: state.settings.lineup || null });
 function readPrevious() {
   try { const d = JSON.parse(localStorage.getItem(PREV)); return d && Array.isArray(d.songs) ? d : null; } catch (e) { return null; }
 }
@@ -431,6 +438,10 @@ export function restorePrevious() {
   if (d.rig !== undefined) {
     if (d.rig) state.settings.rig = d.rig; else delete state.settings.rig;
   } else carryMine(state.songs, d.songs);
+  // Stamm-Besetzung seit 0.1.48; ältere Stände kennen sie nicht → bleibt, wie sie ist
+  if (d.lineup !== undefined) {
+    if (d.lineup) state.settings.lineup = d.lineup; else delete state.settings.lineup;
+  }
   state.songs = d.songs;
   state.lists = Array.isArray(d.lists) ? d.lists : [];
   state.seedVersion = d.seedVersion || state.seedVersion;
@@ -567,12 +578,16 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
       title: s.title, artist: s.artist || '', key: s.key || '', transpose: s.transpose || 0,
       durationSec: realDur(s), bpm: s.bpm || null, beats: s.beats || null, aliases: s.aliases || [],
       flow: cleanFlow(s.flow), wingSnap: s.wingSnap || '',
+      mood: cleanMood(s.mood), lead: s.lead || '', cast: cleanCast(s.cast),
       sheet: sh ? { name: sh.name, text: textOf(sh.text) } : null,
     };
     if (sounds) o.parts = clone(s.parts || []);
     return o;
   });
-  return JSON.stringify({ app: 'soultape-stage', type: 'paket', version: 1, made, band, from, role, created: new Date().toISOString(), sounds, songs, lists: outLists }, null, 2);
+  const out = { app: 'soultape-stage', type: 'paket', version: 1, made, band, from, role, created: new Date().toISOString(), sounds, songs, lists: outLists };
+  // Band-Paket: die Stamm-Besetzung geht mit (seit 0.1.48)
+  if (band && cleanCast(state.settings.lineup).length) out.lineup = cleanCast(state.settings.lineup);
+  return JSON.stringify(out, null, 2);
 }
 
 const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -603,7 +618,17 @@ export function readPackage(text) {
       return { list: clean, target: ex ? ex.id : 'new', include: true };
     });
   if (!items.length && !lists.length) throw new Error('Das Paket ist leer.');
-  return { from: String(d.from || ''), created: d.created || null, sounds: !!d.sounds, band: !!d.band, items, lists };
+  const lineup = cleanCast(d.lineup);
+  return { from: String(d.from || ''), created: d.created || null, sounds: !!d.sounds, band: !!d.band, items, lists,
+    lineup: lineup.length ? lineup : null, takeLineup: true };
+}
+
+/** Stamm-Besetzung aus dem Paket: 'none' (keine drin) | 'same' | 'new' (du hast noch keine) | 'differs' */
+export function lineupPlan(pkg) {
+  if (!pkg.lineup) return 'none';
+  const mine = cleanCast(state.settings.lineup);
+  if (!mine.length) return 'new';
+  return JSON.stringify(mine) === JSON.stringify(pkg.lineup) ? 'same' : 'differs';
 }
 
 /** Ordnet einen Listen-Eintrag aus dem Paket einem Song auf diesem Gerät zu (oder null). */
@@ -660,10 +685,14 @@ function takeIdentity(s, x) {
 // Tempo (bpm) und Taktart (beats = Schläge pro Takt) seit 0.1.22; ältere Pakete haben sie nicht → bleibt leer.
 // Ablauf (flow: wer singt, Solos, Effekte) seit 0.1.25 – ein Feld aus mehreren Zeilen, verglichen als Ganzes.
 // Wing-Snapshot (wingSnap: gespeicherte Pult-Einstellung pro Song, Text) seit 0.1.26.
-export const SHARED_FIELDS = [['title', 'Titel'], ['artist', 'Interpret'], ['key', 'Tonart'], ['durationSec', 'Dauer'], ['bpm', 'Tempo'], ['beats', 'Taktart'], ['flow', 'Ablauf'], ['wingSnap', 'Wing-Snapshot']];
+// Stimmung (mood 1–5), Lead-Gesang (lead, Text) und Besetzung (cast: Abweichungen von der Stamm-Besetzung) seit 0.1.48.
+export const SHARED_FIELDS = [['title', 'Titel'], ['artist', 'Interpret'], ['key', 'Tonart'], ['durationSec', 'Dauer'], ['bpm', 'Tempo'], ['beats', 'Taktart'], ['flow', 'Ablauf'], ['wingSnap', 'Wing-Snapshot'],
+  ['mood', 'Stimmung'], ['lead', 'Lead-Gesang'], ['cast', 'Besetzung']];
 const NUM_FIELDS = ['durationSec', 'bpm', 'beats'];
 const fieldVal = (f, v) => {
   if (f === 'flow') { const c = cleanFlow(v); return c.length ? c : null; }
+  if (f === 'cast') { const c = cleanCast(v); return c.length ? c : null; }
+  if (f === 'mood') return cleanMood(v);
   return NUM_FIELDS.includes(f) ? (+v > 0 ? Math.round(+v) : null) : (typeof v === 'string' && v.trim() ? v.trim() : null);
 };
 const sameVal = (a, b) => (a !== null && typeof a === 'object' ? JSON.stringify(a) === JSON.stringify(b) : a === b);
@@ -708,6 +737,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
         title: x.title.trim(), artist: x.artist || '', key: x.key || '', transpose: +x.transpose || 0,
         durationSec: x.durationSec || null, bpm: fieldVal('bpm', x.bpm), beats: fieldVal('beats', x.beats),
         aliases: Array.isArray(x.aliases) ? x.aliases : [], no: +x.no || null, flow: fieldVal('flow', x.flow) || [], wingSnap: fieldVal('wingSnap', x.wingSnap) || '',
+        mood: fieldVal('mood', x.mood), lead: fieldVal('lead', x.lead) || '', cast: fieldVal('cast', x.cast) || [],
       });
       created++;
     } else {
@@ -734,6 +764,11 @@ export function applyPackage(pkg, { sounds = false } = {}) {
     }
     byTitle.set(norm(x.title), s.id);
   }
+
+  // Stamm-Besetzung aus dem Band-Paket (abwählbar in der Vorschau)
+  const lp = lineupPlan(pkg);
+  const lineup = pkg.takeLineup && (lp === 'new' || lp === 'differs');
+  if (lineup) state.settings.lineup = clone(pkg.lineup);
 
   // Setlisten: vorhandene Liste aktualisieren (bisheriger Stand wird festgehalten) oder neu anlegen
   let listsNew = 0, listsUpdated = 0;
@@ -768,7 +803,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
     }
   }
   save();
-  return { created, added, soundsSet, changed, listsNew, listsUpdated };
+  return { created, added, soundsSet, changed, listsNew, listsUpdated, lineup };
 }
 
 /** Hat der Song schon einen Soundvorschlag (oder eigene Eintragungen)? */

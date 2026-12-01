@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.1.48 – 01.12.2026
+- **Merkmale pro Song für die Setliste**: Unter Bearbeiten gibt es neue Felder. Sie gehen wie Tempo und Ablauf im Band-Paket mit.
+  - **Stimmung** in 5 Stufen: 1 Ballade · 2 ruhig · 3 mittel · 4 flott · 5 Vollgas. In der Setliste als kleiner Balken neben dem Tempo. Im Set-Kopf steht eine **Stimmungskurve** mit einem Balken pro Song. So siehst du sofort, ob drei Balladen hintereinander kommen.
+  - **Lead-Gesang**: wer die Hauptstimme singt (bei Duett z. B. „A & B“). Die App schlägt die Namen aus dem Ablauf vor. In der Setliste steht er mit 🎤 unter dem Titel. Die Suche in der Songliste findet Songs auch über diesen Namen.
+  - **Besetzung**: Unter Einstellungen legst du einmal die **Stamm-Besetzung** fest (wer spielt normalerweise was). Beim Song trägst du nur ein, was **anders** ist, z. B. „Keyboard“ oder „Akustik, Drop D“.
+- **Umbau-Hinweise in der Setliste**: Muss zwischen zwei Songs jemand das Instrument wechseln oder umstimmen, steht davor ein Kasten „⇄ Umbau“, z. B. „… → Keyboard“ oder „… zurück auf Gitarre“. Über eine Pause hinweg zählt nur, was sich wirklich ändert.
+- In der Song-Ansicht steht oben und am Liedende „⇄ Danach umbauen“, wenn vor dem nächsten Song der Setliste jemand wechseln muss. Lead-Gesang und Stimmung stehen beim Titel.
+- Band-Paket: Die Stamm-Besetzung geht mit. Beim Einspielen siehst du sie und kannst sie abwählen. Ältere Pakete und Sicherungen ohne diese Angaben löschen nichts.
+
 ## 0.1.47 – 30.11.2026
 - **Abschnitts-Knöpfe im Editor**: Über den Akkord-Knöpfen steht jetzt eine rote Reihe **Intro · Verse · Pre-Chorus · Chorus · Bridge · Solo · Interlude · Outro** – unter „✎ Im Blatt ändern“ und unter Bearbeiten. So bekommen alle Blätter dieselben Abschnittsnamen, die App erkennt sie sicher und zeigt sie rot an (auch für Ablauf und „Mein Sound“).
   - Steht der Cursor in einer **leeren Zeile**, wird sie zur Überschrift.

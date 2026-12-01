@@ -3,20 +3,21 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   matchSong, exportBackup, importBackup, refreshSeeds, lastSaveOk,
   getList, newList, deleteList, snapshotList, restoreSnapshot,
   backupStatus, markBackupDone, BACKUP_DUE_DAYS, previousInfo, restorePrevious,
-  exportPackage, readPackage, packagePlan, applyPackage, listPlan, SHARED_FIELDS,
+  exportPackage, readPackage, packagePlan, applyPackage, listPlan, lineupPlan, SHARED_FIELDS,
   songByNo, nextNo, setSongNo, numberAllSongs,
   checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver } from './store.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
 import { mountRig, mountSong } from './mine-edit.js';
+import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.47';
+export const APP_VERSION = '0.1.48';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -123,8 +124,8 @@ const SHOW_OFF = ['metro', 'wing', 'mine'];
 const profile = () => state.settings.profile || { name: '', role: 'keyboard' };
 /** Songnummer als kleines Schild (leer, wenn der Song keine hat). */
 const noTag = (s) => (s.no ? `<span class="sno">${s.no}</span>` : '');
-/** Suchtext eines Songs: Titel, Interpret und Nummer. */
-const hay = (s) => `${s.title} ${s.artist} ${s.no || ''}`.toLowerCase();
+/** Suchtext eines Songs: Titel, Interpret, Nummer und Lead-Gesang (Suche „Name“ findet die Songs dieser Person). */
+const hay = (s) => `${s.title} ${s.artist} ${s.no || ''} ${s.lead || ''}`.toLowerCase();
 const shows = (k) => {
   const v = (state.settings.show || {})[k];
   if (v !== undefined) return v !== false;
@@ -298,6 +299,10 @@ function viewSong(id) {
   // Folgt die Ansicht einer Setliste: muss für den nächsten Song das Instrument gewechselt werden?
   const nextInst = myOn && ctx && next ? listInsts(ctx.list).get(ctx.nextPos) : null;
   const toInst = nextInst && nextInst.change ? nextInst.inst : null;
+  // Besetzung (ganze Band): wer muss vor dem nächsten Song der Liste umbauen?
+  const nextCast = ctx && next ? listCast(ctx.list).get(ctx.nextPos) : null;
+  const castNext = nextCast ? castNextHtml(nextCast.changes) : '';
+  const ownDev = cleanCast(s.cast);
   const markExtra = myPlan ? (i) => soundBadges(myPlan.at.get(i)) : null;
   const secExtra = flowM ? (i) => { const r = flowM.at.get(i); return r ? `<span class="flbad">${r.map(flowBadges).join('')}</span>` : ''; } : null;
 
@@ -318,7 +323,8 @@ function viewSong(id) {
     <div class="songhead">
       <div class="titles">
         <h1>${noTag(s)}${esc(s.title)}</h1>
-        <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}</div>
+        <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}</div>
+        ${s.lead || ownDev.length ? `<div class="traits">${s.lead ? `<span class="lead">🎤 ${esc(s.lead)}</span>` : ''}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}
         ${ctx ? `<a class="listctx" href="#/liste/${ctx.list.id}">${esc(ctx.list.name)}${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</a>` : ''}
       </div>
       <a class="btn prep-only" href="#/bearbeiten/${s.id}">Bearbeiten</a>
@@ -329,6 +335,7 @@ function viewSong(id) {
     </div>` : ''}
     ${myOn ? soundBoxHtml(s.mine, state.settings.rig, s.id) : ''}
     ${toInst ? instNextHtml(toInst) : ''}
+    ${castNext}
     <div class="nord-only">
     <div class="nordbox">
       <div><div class="lbl">Nord-Programm</div><div class="prog">${s.nordSlot ? `<span class="slot">${esc(s.nordSlot)}</span>` : ''}${esc(s.nordProgram || s.title)}</div>
@@ -366,6 +373,7 @@ function viewSong(id) {
     <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr, notation: notation(), key: s.key, secExtra, markExtra }) :
       `<p class="muted" style="font-size:17px">Noch kein Leadsheet. <span class="prep-only">Unter <a href="#/import">Leadsheets importieren</a> kannst du deine ChordPro-Datei einlesen.</span></p>`}</div>
     ${sheet ? '<div class="sheetend" aria-label="Ende des Lieds"><span>■ ENDE</span></div>' : ''}
+    ${castNext}
     <div class="songnav">
       ${prev ? `<a class="btn" href="#/song/${prev.id}"${navPos(prev)}>◀ ${esc(prev.title)}</a>` : '<span style="flex:1"></span>'}
       ${next ? `<a class="btn" href="#/song/${next.id}"${navPos(next)}>${ctx && ctx.breakBefore ? `<span class="pausehint">⏸ ${esc(ctx.breakBefore)} – danach:</span> ` : ''}${toInst ? instSwitchMark(toInst) + ' ' : ''}${esc(next.title)} ▶</a>`
@@ -787,6 +795,50 @@ function flowEditHtml(s, sheet) {
     </div>`;
 }
 
+// ---------- Besetzung (seit 0.1.48): Stamm-Besetzung in den Einstellungen, Abweichungen pro Song ----------
+function castSuggestions() {
+  const lineup = cleanCast(state.settings.lineup);
+  const used = state.songs.flatMap((x) => cleanCast(x.cast));
+  return {
+    who: [...new Set([...lineup.map((r) => r.who), ...used.map((r) => r.who)])],
+    plays: [...new Set([...PLAYS_HINTS, ...lineup.map((r) => r.plays), ...used.map((r) => r.plays)].filter(Boolean))],
+  };
+}
+/** Zeilen „Wer · spielt“ zum Bearbeiten. rows ist das gespeicherte Feld (darf leere Zeilen enthalten). */
+function castEditHtml(rows, { add, who, plays }) {
+  const sug = castSuggestions();
+  return `<div class="stack" id="castBox">
+    ${rows.map((r, i) => `<div class="casted">
+      <input type="text" data-cast="${i}" data-cf="who" list="cs-who" value="${esc(r.who || '')}" placeholder="${esc(who)}" aria-label="Wer">
+      <input type="text" data-cast="${i}" data-cf="plays" list="cs-plays" value="${esc(r.plays || '')}" placeholder="${esc(plays)}" aria-label="spielt">
+      <button class="btn ghost" data-delcast="${i}" title="Zeile entfernen">✕</button></div>`).join('')}
+    <datalist id="cs-who">${sug.who.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
+    <datalist id="cs-plays">${sug.plays.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
+    <div class="row"><button class="btn" id="addCast">${add}</button></div>
+  </div>`;
+}
+/** arr() liefert das Feld (legt es bei Bedarf an), redraw() zeichnet die Ansicht neu. */
+function bindCastEdit(arr, redraw) {
+  app.querySelectorAll('[data-cast]').forEach((el) => el.onchange = () => {
+    const r = arr()[+el.dataset.cast];
+    if (r) { r[el.dataset.cf] = el.value.trim(); persist(); }
+  });
+  app.querySelectorAll('[data-delcast]').forEach((b) => b.onclick = () => { arr().splice(+b.dataset.delcast, 1); persist(); redraw(); });
+  const add = $('#addCast');
+  if (add) add.onclick = () => {
+    arr().push({ who: '', plays: '' }); persist(); redraw();
+    const last = [...app.querySelectorAll('[data-cf="who"]')].pop();
+    if (last) last.focus();
+  };
+}
+/** Vorschläge für den Lead-Gesang: Namen aus dem Ablauf dieses Songs zuerst, dann eigener Name und alles schon Eingetragene. */
+function leadSuggestions(s) {
+  const fromFlow = [...new Set(cleanFlow(s.flow).map((r) => (r.voc || '').trim()).filter(Boolean))];
+  const own = profile().name ? [profile().name.trim()] : [];
+  return { guess: fromFlow.join(' & '), all: [...new Set([...(fromFlow.length > 1 ? [fromFlow.join(' & ')] : []), ...fromFlow, ...own,
+    ...state.songs.map((x) => (x.lead || '').trim()).filter(Boolean)])] };
+}
+
 function bindFlowEdit(s, sheet, redraw) {
   app.querySelectorAll('[data-fl]').forEach((el) => el.onchange = () => {
     const r = s.flow[+el.dataset.fl];
@@ -821,6 +873,8 @@ function viewEdit(id) {
   const ctlOpts = (sec, cur) => controlsOf(sec).map((c) => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.label)}</option>`).join('');
   const stepVal = (x) => x.drawbars ?? x.val ?? x.sel ?? '';
   const custom = (s.tags || []).filter((t) => !TAGS.includes(t));
+  const lead = leadSuggestions(s);
+  const lineup = cleanCast(state.settings.lineup);
 
   shell('songs', `
     <div class="row"><a class="btn ghost" href="#/song/${s.id}">◀ Zurück</a><span style="flex:1"></span>
@@ -835,6 +889,9 @@ function viewEdit(id) {
         <label class="f"><span>Dauer (mm:ss)${s.durGuess && s.durationSec ? ' – Schätzwert der App' : ''}</span><input type="text" id="f-dur" value="${esc(fmtDur(s.durationSec))}" placeholder="3:45"></label>
         <label class="f"><span>Tempo (BPM = Schläge pro Minute)</span><input type="number" inputmode="numeric" min="30" max="300" id="f-bpm" value="${s.bpm || ''}" placeholder="z. B. 120"></label>
         <label class="f"><span>Taktart (Schläge pro Takt)</span><select id="f-beats">${[2, 3, 4, 5, 6, 7, 9, 12].map((n) => `<option value="${n}" ${(s.beats || 4) === n ? 'selected' : ''}>${n}${n === 4 ? ' (Standard)' : ''}</option>`).join('')}</select></label>
+        <label class="f"><span>Stimmung (für die Setliste)</span><select id="f-mood"><option value="">– noch nicht eingeordnet</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${cleanMood(s.mood) === n ? 'selected' : ''}>${n} – ${MOODS[n]}</option>`).join('')}</select></label>
+        <label class="f"><span>Lead-Gesang (wer singt die Hauptstimme)</span><input type="text" id="f-lead" list="lead-list" value="${esc(s.lead || '')}" placeholder="${esc(lead.guess ? `aus dem Ablauf: ${lead.guess}` : 'Name, bei Duett z. B. „A & B“')}"></label>
+        <datalist id="lead-list">${lead.all.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
         <label class="f"><span>Programmname auf dem Nord</span><input type="text" id="f-nord" value="${esc(s.nordProgram)}"></label>
         <label class="f"><span>Speicherplatz auf dem Nord (z. B. M 23)</span><input type="text" id="f-slot" value="${esc(s.nordSlot || '')}" placeholder="M 23"></label>
         <label class="f"><span>Wing-Snapshot (Mischpult, z. B. 12 oder Name)</span><input type="text" id="f-wing" value="${esc(s.wingSnap || '')}" placeholder="z. B. 12"></label>
@@ -849,6 +906,13 @@ function viewEdit(id) {
     </div>
 
     ${flowEditHtml(s, sheet)}
+
+    <h2>Besetzung</h2>
+    <p class="small muted" style="margin-top:0">Nur eintragen, was bei diesem Song <b>anders</b> ist als sonst – z. B. wer ans Keyboard wechselt oder wer umstimmen muss („Akustik, Drop D“). Die Setliste zeigt dann, wo zwischen zwei Songs umgebaut wird. Geht im Band-Paket mit.</p>
+    <div class="card stack">
+      <div class="small"><span class="muted">Stamm-Besetzung:</span> ${lineup.length ? esc(castText(lineup)) : '<span class="muted">noch nicht festgelegt</span>'} · <a href="#/einstellungen" id="toLineup">${lineup.length ? 'ändern' : 'festlegen'}</a></div>
+      ${castEditHtml(Array.isArray(s.cast) ? s.cast : [], { add: '+ Abweichung', who: 'Wer (Name oder Rolle)', plays: 'spielt hier (z. B. Keyboard, Drop D)' })}
+    </div>
 
     ${shows('mine') ? '<h2 id="myHead">Mein Sound</h2><div class="stack" id="mySong"></div>' : ''}
 
@@ -904,6 +968,10 @@ function viewEdit(id) {
     s.bpm = n; persist();
   });
   bind('#f-beats', (e) => { const n = +e.target.value; s.beats = n === 4 ? null : n; persist(); });
+  bind('#f-mood', (e) => { s.mood = cleanMood(e.target.value); persist(); });
+  bind('#f-lead', (e) => { s.lead = e.target.value.trim(); persist(); });
+  bindCastEdit(() => (Array.isArray(s.cast) ? s.cast : (s.cast = [])), () => keepY(() => viewEdit(id), true));
+  const tl = $('#toLineup'); if (tl) tl.addEventListener('click', () => { ui.lineupFrom = id; });
   bind('#f-nord', (e) => { s.nordProgram = e.target.value.trim(); persist(); });
   bind('#f-no', (e) => {
     const v = e.target.value.trim();
@@ -1282,7 +1350,9 @@ function viewPackage() {
     if (p.nothing) out.push('<span class="badge warn">Nichts zu tun</span>');
     return out.join('');
   };
-  const shown = (f, v) => esc(f === 'flow' ? flowText(v) : f === 'durationSec' ? fmtDur(v) : f === 'bpm' ? `${v} BPM` : f === 'beats' ? `${v} pro Takt` : v);
+  const shown = (f, v) => esc(f === 'flow' ? flowText(v) : f === 'durationSec' ? fmtDur(v) : f === 'bpm' ? `${v} BPM` : f === 'beats' ? `${v} pro Takt`
+    : f === 'mood' ? `${v} – ${MOODS[v] || ''}` : f === 'cast' ? castText(v) : v);
+  const lp = lineupPlan(pkg);
   const diffRows = (it, i, p) => p.diffs.map((d) => `
     <label class="row small" style="flex-wrap:nowrap"><input type="checkbox" data-diff="${i}" data-f="${d.f}" ${it.keep[d.f] ? '' : 'checked'} style="width:20px;height:20px;flex:none">
       <span><b>${d.label}</b> ändern: bei dir „${shown(d.f, d.mine)}“ → aus dem Paket „${shown(d.f, d.theirs)}“${it.keep[d.f] ? ' <span class="muted">(deiner bleibt)</span>' : ''}</span></label>`).join('');
@@ -1329,6 +1399,9 @@ function viewPackage() {
           <option value="new" ${pl.target === 'new' ? 'selected' : ''}>➕ Neue Liste anlegen</option>
           ${state.lists.map((l) => `<option value="${l.id}" ${l.id === pl.target ? 'selected' : ''}>Vorhandene Liste aktualisieren: ${esc(l.name)}</option>`).join('')}</select></label>
       </div>`).join('')}</div>` : ''}
+    ${lp === 'new' || lp === 'differs' ? `<h2>Stamm-Besetzung</h2>
+      <label class="row card" style="flex-wrap:nowrap"><input type="checkbox" id="pkLineup" ${pkg.takeLineup ? 'checked' : ''} style="width:22px;height:22px;flex:none">
+        <span>Übernehmen: <b>${esc(castText(pkg.lineup))}</b>${lp === 'differs' ? `<br><span class="muted small">Bei dir bisher: ${esc(castText(state.settings.lineup))}</span>` : ''}</span></label>` : ''}
     ${pkg.items.length && pkg.lists.length ? '<h2>Songs</h2>' : ''}
     ${pkg.items.length > 1 ? `<div class="row small">
       ${nNew ? `<span class="badge ok">${nNew} neu</span>` : ''}
@@ -1348,6 +1421,7 @@ function viewPackage() {
   app.querySelectorAll('[data-linc]').forEach((c) => c.onchange = () => { pkg.lists[+c.dataset.linc].include = c.checked; });
   app.querySelectorAll('[data-ltarget]').forEach((c) => c.onchange = () => { pkg.lists[+c.dataset.ltarget].target = c.value; keepY(viewPackage); });
   const ps = $('#pkSounds'); if (ps) ps.onchange = () => { ui.pkgSounds = ps.checked; keepY(viewPackage); };
+  const pl = $('#pkLineup'); if (pl) pl.onchange = () => { pkg.takeLineup = pl.checked; };
   $('#pkCancel').onclick = () => { ui.pkg = null; viewShare(); };
   $('#pkDo').onclick = () => {
     if (!readyToSave()) return;
@@ -1361,6 +1435,7 @@ function viewPackage() {
       if (r.changed) parts.push(`${r.changed} ${r.changed === 1 ? 'Song' : 'Songs'} angepasst`);
       if (r.added) parts.push(`${r.added} ${r.added === 1 ? 'Blatt' : 'Blätter'} dazugekommen`);
       if (r.soundsSet) parts.push(`${r.soundsSet}× Sounds übernommen`);
+      if (r.lineup) parts.push('Stamm-Besetzung übernommen');
       toast(parts.join(', ') || 'Nichts zu tun – alles war schon vorhanden');
     }
     location.hash = r.listsNew || r.listsUpdated ? '#/listen' : '#/';
@@ -1408,6 +1483,8 @@ function listContext(songId) {
 
 /** Instrumente der eigenen Songs entlang einer Liste (Platz → { inst, change }). */
 const listInsts = (l) => instPlan(l.items.map((it) => (it.type === 'song' ? getSong(it.id) : null)), state.settings.rig);
+/** Besetzung entlang einer Liste (Platz → { dev, changes }), gegenüber der Stamm-Besetzung der Band. */
+const listCast = (l) => castPlan(l.items.map((it) => (it.type === 'song' ? getSong(it.id) || null : null)), state.settings.lineup);
 
 function viewLists() {
   const lists = [...state.lists].sort((a, b) => (b.date || b.created).localeCompare(a.date || a.created));
@@ -1466,12 +1543,13 @@ function viewList(id) {
   const setHead = (name) => {
     const st = sets[setNo++];
     // Nach einer „Zugabe“ heißt der Block so, sonst wird durchgezählt
-    return gig && st ? `<div class="sethead">${name ? esc(name) : `Set ${setNo}`} <span class="muted">· ${st.songs.length} ${st.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(st.sec, st.noDur)}</span></div>` : '';
+    return gig && st ? `<div class="sethead"><span>${name ? esc(name) : `Set ${setNo}`} <span class="muted">· ${st.songs.length} ${st.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(st.sec, st.noDur)}</span></span>${moodCurve(st.songs)}</div>` : '';
   };
   // Eine Set-Überschrift steht nur vor einem Song (zwei Pausen hintereinander ergeben kein leeres Set)
   const isSongAt = (i) => { const it = l.items[i]; return !!(it && it.type === 'song' && getSong(it.id)); };
   const head0 = isSongAt(0) ? setHead('') : '';
   const insts = shows('mine') ? listInsts(l) : new Map();
+  const casts = listCast(l);
   const rows = l.items.map((it, i) => {
     if (it.type === 'break') {
       return `<div class="lrow brk" data-i="${i}"><span class="drag prep-only">≡</span><span class="pz">⏸</span>
@@ -1480,11 +1558,12 @@ function viewList(id) {
     const s = getSong(it.id);
     if (!s) return '';
     songNo++;
-    const gi = insts.get(i);
-    // Der Hinweis ist keine .lrow: Ziehen und ▲/▼ zählen nur Songs und Pausen
-    return `${gi && gi.change ? instSwitchHtml(gi.inst) : ''}<div class="lrow" data-i="${i}"><span class="drag prep-only">≡</span><span class="no">${songNo}</span>
-      <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${esc(s.artist)}</span></a>
-      <span class="meta">${gi ? instBadge(gi.inst) : ''}<b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot">${esc(s.nordSlot)}</span>` : ''}${s.durationSec ? fmtDur(s.durationSec) : ''}</span>${edit}</div>`;
+    const gi = insts.get(i), cp = casts.get(i);
+    const sub = [s.artist ? esc(s.artist) : '', s.lead ? `<span class="lead">🎤 ${esc(s.lead)}</span>` : ''].filter(Boolean).join(' · ');
+    // Die Hinweise sind keine .lrow: Ziehen und ▲/▼ zählen nur Songs und Pausen
+    return `${cp ? castSwitchHtml(cp.changes) : ''}${gi && gi.change ? instSwitchHtml(gi.inst) : ''}<div class="lrow" data-i="${i}"><span class="drag prep-only">≡</span><span class="no">${songNo}</span>
+      <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${sub}</span>${cp && cp.dev.length ? `<span class="cdev">${esc(castText(cp.dev))}</span>` : ''}</a>
+      <span class="meta">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}<b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot">${esc(s.nordSlot)}</span>` : ''}${s.durationSec ? fmtDur(s.durationSec) : ''}</span>${edit}</div>`;
   }).join('');
 
   shell('lists', `
@@ -1641,6 +1720,12 @@ function viewSettings() {
 
     ${shows('mine') ? '<h2>Mein Sound</h2><div class="card stack" id="rigCard"></div>' : ''}
 
+    <h2 id="lineupHead">Stamm-Besetzung der Band</h2>
+    <div class="card stack">
+      <p class="small muted" style="margin:0">Wer spielt normalerweise was? Beim Song trägst du dann nur ein, was anders ist (Bearbeiten → Besetzung). Die Setliste zeigt so, wo zwischen zwei Songs umgebaut wird. Statt Namen gehen auch Rollen wie „Gitarre 1“. Die Stamm-Besetzung geht im Band-Paket mit.</p>
+      ${castEditHtml(Array.isArray(st.lineup) ? st.lineup : [], { add: '+ Musiker', who: 'Name oder Rolle', plays: 'spielt (z. B. Gitarre)' })}
+    </div>
+
     <h2>Darstellung</h2>
     <div class="card stack">
       <div><b>Akkord-Schreibweise</b><div class="row" style="margin-top:6px">
@@ -1714,6 +1799,9 @@ function viewSettings() {
     <p class="small muted" style="margin-top:24px">SoulTape Stage · Version ${APP_VERSION}</p>`);
   const rigCard = $('#rigCard');
   if (rigCard) mountRig(rigCard);
+  bindCastEdit(() => (Array.isArray(st.lineup) ? st.lineup : (st.lineup = [])), () => keepY(viewSettings));
+  // Aus dem Song kommend („Stamm-Besetzung ändern“): gleich dorthin springen
+  if (ui.lineupFrom) { ui.lineupFrom = null; $('#lineupHead').scrollIntoView({ block: 'start' }); }
   $('#set-name').onchange = (e) => { st.profile = { ...profile(), name: e.target.value.trim() }; persist(); };
   app.querySelectorAll('[data-role]').forEach((c) => c.onclick = () => {
     st.profile = { ...profile(), role: c.dataset.role };
