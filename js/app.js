@@ -18,7 +18,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.52';
+export const APP_VERSION = '0.1.53';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -107,6 +107,17 @@ function download(name, text, type = 'text/plain') {
   a.download = name;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+/** Zusatz für den Dateinamen: Leerzeichen → „-“, nur Buchstaben (auch Umlaute), Ziffern, „-“ und „_“. */
+const cleanTag = (t) => String(t || '').trim().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+/**
+ * Dateiname der Sicherung (seit 0.1.53): soultape-backup-JJJJ-MM-TT-HHMM[-Zusatz].json, Datum und Uhrzeit des Geräts.
+ * Den Speicherort bestimmt der Browser (iPad: Einstellungen → Safari → Downloads) – eine Web-App kann ihn nicht vorgeben.
+ */
+function backupFileName(tag, d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  const t = cleanTag(tag);
+  return `soultape-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${t ? '-' + t : ''}.json`;
 }
 const notation = () => state.settings.notation || 'de';
 const isStage = () => state.settings.mode === 'stage';
@@ -1984,8 +1995,12 @@ function viewSettings() {
     <div class="card stack">
       <p class="small muted" style="margin:0">Deine Daten liegen nur auf diesem Gerät. Zum Übertragen auf ein anderes Gerät (z. B. vom PC aufs iPad): hier die Sicherung speichern, die Datei aufs andere Gerät bringen (z. B. per Mail, AirDrop oder iCloud) und dort einspielen.</p>
       <div class="bkline"><i class="bk bk-${bk.level}"></i><span>${esc(backupText(bk))}</span></div>
-      <p class="small muted" style="margin:0">Grün = alles gesichert · Gelb = es gibt neue Änderungen · Rot = seit ${BACKUP_DUE_DAYS} Tagen ungesichert. Die Sicherungsdatei am besten in iCloud Drive ablegen – liegt sie nur auf dem iPad, hilft sie nicht, wenn das iPad ausfällt.</p>
+      <p class="small muted" style="margin:0">Grün = alles gesichert · Gelb = es gibt neue Änderungen · Rot = seit ${BACKUP_DUE_DAYS} Tagen ungesichert. Die Sicherungsdatei am besten in iCloud Drive ablegen – liegt sie nur auf dem iPad, hilft sie nicht, wenn das iPad ausfällt.
+        Wohin die Datei kommt, stellst du einmal im Browser ein: auf dem iPad unter Einstellungen → Safari → Downloads (z. B. ein Ordner in iCloud Drive), am PC in den Download-Einstellungen des Browsers.</p>
       <div class="small muted" id="persistInfo"></div>
+      <label class="f"><span>Zusatz im Dateinamen <span class="muted">(z. B. „iPad“ oder „PC“ – merkt sich dieses Gerät)</span></span>
+        <input type="text" id="set-bktag" value="${esc(st.backupTag || '')}" placeholder="z. B. iPad" maxlength="40" autocomplete="off"></label>
+      <div class="small muted" style="margin-top:4px">Dateiname: <code id="bkName">${esc(backupFileName(st.backupTag))}</code></div>
       <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>Sicherung speichern</button>
         <label class="btn">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
         <button class="btn" id="expCho">Alle Leadsheets als ChordPro</button></div>
@@ -2038,13 +2053,17 @@ function viewSettings() {
   };
   $('#set-master').onchange = (e) => { st.nordMaster = e.target.value.trim(); persist(); };
   $('#set-ref').onchange = (e) => { st.nordRef = e.target.value.trim(); persist(); };
+  const bt = $('#set-bktag');
+  const showName = () => { $('#bkName').textContent = backupFileName(bt.value); };
+  bt.oninput = () => { st.backupTag = cleanTag(bt.value); persist(); showName(); };
+  bt.onchange = () => { bt.value = st.backupTag || ''; showName(); };
   bindRescue();
   $('#exp').onclick = () => {
     checkStored();
     const p = storageProblem();
     // 'failed' darf exportieren: Dann ist die Datei die einzige Kopie der letzten Änderung
     if (p && p !== 'failed') { saveWarning(); return; }
-    download(`soultape-backup-${new Date().toISOString().slice(0, 10)}.json`, exportBackup(), 'application/json');
+    download(backupFileName(st.backupTag), exportBackup(), 'application/json');
     markBackupDone();
     // Bei der Gelegenheit den Browser bitten, die Daten dauerhaft zu behalten (kein Dialog in Safari)
     try { navigator.storage?.persist?.().catch(() => {}); } catch (e) { /* nicht unterstützt */ }
@@ -2058,7 +2077,7 @@ function viewSettings() {
   } catch (e) { /* nicht unterstützt */ }
   $('#imp').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    if (!confirm('Sicherung einspielen? Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Der jetzige Stand wird beiseitegelegt und lässt sich hier zurückholen.\n\nAnsicht, Schriftgröße, Blätter-Tempo, Metronom und die Songnummern-Vergabe bleiben, wie sie auf diesem Gerät eingestellt sind.')) return;
+    if (!confirm('Sicherung einspielen? Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Der jetzige Stand wird beiseitegelegt und lässt sich hier zurückholen.\n\nAnsicht, Schriftgröße, Blätter-Tempo, Metronom, Songnummern-Vergabe und der Zusatz im Dateinamen bleiben, wie sie auf diesem Gerät eingestellt sind.')) return;
     try {
       const r = importBackup(await f.text(), {
         askMine: () => confirm('Die Sicherung und dieses Gerät haben beide Angaben zu „Mein Sound“.\n\nOK = Es ist meine Sicherung, ihre Angaben übernehmen.\nAbbrechen = Meine Angaben von diesem Gerät behalten.'),

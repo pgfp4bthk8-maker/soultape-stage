@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.53 – 01.12.2026
+- **Sicherung mit eigenem Zusatz im Dateinamen**: Unter Einstellungen → Sicherung trägst du z. B. „iPad“ oder „PC“ ein. Die Datei heißt dann `soultape-backup-2026-12-01-1930-iPad.json`. So siehst du sofort, von welchem Gerät und von wann sie stammt. Der Zusatz gilt nur für dieses Gerät und bleibt auch beim Einspielen einer Sicherung erhalten.
+- Im Dateinamen steht jetzt auch die **Uhrzeit**. Zwei Sicherungen am selben Tag heißen deshalb nicht mehr gleich. Das Datum richtet sich nach der Uhr des Geräts.
+- Wohin die Datei gespeichert wird, stellst du einmal im Browser ein. Auf dem iPad geht das unter Einstellungen → Safari → Downloads, z. B. mit einem Ordner in iCloud Drive. Der Hinweis steht jetzt auch in der App.
+
 ## 0.1.52 – 01.12.2026
 - **Startbildschirm und Kurzeinweisung** für neue Bandmitglieder: Solange im Profil kein Name steht, zeigt die App beim Start eine Begrüßung mit „Kurzeinweisung“ und „Weiter zur App“. Auf der Bühne und bei einem Link direkt in einen Song erscheint sie nie.
   - Die Kurzeinweisung hat drei Schritte: Name und Rolle wählen (die Anzeige stellt sich passend ein), die wichtigsten Handgriffe (Blättern, Scrollen, Setliste spielen, Bühnenmodus, dazu ein Tipp für die eigene Rolle) und das Band-Paket einspielen plus der Hinweis zur Sicherung.
