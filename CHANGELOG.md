@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.1.58 – 01.12.2026
+- **Hörbeispiel pro Song**: Unter Bearbeiten trägst du einen oder mehrere Links zu Spotify, YouTube oder Apple Music ein. So steht fest, nach welcher Aufnahme die Band spielt. Den Link holst du in der Musik-App über Teilen → Link kopieren.
+  - Oben in der Song-Ansicht erscheinen Knöpfe wie **„▶ Spotify“** oder **„▶ YouTube“**. Ein Tipp öffnet genau diese Aufnahme, auf iPad, iPhone und Android direkt in der App.
+  - Hat ein Song noch kein Hörbeispiel, kannst du dort gleich in Spotify, YouTube oder Apple Music nach Titel und Interpret suchen.
+  - Das Hörbeispiel geht im **Band-Paket** mit. Wenn du es einträgst, haben es nach dem nächsten Paket alle.
+  - Beim Speichern entfernt die App die Kennung, die Spotify und YouTube an geteilte Links hängen und die verrät, wer geteilt hat.
+  - Nur in der Vorbereitung, nicht auf der Bühne.
+- Die Kurzeinweisung erklärt das Hörbeispiel.
+
 ## 0.1.57 – 01.12.2026
 - **Songs gezielt in einen Block einfügen**: Jeder Block und jede Pause in der Setliste hat jetzt den Knopf **„＋ hier einfügen“**. Tippst du ihn an, wird die Stelle zum Einfügeziel (gelb umrandet, „✓ Einfügeziel“), und die App springt zu „Hinzufügen“. Alles, was du dort antippst oder per Nummer + Enter eingibst, landet dann direkt dort und nicht mehr am Ende der Liste.
   - Bei einem Block kommt der Song ans Ende dieses Blocks. Bei einer Pause kommt er ans Ende des Sets davor.

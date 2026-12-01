@@ -12,13 +12,14 @@ import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, instPlan, 
 import { mountRig, mountSong } from './mine-edit.js';
 import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { BLOCK_KINDS, cleanKind, blockName, blocksOf, blockCheck, changesHtml, notesHtml } from './blocks.js';
+import { cleanUrl, cleanListen, listenKind, listenLabel, listenHtml, LISTEN_MAX } from './listen.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.57';
+export const APP_VERSION = '0.1.58';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -400,6 +401,7 @@ function viewSong(id) {
       </div>
       <a class="btn prep-only" href="#/bearbeiten/${s.id}">Bearbeiten</a>
     </div>
+    ${listenHtml(s)}
     ${shows('wing') ? `<div class="wingbox">
       <div><div class="lbl">Wing-Snapshot</div><div class="snapval">${s.wingSnap ? esc(s.wingSnap) : '<span class="muted small">nicht eingetragen</span>'}</div></div>
       ${next ? `<div class="snapnext"><div class="lbl">${ctx && ctx.breakBefore ? 'Nach der Pause' : 'Danach'}</div><div><b>${next.wingSnap ? esc(next.wingSnap) : '–'}</b> <span class="muted">${esc(next.title)}</span></div></div>` : ''}
@@ -1001,6 +1003,14 @@ function viewEdit(id) {
         <div class="row">${[...TAGS, ...custom].map((t) => `<span class="chip ${s.tags?.includes(t) ? 'on' : ''}" data-tag="${esc(t)}">${esc(t)}</span>`).join('')}
         <input type="text" id="f-newtag" placeholder="+ eigenes Schlagwort" style="width:200px"></div></div>
       <label class="f"><span>Notizen</span><input type="text" id="f-notes" value="${esc(s.notes)}"></label>
+      <div><div class="small muted" style="margin-bottom:6px">Hörbeispiel – nach dieser Aufnahme spielt ihr. Link zu Spotify, YouTube oder Apple Music (in der App: Teilen → Link kopieren). Geht im Band-Paket mit.</div>
+        <div class="stack listenedit">${cleanListen(s.listen).map((u, i) => `
+          <div class="row"><span class="badge lk-${listenKind(u)}">${esc(listenLabel(u))}</span>
+            <input type="url" data-lis="${i}" value="${esc(u)}" style="flex:1;min-width:0" aria-label="Link">
+            <a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Öffnen">▶</a>
+            <button class="btn ghost danger" data-lisrm="${i}" title="Link entfernen">✕</button></div>`).join('')}
+          ${cleanListen(s.listen).length < LISTEN_MAX ? `<input type="url" id="f-listen" placeholder="${cleanListen(s.listen).length ? '+ weiteres Hörbeispiel (z. B. YouTube für alle ohne Spotify)' : 'Link einfügen, z. B. https://open.spotify.com/track/…'}" autocomplete="off">` : ''}
+        </div></div>
     </div>
 
     ${flowEditHtml(s, sheet)}
@@ -1083,6 +1093,25 @@ function viewEdit(id) {
   bind('#f-wing', (e) => { s.wingSnap = e.target.value.trim(); persist(); });
   bind('#f-kawai', (e) => { s.kawai = e.target.value.trim(); persist(); });
   bind('#f-notes', (e) => { s.notes = e.target.value; persist(); });
+  // Hörbeispiele (seit 0.1.58): Link wird beim Speichern aufgeräumt (Kennung des Teilenden entfernt)
+  const setListen = (list) => { s.listen = cleanListen(list); if (!s.listen.length) delete s.listen; persist(); keepY(() => viewEdit(id)); };
+  bind('#f-listen', (e) => {
+    const raw = e.target.value.trim();
+    if (!raw) return;
+    const u = cleanUrl(raw);
+    if (!u) { toast('Das ist kein Link. Bitte die Adresse aus Spotify, YouTube oder Apple Music einfügen (Teilen → Link kopieren).', 4500); return; }
+    if (cleanListen(s.listen).includes(u)) { toast('Diesen Link gibt es schon'); e.target.value = ''; return; }
+    setListen([...cleanListen(s.listen), u]);
+    toast(`Hörbeispiel gespeichert: ${listenLabel(u)}`);
+  });
+  app.querySelectorAll('[data-lis]').forEach((el) => el.onchange = () => {
+    const list = cleanListen(s.listen), i = +el.dataset.lis, raw = el.value.trim();
+    if (!raw) { list.splice(i, 1); setListen(list); return; }
+    const u = cleanUrl(raw);
+    if (!u) { toast('Das ist kein Link – der alte bleibt.', 3000); el.value = list[i]; return; }
+    list[i] = u; setListen(list);
+  });
+  app.querySelectorAll('[data-lisrm]').forEach((b) => b.onclick = () => { const list = cleanListen(s.listen); list.splice(+b.dataset.lisrm, 1); setListen(list); });
   bind('#f-stored', (e) => { s.nordStored = e.target.checked; persist(); });
   bind('#f-level', (e) => { s.levelOk = e.target.checked; persist(); });
   bind('#f-newtag', (e) => { const t = e.target.value.trim(); if (t) { s.tags = [...new Set([...(s.tags || []), t])]; persist(); viewEdit(id); } });
@@ -1459,7 +1488,7 @@ function viewPackage() {
     return out.join('');
   };
   const shown = (f, v) => esc(f === 'flow' ? flowText(v) : f === 'durationSec' ? fmtDur(v) : f === 'bpm' ? `${v} BPM` : f === 'beats' ? `${v} pro Takt`
-    : f === 'mood' ? `${v} – ${MOODS[v] || ''}` : f === 'cast' ? castText(v) : v);
+    : f === 'mood' ? `${v} – ${MOODS[v] || ''}` : f === 'cast' ? castText(v) : f === 'listen' ? v.map(listenLabel).join(', ') : v);
   const lp = lineupPlan(pkg);
   const diffRows = (it, i, p) => p.diffs.map((d) => `
     <label class="row small" style="flex-wrap:nowrap"><input type="checkbox" data-diff="${i}" data-f="${d.f}" ${it.keep[d.f] ? '' : 'checked'} style="width:20px;height:20px;flex:none">
@@ -1998,6 +2027,7 @@ function viewIntro(arg) {
         <li><b>Automatisch scrollen:</b> „Scrollen ▶“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
         <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>
+        <li><b>Hörbeispiel:</b> Oben im Song öffnet „▶ Spotify“, „▶ YouTube“ oder „▶ Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
         <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
         ${roles.map((k) => `<li><b>Für dich als ${esc(ROLES[k].name)}:</b> ${roleTip(k)}</li>`).join('')}
       </ul>`,

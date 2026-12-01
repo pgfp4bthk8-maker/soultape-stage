@@ -673,6 +673,19 @@ h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
 .card.missing a.chip { text-decoration: none; color: var(--text); }
 body.phone .lrow.blk .bk-ic { width: 1.4em; }
 
+/* Hörbeispiele (seit 0.1.58): Knöpfe in der Song-Ansicht, Farben der Dienste */
+.listen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.listen .lh { color: var(--muted); font-size: 14px; }
+.listen .lk { padding: 6px 12px; font-size: 15px; font-weight: 700; text-decoration: none; }
+.listen.none { gap: 6px; font-size: 14px; }
+.listen .lk-search { color: var(--text); }
+.lk-spotify { background: #1db954; border-color: #1db954; color: #000; }
+.lk-youtube { background: #e62117; border-color: #e62117; color: #fff; }
+.lk-apple { background: #fa2d48; border-color: #fa2d48; color: #fff; }
+.badge.lk-spotify, .badge.lk-youtube, .badge.lk-apple { font-weight: 700; }
+.listenedit .badge { min-width: 6.5em; text-align: center; }
+.listenedit #f-listen { width: 100%; }
+
 /* Einfügeziel in der Setliste (seit 0.1.57): Block oder Pause, an deren Stelle neue Songs kommen */
 .lrow .tgt { font-size: 13px; padding: 6px 10px; white-space: nowrap; align-self: center; }
 .lrow .tgt.on { color: var(--chord); font-weight: 700; }

@@ -6,6 +6,7 @@ import { cleanFlow } from './flow.js';
 import { hasMine, hasRig } from './mine.js';
 import { cleanCast, cleanMood } from './cast.js';
 import { cleanBlock } from './blocks.js';
+import { cleanListen } from './listen.js';
 
 const KEY = 'soultape-stage';
 const SCHEMA = 1;
@@ -581,7 +582,7 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
       title: s.title, artist: s.artist || '', key: s.key || '', transpose: s.transpose || 0,
       durationSec: realDur(s), bpm: s.bpm || null, beats: s.beats || null, aliases: s.aliases || [],
       flow: cleanFlow(s.flow), wingSnap: s.wingSnap || '',
-      mood: cleanMood(s.mood), lead: s.lead || '', choir: s.choir || '', cast: cleanCast(s.cast),
+      mood: cleanMood(s.mood), lead: s.lead || '', choir: s.choir || '', cast: cleanCast(s.cast), listen: cleanListen(s.listen),
       sheet: sh ? { name: sh.name, text: textOf(sh.text) } : null,
     };
     if (sounds) o.parts = clone(s.parts || []);
@@ -693,11 +694,12 @@ function takeIdentity(s, x) {
 // Stimmung (mood 1–5), Lead-Gesang (lead, Text) und Besetzung (cast: Abweichungen von der Stamm-Besetzung) seit 0.1.48.
 // Chor (choir: wer mehrstimmig mitsingt, Text) seit 0.1.50.
 export const SHARED_FIELDS = [['title', 'Titel'], ['artist', 'Interpret'], ['key', 'Tonart'], ['durationSec', 'Dauer'], ['bpm', 'Tempo'], ['beats', 'Taktart'], ['flow', 'Ablauf'], ['wingSnap', 'Wing-Snapshot'],
-  ['mood', 'Stimmung'], ['lead', 'Lead-Gesang'], ['choir', 'Chor'], ['cast', 'Besetzung']];
+  ['mood', 'Stimmung'], ['lead', 'Lead-Gesang'], ['choir', 'Chor'], ['cast', 'Besetzung'], ['listen', 'Hörbeispiel']];
 const NUM_FIELDS = ['durationSec', 'bpm', 'beats'];
 const fieldVal = (f, v) => {
   if (f === 'flow') { const c = cleanFlow(v); return c.length ? c : null; }
   if (f === 'cast') { const c = cleanCast(v); return c.length ? c : null; }
+  if (f === 'listen') { const c = cleanListen(v); return c.length ? c : null; }   // seit 0.1.58
   if (f === 'mood') return cleanMood(v);
   return NUM_FIELDS.includes(f) ? (+v > 0 ? Math.round(+v) : null) : (typeof v === 'string' && v.trim() ? v.trim() : null);
 };
@@ -744,6 +746,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
         durationSec: x.durationSec || null, bpm: fieldVal('bpm', x.bpm), beats: fieldVal('beats', x.beats),
         aliases: Array.isArray(x.aliases) ? x.aliases : [], no: +x.no || null, flow: fieldVal('flow', x.flow) || [], wingSnap: fieldVal('wingSnap', x.wingSnap) || '',
         mood: fieldVal('mood', x.mood), lead: fieldVal('lead', x.lead) || '', choir: fieldVal('choir', x.choir) || '', cast: fieldVal('cast', x.cast) || [],
+        listen: fieldVal('listen', x.listen) || [],
       });
       created++;
     } else {
