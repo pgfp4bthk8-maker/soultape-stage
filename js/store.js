@@ -456,8 +456,8 @@ export function restorePrevious() {
 // Gehören zum Gerät, nicht zur Person: werden beim Einspielen einer Sicherung nicht übernommen.
 // layout = Handy/Tablet, numbering = dieses Gerät vergibt Songnummern, mode = Bühne/Vorbereitung,
 // fontSize/pageMs = Schriftgröße und Blätter-Tempo, metro = Metronom (Lage oben/unten, Klick),
-// backupTag = Zusatz im Dateinamen der Sicherung, z. B. „iPad“ (seit 0.1.53).
-export const DEVICE_SETTINGS = ['layout', 'numbering', 'mode', 'fontSize', 'pageMs', 'metro', 'backupTag'];
+// backupTag = Zusatz im Dateinamen der Sicherung, z. B. „iPad“ (seit 0.1.53), theme = Farben dunkel/hell/wie das Gerät, cols = zwei Spalten im Querformat (beide seit 0.1.59).
+export const DEVICE_SETTINGS = ['layout', 'numbering', 'mode', 'fontSize', 'pageMs', 'metro', 'backupTag', 'theme', 'cols'];
 
 export function importBackup(text, { askMine = () => false } = {}) {
   const d = JSON.parse(text);

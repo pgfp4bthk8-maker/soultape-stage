@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.1.59 – 05.12.2026
+Neue Funktionen nach dem Vergleich mit anderen Band-Apps:
+- **Hell-Modus für Open-Air**: Unter Einstellungen → Darstellung → Farben wählst du „Dunkel“, „Hell (Open-Air)“ oder „Wie das Gerät“. Mit „Wie das Gerät“ folgt die App dem Dunkelmodus des iPad. So schaltest du auch auf der Bühne schnell über das Kontrollzentrum um, ohne dass die App neu lädt. Die Einstellung gilt nur für das jeweilige Gerät.
+- **Sprung zu Abschnitten**: Über dem Blatt steht eine Leiste mit den Abschnitten (Intro, Verse 1, Chorus …, bei Medleys auch die Teile). Ein Tipp springt hin, und der Abschnitt steht dann direkt unter der Notenleiste. Gut für die Probe: „ab dem zweiten Refrain“. Nur in der Vorbereitung.
+- **Startton**: Neben der Tonart gibt es den Knopf **♪**. Er spielt den Grundton der Tonart, beim Transponieren den neuen. Gedacht als Startton für den Gesang.
+- **Kapodaster**: Unter Bearbeiten → „Mein Sound“ trägst du einen Kapo-Bund ein. Dein Blatt zeigt dann die Griffe, z. B. bei Tonart E mit Kapo 2 die Griffe in D. In der Song-Ansicht steht „Kapo 2 · Griffe D“. Der Kapo ist persönlich und geht nicht ins Band-Paket.
+- **Setliste kopieren**: In jeder Setliste gibt es „Kopie anlegen“, z. B. als Vorlage für den nächsten Auftritt. Mit dabei sind alle Songs, Pausen und Blöcke, nicht aber Datum und festgehaltene Stände.
+- **Filter und Sortierung in der Songliste**: „Zeigen“ filtert z. B. Songs ohne Leadsheet, ohne Hörbeispiel, mit fehlenden Angaben, noch nicht auf dem Nord, nach Stimmung oder Schlagwort. „Sortieren“ ordnet nach Titel, Songnummer, Interpret, Tonart, Tempo, Stimmung oder Dauer. Oben steht, wie viele Songs gerade angezeigt werden.
+- **Zwei Spalten auf dem iPad quer**: Wenn du es unter Einstellungen → Darstellung einschaltest, erscheinen kurze Songs im Querformat zweispaltig. Das passiert nur, wenn der ganze Song dann auf einen Bildschirm passt, sonst bleibt es bei einer Spalte.
+- Die Kurzeinweisung nennt Sprungleiste, Startton und Kapo.
+
 ## 0.1.58 – 01.12.2026
 - **Hörbeispiel pro Song**: Unter Bearbeiten trägst du einen oder mehrere Links zu Spotify, YouTube oder Apple Music ein. So steht fest, nach welcher Aufnahme die Band spielt. Den Link holst du in der Musik-App über Teilen → Link kopieren.
   - Oben in der Song-Ansicht erscheinen Knöpfe wie **„▶ Spotify“** oder **„▶ YouTube“**. Ein Tipp öffnet genau diese Aufnahme, auf iPad, iPhone und Android direkt in der App.

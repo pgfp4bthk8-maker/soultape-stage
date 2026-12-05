@@ -127,6 +127,7 @@ function songHtml(m, r, anchors) {
       ${r.insts.length
         ? `<label class="f"><span>Gitarre / Instrument</span><select id="myInst">${option('', '–', m.inst)}${r.insts.map((x) => option(x.id, x.name || x.short || 'ohne Namen', m.inst)).join('')}</select></label>`
         : '<p class="small muted" style="margin:0">Gitarren mit ihren Pickup-Stellungen legst du einmal unter <a href="#/einstellungen">Einstellungen → Mein Sound</a> an.</p>'}
+      <label class="f"><span>Kapodaster – dein Blatt zeigt dann die Griffe, die Tonart bleibt</span><select data-mf="capo" data-i="-1">${option('', 'ohne Kapo', m.capo ? String(m.capo) : '')}${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => option(String(n), `${n}. Bund`, m.capo ? String(m.capo) : '')).join('')}</select></label>
       ${fields(-1, m)}
       <div><div class="small muted myfxhead">Effekte, die an sind</div><div class="row">${chips(-1, m.fx)}</div></div>
       ${note(-1, m.note)}
@@ -180,7 +181,7 @@ export function mountSong(box, song, anchors) {
       change((m) => {
         const t = target(m, i);
         if (!t) return;
-        const v = f === 'scene' ? (+el.value || null) : el.value.trim();
+        const v = f === 'scene' ? (+el.value || null) : f === 'capo' ? (+el.value || 0) : el.value.trim();
         if (i >= 0 && !v) delete t[f]; else t[f] = v;
       });
       if (el.tagName === 'SELECT') { draw(); return; }

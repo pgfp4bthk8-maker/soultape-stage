@@ -172,6 +172,7 @@ body.stage .songs .t { font-size: 24px; }
   background: var(--red-soft); border: 1px solid var(--red); border-radius: var(--radius);
 }
 .nordbox .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #ffb3b3; }
+.nostore { color: #ffb3b3; }
 .nordbox .prog { font-size: 26px; font-weight: 800; }
 .nordbox .slot { display: inline-block; margin-right: 12px; padding: 0 10px; border-radius: 8px; background: #fff; color: #7a1010; letter-spacing: .04em; }
 .badge.slot { color: var(--text, #fff); font-weight: 700; margin-right: 6px; }
@@ -733,3 +734,50 @@ body.phone .frow .fmood { grid-area: m; }
 body.phone .frow .fmood button { flex: 1; height: 40px; }
 body.phone .frow [data-ff=lead] { grid-area: l; } body.phone .frow [data-ff=choir] { grid-area: c; }
 body.phone .frow [data-ff=bpm] { grid-area: b; } body.phone .frow [data-ff=dur] { grid-area: d; } body.phone .frow [data-ff=key] { grid-area: k; }
+
+/* Song-Ansicht (seit 0.1.59): Startton im Tonart-Kasten, Kapo-Schild, Sprungleiste zu den Abschnitten */
+.sheetbar .trgrp .tonebtn { border-left: 1px solid var(--line); font-size: 18px; }
+.capobadge { font-size: 14px; padding: 6px 10px; color: var(--my); background: var(--my-bg); border: 1px solid var(--my-line); }
+.my-capo { background: var(--my-bg); color: var(--my); border: 1px solid var(--my-line); }
+.secjump { flex: 1 0 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-top: 2px; }
+.secjump::-webkit-scrollbar { display: none; }
+.secjump button { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2);
+  color: var(--section); font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; }
+
+/* Songliste: Filter und Sortierung (seit 0.1.59) */
+.songfilter { margin: -4px 0 10px; gap: 8px 14px; }
+.songfilter label { display: inline-flex; align-items: center; gap: 6px; }
+.songfilter select { max-width: 15em; }
+
+/* ---------- Hell-Modus (seit 0.1.59): body.light, für Open-Air in der Sonne ----------
+   Gleiche Variablen, helle Werte; dazu die wenigen Stellen mit festen dunklen Farben.
+   Die Nord-Landkarten (SVG) bleiben dunkel – sie zeigen das echte Gerät. */
+body.light {
+  --bg: #ffffff; --bg2: #f2f1ed; --bg3: #e4e2dc; --line: #c4c1b9;
+  --text: #111111; --muted: #514e48;
+  --red: #c81e27; --red-soft: #fbe4e5;
+  --chord: #8a4b00; --section: #b3261e;
+  --trigger-bg: #ff8a00; --trigger-fg: #1a0e00;
+  --review: #0b5fb0; --switch-bg: #b0157f; --switch-fg: #ffffff; --ok: #1d7a44;
+  --fl-voc: #4a2db0; --fl-voc-bg: #ebe6ff; --fl-solo: #744600; --fl-solo-bg: #fff0d4; --fl-fx: #0b6650; --fl-fx-bg: #ddf4ec;
+  --my: #0a5a80; --my-bg: #e0f2fa; --my-line: #79b4d2;
+  --bs: #714a00; --bs-bg: #fff0d4; --bs-line: #d2a040;
+  --blk: #0a5590; --blk-bg: #e5f0fb; --blk-line: #7aaddb;
+  color-scheme: light;
+  background: var(--bg); color: var(--text);
+}
+body.light header.top { background: rgba(255, 255, 255, .95); }
+body.light .chordbar { background: rgba(242, 241, 237, .98); box-shadow: 0 -4px 14px rgba(0, 0, 0, .15); }
+body.light .metro.bottom { background: rgba(255, 255, 255, .96); }
+body.light .metro .mt-ball.hit { background: #111; box-shadow: 0 0 10px 2px rgba(0, 0, 0, .35); }
+body.light .btn.danger { color: #b3261e; }
+body.light .nordbox .lbl, body.light .nostore { color: #9b1c22; }
+body.light .tidycmp .sheet { border-color: rgba(0, 0, 0, .15); }
+body.light .cpchip { background: rgba(138, 75, 0, .08); border-color: rgba(138, 75, 0, .35); }
+body.light .cpchip.sec { background: rgba(179, 38, 30, .07); border-color: rgba(179, 38, 30, .35); }
+body.light .sheet .switch { border-color: #111; }
+
+/* Zwei Spalten im Querformat (seit 0.1.59): Zeilen und Akkordpaare nicht zerreißen, Überschrift bleibt beim Abschnitt */
+.sheet.cols2 { column-count: 2; column-gap: 2.2em; column-rule: 1px solid var(--line); }
+.sheet.cols2 .ln { break-inside: avoid; }
+.sheet.cols2 .ln.sec, .sheet.cols2 .ln.medley { break-after: avoid; }

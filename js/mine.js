@@ -42,10 +42,14 @@ function cleanScene(v) {
 }
 
 /** Angaben eines Songs, bereinigt. Part-Felder ohne eigenen Wert fehlen (= wie Standard). */
+/** Kapodaster: Bund 1–11, sonst 0 (keiner). */
+export const cleanCapo = (v) => { const n = Math.round(+v); return n >= 1 && n <= 11 ? n : 0; };
+
 export function cleanMine(mine) {
   const m = obj(mine);
   return {
     inst: str(m.inst), pickup: str(m.pickup), preset: str(m.preset), scene: cleanScene(m.scene), fx: list(m.fx), note: str(m.note),
+    capo: cleanCapo(m.capo),   // Kapodaster-Bund (seit 0.1.59), 0 = keiner – persönlich wie der Rest von „Mein Sound“
     parts: (Array.isArray(m.parts) ? m.parts : []).map(obj).filter((p) => str(p.part)).map((p) => {
       const o = { part: str(p.part) };
       for (const f of ['pickup', 'preset', 'note']) if (str(p[f])) o[f] = str(p[f]);
@@ -58,7 +62,7 @@ export function cleanMine(mine) {
 
 export function hasMine(mine) {
   const m = cleanMine(mine);
-  return !!(m.inst || m.pickup || m.preset || m.scene || m.fx.length || m.note || m.parts.length);
+  return !!(m.inst || m.pickup || m.preset || m.scene || m.fx.length || m.note || m.capo || m.parts.length);
 }
 export function hasRig(rig) {
   const r = obj(rig);
@@ -217,5 +221,6 @@ export function soundBoxHtml(mine, rig, songId) {
   const inst = r.insts.find((x) => x.id === m.inst);
   const gtr = inst || m.pickup ? `<div class="myinst">${inst ? `<i class="mydot" style="background:${inst.color}"></i><b>${esc(inst.name || inst.short || 'Instrument')}</b>` : ''}${m.pickup ? `<span class="my my-pickup">${esc(m.pickup)}</span>` : ''}</div>` : '';
   const prog = m.preset || m.scene || m.fx.length ? `<div class="myprog">${r.device ? `<span class="lbl">${esc(r.device)}</span>` : ''}${m.preset ? `<b>${esc(m.preset)}</b>` : ''}${m.scene ? pill({ kind: 'prog', text: `Sc ${m.scene}` }) : ''}${sortFx(m.fx, r.fx).map((x) => pill({ kind: 'fx', text: x })).join('')}</div>` : '';
-  return `<div class="mybox" id="myBox">${gtr}${prog}${m.note ? `<div class="mynote">${esc(m.note)}</div>` : ''}${edit('Ändern')}</div>`;
+  const capo = m.capo ? `<div class="myinst"><span class="my my-capo">Kapo ${m.capo}. Bund</span></div>` : '';
+  return `<div class="mybox" id="myBox">${gtr}${capo}${prog}${m.note ? `<div class="mynote">${esc(m.note)}</div>` : ''}${edit('Ändern')}</div>`;
 }

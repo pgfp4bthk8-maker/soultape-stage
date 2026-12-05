@@ -8,18 +8,18 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver } from './store.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
-import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
+import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, cleanMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
 import { mountRig, mountSong } from './mine-edit.js';
 import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { BLOCK_KINDS, cleanKind, blockName, blocksOf, blockCheck, changesHtml, notesHtml } from './blocks.js';
 import { cleanUrl, cleanListen, listenKind, listenLabel, listenHtml, LISTEN_MAX } from './listen.js';
-import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats } from './chordpro.js';
+import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats, parseChord } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.58';
+export const APP_VERSION = '0.1.59';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -243,7 +243,26 @@ const isPhone = () => {
   const s = window.screen ? Math.min(screen.width || 9999, screen.height || 9999) : 9999;
   return s < PHONE_MAX || window.innerWidth < PHONE_MAX;
 };
+// ---------- Hell-Modus (seit 0.1.59) ----------
+// settings.theme: 'dark' (Standard) | 'light' | 'auto' = wie das Gerät (iPad: Kontrollzentrum → Dunkelmodus).
+// Hell ist für Open-Air in der Sonne gedacht. Gilt pro Gerät (DEVICE_SETTINGS), auch auf der Bühne.
+const THEMES = { dark: 'Dunkel', light: 'Hell (Open-Air)', auto: 'Wie das Gerät' };
+const lightQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+const isLight = () => {
+  const t = state.settings.theme || 'dark';
+  return t === 'light' || (t === 'auto' && !!(lightQuery && lightQuery.matches));
+};
+function applyTheme() {
+  const light = isLight();
+  document.body.classList.toggle('light', light);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', light ? '#ffffff' : '#0f0f10');
+}
+// Schaltet das Gerät um (z. B. Kontrollzentrum), nur die Farben tauschen – nichts neu zeichnen (Bühne!)
+if (lightQuery) (lightQuery.addEventListener ? lightQuery.addEventListener('change', applyTheme) : lightQuery.addListener(applyTheme));
+
 function applyLayout() {
+  applyTheme();
   document.body.classList.toggle('phone', isPhone());
   // Höhe der Kopfleiste merken, damit die mitlaufende Notenleiste genau darunter stehen bleibt
   const h = document.querySelector('header.top');
@@ -266,9 +285,24 @@ function tidyChordRows() {
   });
   plan.forEach((rows) => rows.forEach((r) => r.forEach((k) => k.classList.add('nc'))));
 }
+// Zwei Spalten (seit 0.1.59, Vorbild andere Band-Apps): nur im Querformat und nur, wenn der ganze Song dann
+// unter Kopf- und Notenleiste auf einen Bildschirm passt – sonst müsste man mitten im Lied wieder nach oben.
+// settings.cols = true schaltet es für dieses Gerät ein (DEVICE_SETTINGS).
+function applyColumns() {
+  const sh = document.getElementById('sheet');
+  if (!sh) return;
+  sh.classList.remove('cols2');
+  if (!state.settings.cols || sh.classList.contains('marking') || isPhone()) return;
+  if (window.innerWidth <= window.innerHeight || window.innerWidth < 900) return;
+  sh.classList.add('cols2');
+  const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--headh')) || 57;
+  const bar = document.querySelector('.sheetbar');
+  const room = window.innerHeight - head - (bar ? bar.offsetHeight : 0) - 16;
+  if (sh.offsetHeight > room) sh.classList.remove('cols2');
+}
 // Drehen oder Fenstergröße ändern: nur die Ansicht umschalten, nichts neu zeichnen (Bühne: Scroll-Position bleibt)
 let tidyT = 0;
-window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(tidyChordRows, 150); });
+window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(() => { applyColumns(); tidyChordRows(); }, 150); });
 
 // ---------- Rahmen ----------
 // songTop: Song-Ansicht, Zeile ◀ Titel ▶ – fest oben, verschwindet nie.
@@ -315,11 +349,48 @@ function shell(active, body, { songTop = '' } = {}) {
 const snapBadge = (s) => (s && s.wingSnap ? `<span class="badge snap wing-only" title="Wing-Snapshot">🎚 ${esc(s.wingSnap)}</span>` : '');
 
 // ---------- Songliste ----------
+// Filter und Sortierung (seit 0.1.59, Vorbild „Smart Lists“ anderer Band-Apps): gelten nur, solange die App offen ist (ui).
+const SONG_SORTS = { title: 'Titel A–Z', no: 'Songnummer', artist: 'Interpret', key: 'Tonart', bpm: 'Tempo', mood: 'Stimmung', dur: 'Dauer' };
+/** Filter: [Name, Prüfung]; Schlagworte und Stimmungen kommen dazu, wenn es sie gibt. */
+function songFilters() {
+  const f = [
+    ['', 'Alle Songs', () => true],
+    ['nosheet', 'Ohne Leadsheet', (s) => !activeSheet(s)],
+    ['nolisten', 'Ohne Hörbeispiel', (s) => !cleanListen(s.listen).length],
+    ['gaps', 'Mit fehlenden Angaben', (s) => hasGap(s)],
+  ];
+  if (shows('nord')) f.push(['nostore', 'Noch nicht auf dem Nord', (s) => !s.nordStored]);
+  for (let m = 1; m <= 5; m++) if (state.songs.some((s) => cleanMood(s.mood) === m)) f.push([`mood:${m}`, `Stimmung ${m} – ${MOODS[m]}`, (s) => cleanMood(s.mood) === m]);
+  const tags = [...new Set(state.songs.flatMap((s) => s.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
+  for (const t of tags) f.push([`tag:${t}`, `Schlagwort: ${t}`, (s) => (s.tags || []).includes(t)]);
+  return f;
+}
+/** Sortiert eine Liste; Songs ohne Wert stehen am Ende, bei Gleichstand nach Titel. */
+function sortSongs(list, by) {
+  const val = {
+    no: (s) => s.no || null, artist: (s) => (s.artist || '').toLowerCase() || null, key: (s) => s.key || null,
+    bpm: (s) => s.bpm || null, mood: (s) => cleanMood(s.mood), dur: (s) => s.durationSec || null,
+  }[by];
+  if (!val) return list;
+  return [...list].sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x === null || y === null) return (x === null) - (y === null) || a.title.localeCompare(b.title, 'de');
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'de')) || a.title.localeCompare(b.title, 'de');
+  });
+}
+const sortHint = (s, by) => (by === 'bpm' && s.bpm ? `${s.bpm} BPM` : by === 'mood' && cleanMood(s.mood) ? MOODS[cleanMood(s.mood)]
+  : by === 'dur' && s.durationSec ? songDur(s) : '');
+
 function viewSongs() {
   const q = (ui.search || '').toLowerCase();
-  const list = sortedSongs().filter((s) => !q || hay(s).includes(q));
+  const filters = songFilters();
+  const fsel = filters.find((x) => x[0] === (ui.songFilter || '')) || filters[0];
+  const by = SONG_SORTS[ui.songSort] ? ui.songSort : 'title';
+  const all = sortedSongs();
+  const list = sortSongs(all.filter((s) => (!q || hay(s).includes(q)) && fsel[2](s)), by);
   // Nach einer Nummer gesucht → der Song mit genau dieser Nummer steht oben
   if (/^\d+$/.test(q)) list.sort((a, b) => (b.no === +q) - (a.no === +q));
+  const narrowed = fsel[0] || q;
   const bk = backupStatus();
   shell('songs', `
     ${bk.level === 'alert' && !['broken', 'access'].includes(storageProblem()) ? `<a class="notice bknote prep-only" href="#/einstellungen"><i class="bk bk-alert"></i><span><b>Sicherung fällig.</b> ${esc(backupText(bk))}. Tippen, um jetzt zu sichern.</span></a>` : ''}
@@ -330,16 +401,25 @@ function viewSongs() {
       <a class="btn prep-only" href="#/import">Leadsheets importieren</a>
       <button class="btn primary prep-only" id="add">+ Song</button>
     </div>
+    <div class="row songfilter prep-only">
+      <label><span class="muted small">Zeigen</span> <select id="sFilter">${filters.map(([k, name]) => `<option value="${esc(k)}" ${k === fsel[0] ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+      <label><span class="muted small">Sortieren</span> <select id="sSort">${Object.entries(SONG_SORTS).map(([k, name]) => `<option value="${k}" ${k === by ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
+      ${narrowed ? `<span class="muted small">${list.length} von ${all.length} Songs</span>` : ''}
+      ${fsel[0] || by !== 'title' ? '<button class="btn ghost" id="sReset">Zurücksetzen</button>' : ''}
+    </div>
     <ul class="songs">${list.map((s) => `
       <li><a href="#/song/${s.id}">
         ${s.no ? `<div class="sno big">${s.no}</div>` : ''}<div style="flex:1"><div class="t">${esc(s.title)}</div>
-          <div class="a">${esc(s.artist)}${s.parts?.length > 1 ? `<span class="nord-only"> · ${s.parts.length} Sounds</span>` : ''}${activeSheet(s) ? ' · Leadsheet' : ''}</div></div>
+          <div class="a">${esc(s.artist)}${s.parts?.length > 1 ? `<span class="nord-only"> · ${s.parts.length} Sounds</span>` : ''}${activeSheet(s) ? ' · Leadsheet' : ''}${sortHint(s, by) ? ` · <b>${esc(sortHint(s, by))}</b>` : ''}</div></div>
         <div class="k"><b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot nord-only">${esc(s.nordSlot)}</span>` : ''}${s.nordStored ? '<span class="badge ok nord-only">auf dem Nord</span>' : '<span class="badge nord-only">noch nicht gespeichert</span>'}</div>
       </a></li>`).join('')}
     </ul>
     ${list.length ? '' : '<p class="muted">Kein Song gefunden.</p>'}`);
   const qi = $('#q');
   qi.oninput = () => { ui.search = qi.value; const pos = qi.selectionStart; viewSongs(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  const fs = $('#sFilter'); if (fs) fs.onchange = () => { ui.songFilter = fs.value; viewSongs(); };
+  const ss = $('#sSort'); if (ss) ss.onchange = () => { ui.songSort = ss.value; viewSongs(); };
+  const sr = $('#sReset'); if (sr) sr.onclick = () => { ui.songFilter = ''; ui.songSort = 'title'; viewSongs(); };
   const add = $('#add');
   if (add) add.onclick = () => { const s = newSong(); location.hash = `#/bearbeiten/${s.id}`; };
   // Aus der Songliste geöffnet → ◀/▶ blättert alphabetisch, nicht in einer Setlist
@@ -361,6 +441,9 @@ function viewSong(id) {
   const part = s.parts?.[ui.part];
   const sheet = activeSheet(s);
   const tr = s.transpose || 0;
+  // Kapodaster (seit 0.1.59, aus „Mein Sound“): das Blatt zeigt die Griffe (tr − capo), die Tonart-Anzeige bleibt klingend
+  const capo = shows('mine') ? cleanMine(s.mine).capo : 0;
+  const keySemi = s.key ? (parseChord(s.key) || {}).semi : undefined;
   // Ablauf: Schilder an den passenden Abschnitten; Zeilen ohne passenden Abschnitt zusätzlich als Leiste über dem Blatt
   const flowM = shows('flow') && cleanFlow(s.flow).length ? matchFlow(s.flow, sheet ? sectionNames(sheet.text) : []) : null;
   // Leiste: ganzer Ablauf, wenn im Blatt nichts passt (oder kein Blatt da ist), sonst nur die Zeilen ohne Platz
@@ -412,7 +495,7 @@ function viewSong(id) {
     <div class="nord-only">
     <div class="nordbox">
       <div><div class="lbl">Nord-Programm</div><div class="prog">${s.nordSlot ? `<span class="slot">${esc(s.nordSlot)}</span>` : ''}${esc(s.nordProgram || s.title)}</div>
-        ${s.nordStored ? '' : '<div class="small" style="color:#ffb3b3">Noch nicht auf dem Nord gespeichert</div>'}
+        ${s.nordStored ? '' : '<div class="small nostore">Noch nicht auf dem Nord gespeichert</div>'}
         ${s.levelOk ? '' : '<div class="small muted prep-only">Lautstärke noch nicht abgeglichen</div>'}</div>
       ${s.kawai ? `<div class="kawai">Alter Kawai-Sound<br><b>${esc(s.kawai)}</b></div>` : ''}
     </div>
@@ -427,7 +510,8 @@ function viewSong(id) {
     </div>
 
     <div class="sheetbar${shows('chords') ? '' : ' nochords'}">
-      <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button></div>
+      <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button>${keySemi !== undefined ? '<button id="toneBtn" class="tonebtn" title="Grundton der Tonart spielen – z. B. als Startton für den Gesang">♪</button>' : ''}</div>
+      ${capo ? `<span class="badge capobadge" title="Kapodaster aus „Mein Sound“ – das Blatt zeigt die Griffe">Kapo ${capo}${s.key ? ` · Griffe ${esc(transposeKey(s.key, tr - capo, notation()))}` : ''}</span>` : ''}
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
@@ -438,12 +522,13 @@ function viewSong(id) {
       <span class="spacer" style="flex:1"></span>
       ${sheet ? `<span class="badge prep-only sheetname">${esc(sheet.name)}</span>` : ''}
       ${next ? `<a class="btn nextbtn phone-only" href="#/song/${next.id}"${navPos(next)} title="Nächster Song">${ctx && ctx.breakBefore ? '⏸ ' : ''}<span class="nt">${esc(next.title)}</span>${snapBadge(next)}${toInst ? instSwitchMark(toInst) : ''} ▶</a>` : ''}
+      ${sheet && !ui.mark ? '<div class="secjump prep-only" id="secJump"></div>' : ''}
       ${metroOn(s) && !metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent }) : ''}
     </div>
     ${ui.mark ? '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>' : ''}
     ${myPlan ? soundBarHtml(myPlan.bar) : ''}
     ${flowBar}
-    <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr, notation: notation(), key: s.key, secExtra, markExtra }) :
+    <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra }) :
       `<p class="muted" style="font-size:17px">Noch kein Leadsheet. <span class="prep-only">Unter <a href="#/import">Leadsheets importieren</a> kannst du deine ChordPro-Datei einlesen.</span></p>`}</div>
     ${sheet ? '<div class="sheetend" aria-label="Ende des Lieds"><span>■ ENDE</span></div>' : ''}
     ${castNext}
@@ -474,9 +559,34 @@ function viewSong(id) {
   const myEd = $('#myEdit'); if (myEd) myEd.addEventListener('click', () => { ui.mineFrom = id; });
   $('#trDown').onclick = () => { s.transpose = tr - 1; persist(); viewSongKeepScroll(id); };
   $('#trUp').onclick = () => { s.transpose = tr + 1; persist(); viewSongKeepScroll(id); };
-  $('#fsDown').onclick = () => { state.settings.fontSize = Math.max(14, (state.settings.fontSize || 22) - 2); persist(); document.documentElement.style.setProperty('--font', state.settings.fontSize + 'px'); tidyChordRows(); };
-  $('#fsUp').onclick = () => { state.settings.fontSize = Math.min(48, (state.settings.fontSize || 22) + 2); persist(); document.documentElement.style.setProperty('--font', state.settings.fontSize + 'px'); tidyChordRows(); };
+  $('#fsDown').onclick = () => { state.settings.fontSize = Math.max(14, (state.settings.fontSize || 22) - 2); persist(); document.documentElement.style.setProperty('--font', state.settings.fontSize + 'px'); applyColumns(); tidyChordRows(); };
+  $('#fsUp').onclick = () => { state.settings.fontSize = Math.min(48, (state.settings.fontSize || 22) + 2); persist(); document.documentElement.style.setProperty('--font', state.settings.fontSize + 'px'); applyColumns(); tidyChordRows(); };
+  applyColumns();
   tidyChordRows();
+
+  // Startton (seit 0.1.59): Grundton der klingenden Tonart (mit Transponieren, ohne Kapo)
+  const tb2 = $('#toneBtn');
+  if (tb2) tb2.onclick = () => playTone((keySemi + tr + 120) % 12);
+
+  // Sprungleiste (seit 0.1.59): ein Knopf pro Abschnitt bzw. Medley-Teil; springt so, dass er unter der Notenleiste steht
+  const sj = $('#secJump');
+  if (sj) {
+    const secs = [...document.querySelectorAll('#sheet .ln.sec, #sheet .ln.medley')];
+    if (secs.length < 2) sj.remove();
+    else {
+      const names = secs.map((el) => [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('')
+        .replace(/^↻\s*/, '').replace(/^[-–—\s]+|[-–—:\s]+$/g, '').trim() || 'Abschnitt');
+      const seen = {};
+      const labels = names.map((n) => { const k = n.toLowerCase(); seen[k] = (seen[k] || 0) + 1; return seen[k] > 1 ? `${n} (${seen[k]})` : n; });
+      sj.innerHTML = labels.map((n, i) => `<button type="button" data-sj="${i}">${esc(n)}</button>`).join('');
+      sj.querySelectorAll('[data-sj]').forEach((b) => b.onclick = () => {
+        const el = secs[+b.dataset.sj], bar = document.querySelector('.sheetbar');
+        const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--headh')) || 57;
+        stopGlide();
+        glide(el.getBoundingClientRect().top - head - (bar ? bar.offsetHeight : 0) - 8);
+      });
+    }
+  }
 
   // Automatisch scrollen: läuft beim Neuzeichnen desselben Songs weiter, stoppt beim Songwechsel und im Ändern-Modus
   if (autoRunning() && (!autoRunning(s.id) || ui.mark || !sheet)) stopAuto();
@@ -526,6 +636,28 @@ function viewSong(id) {
     if (e.clientX > w * 0.6) glide(dy);
     else if (e.clientX < w * 0.4) glide(-dy);
   });
+}
+
+// ---------- Startton (seit 0.1.59) ----------
+// Spielt einen Ton zwischen c' und h' (Halbton 0 = C) etwa 1,5 Sekunden lang, weich ein- und ausgeblendet.
+// Web Audio startet auf dem iPad erst nach einem Tippen – der Knopf ist dieses Tippen.
+let toneCtx = null;
+function playTone(semi) {
+  try {
+    toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (toneCtx.state === 'suspended') toneCtx.resume();
+    const f = 261.63 * Math.pow(2, semi / 12), t = toneCtx.currentTime;
+    const g = toneCtx.createGain();
+    g.connect(toneCtx.destination);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.4, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    for (const [mult, vol] of [[1, 1], [2, 0.2]]) {   // Grundton + leise Oktave: klarer als ein reiner Sinus
+      const o = toneCtx.createOscillator(), og = toneCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = f * mult; og.gain.value = vol;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.7);
+    }
+  } catch (e) { /* ohne Web Audio: kein Ton, kein Fehler */ }
 }
 
 // ---------- Sanftes Blättern ----------
@@ -1798,6 +1930,7 @@ function viewList(id) {
 
   shell('lists', `
     <div class="row"><a class="btn ghost" href="#/listen">◀ Setlisten</a><span style="flex:1"></span>
+      <button class="btn prep-only" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">Kopie anlegen</button>
       <button class="btn danger prep-only" id="delList">Liste löschen</button></div>
     <div class="prep-only card stack" style="margin-top:12px">
       <div class="grid2">
@@ -1872,6 +2005,14 @@ function viewList(id) {
   $('#l-name').onchange = (e) => { l.name = e.target.value.trim() || l.name; persist(); };
   $('#l-date').onchange = (e) => { l.date = e.target.value; persist(); };
   app.querySelectorAll('[data-kind]').forEach((c) => c.onclick = () => change(() => { l.kind = c.dataset.kind; }));
+  // Kopie (seit 0.1.59): gleiche Reihenfolge mit Pausen und Blöcken, ohne Datum und ohne festgehaltene Stände
+  $('#copyList').onclick = () => {
+    if (!readyToSave()) return;
+    const items = JSON.parse(JSON.stringify(l.items.filter((it) => it.type !== 'song' || getSong(it.id))));
+    const c = newList(l.kind, `${l.name} (Kopie)`, items);
+    toast(`Kopie angelegt: „${c.name}“ – Name und Datum oben ändern`, 3500);
+    location.hash = `#/liste/${c.id}`;
+  };
   $('#delList').onclick = () => { if (confirm(`Liste „${l.name}“ mit allen festgehaltenen Ständen löschen? Die Songs selbst bleiben erhalten.`)) { deleteList(id); location.hash = '#/listen'; } };
   const mo = $('#missOk'); if (mo) mo.onclick = () => change(() => { l.missing = []; });
 
@@ -1994,15 +2135,15 @@ function viewStart() {
 // Tipps je Rolle: nur, was die App wirklich anzeigt (Anzeige-Schalter der Rolle, siehe ROLES)
 const ROLE_TIPS = {
   keyboard: 'Unter jedem Song steht der Nord-Sound mit Speicherplatz. „Anleitung am Nord“ zeigt Schritt für Schritt, welche Regler du stellst. Magenta-Balken im Blatt sind Soundwechsel.',
-  vocals: 'Akkorde sind ausgeblendet, du siehst nur Text, Abschnitte und Hinweise. Schilder mit 🎤 an den Abschnitten zeigen, wer singt.',
-  guitar: 'Unter Einstellungen → „Mein Sound“ trägst du deine Gitarren und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst.',
+  vocals: 'Akkorde sind ausgeblendet, du siehst nur Text, Abschnitte und Hinweise. Schilder mit 🎤 an den Abschnitten zeigen, wer singt. ♪ neben der Tonart spielt den Startton.',
+  guitar: 'Unter Einstellungen → „Mein Sound“ trägst du deine Gitarren und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst. Dort trägst du auch einen Kapodaster ein – das Blatt zeigt dann die Griffe.',
   bass: 'Unter Einstellungen → „Mein Sound“ trägst du deine Bässe und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst.',
   drums: 'Hat ein Song ein Tempo, pendelt oben ein Ball im Takt (Knopf ♩). Tippst du auf die Leiste, läuft er ab diesem Schlag mit der Band.',
   mixer: 'Beim Song steht oben der Wing-Snapshot, daneben der des nächsten Songs. Schilder an den Abschnitten zeigen, wer singt, wo Solos sind und welche Effekte gebraucht werden.',
 };
 /** Tipp einer Rolle – bei Gesang abhängig davon, ob eine andere Rolle die Akkorde einschaltet (z. B. Keyboard + Gesang). */
 const roleTip = (k) => (k === 'vocals' && shows('chords')
-  ? 'Schilder mit 🎤 an den Abschnitten zeigen, wer singt. Die Akkorde bleiben für deine andere Rolle an – brauchst du sie nicht, schalte sie unter Einstellungen → Anzeigen aus.'
+  ? 'Schilder mit 🎤 an den Abschnitten zeigen, wer singt. Die Akkorde bleiben für deine andere Rolle an – brauchst du sie nicht, schalte sie unter Einstellungen → Anzeigen aus. ♪ neben der Tonart spielt den Startton.'
   : ROLE_TIPS[k] || ROLE_TIPS.keyboard);
 const INTRO_STEPS = 3;
 
@@ -2023,7 +2164,7 @@ function viewIntro(arg) {
     2: `<h1>So bedienst du die App</h1>
       <ul class="introtips">
         <li><b>Song öffnen:</b> in der Songliste oder in einer Setliste antippen. Oben suchst du nach Titel oder Songnummer. Solange ein Song offen ist, bleibt der Bildschirm an.</li>
-        <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch.</li>
+        <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch. Die Knöpfe über dem Blatt (Intro, Verse, Chorus …) springen direkt zu einem Abschnitt.</li>
         <li><b>Automatisch scrollen:</b> „Scrollen ▶“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
         <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>
@@ -2101,12 +2242,18 @@ function viewSettings() {
 
     <h2>Darstellung</h2>
     <div class="card stack">
+      <div><b>Farben</b> <span class="muted small">(Hell ist in der Sonne besser lesbar)</span><div class="row" style="margin-top:6px">
+        ${Object.entries(THEMES).map(([k, name]) => `<span class="chip ${(st.theme || 'dark') === k ? 'on' : ''}" data-theme="${k}">${name}</span>`).join('')}</div>
+        <div class="small muted" style="margin-top:4px">„Wie das Gerät“ folgt dem Dunkelmodus des iPad – so schaltest du auch auf der Bühne schnell über das Kontrollzentrum um. Gilt nur für dieses Gerät.</div></div>
       <div><b>Akkord-Schreibweise</b><div class="row" style="margin-top:6px">
         <span class="chip ${st.notation === 'de' ? 'on' : ''}" data-not="de">Deutsch (H, B = Bb)</span>
         <span class="chip ${st.notation === 'en' ? 'on' : ''}" data-not="en">Englisch (B, Bb)</span></div></div>
       <div><b>Ansicht</b> <span class="muted small">(Handy: schmale Leisten, großer Text, nächster Song immer oben erreichbar)</span><div class="row" style="margin-top:6px">
         ${Object.entries(LAYOUTS).map(([k, name]) => `<span class="chip ${(st.layout || 'auto') === k ? 'on' : ''}" data-layout="${k}">${name}</span>`).join('')}</div>
         <div class="small muted" style="margin-top:4px">Automatisch: Auf einem Handy hochkant erscheint die Handy-Ansicht, auf Tablet und PC die volle Ansicht. Gerade aktiv: ${isPhone() ? 'Handy' : 'Tablet'}.</div></div>
+      <div><b>Zwei Spalten</b> <span class="muted small">(iPad quer)</span><div class="row" style="margin-top:6px">
+        <span class="chip ${st.cols ? 'on' : ''}" data-cols>${st.cols ? '✓ ' : ''}Kurze Songs im Querformat zweispaltig zeigen</span></div>
+        <div class="small muted" style="margin-top:4px">Nur, wenn der ganze Song dann auf einen Bildschirm passt – sonst bleibt es bei einer Spalte. Nicht auf dem Handy und nicht beim Ändern im Blatt.</div></div>
       <div><b>Blättern beim Tippen</b> <span class="muted small">(wie schnell das Leadsheet weiterläuft)</span><div class="row" style="margin-top:6px">
         ${Object.entries(PAGE_SPEEDS).map(([ms, name]) => `<span class="chip ${(st.pageMs || 1400) === +ms ? 'on' : ''}" data-page="${ms}">${name}</span>`).join('')}</div></div>
       <div><b>Schriftgröße Leadsheet:</b> ${st.fontSize}px <span class="muted small">(in der Song-Ansicht mit A−/A+ änderbar)</span></div>
@@ -2193,6 +2340,9 @@ function viewSettings() {
   app.querySelectorAll('[data-not]').forEach((c) => c.onclick = () => { st.notation = c.dataset.not; persist(); viewSettings(); });
   app.querySelectorAll('[data-page]').forEach((c) => c.onclick = () => { st.pageMs = +c.dataset.page; persist(); viewSettings(); });
   app.querySelectorAll('[data-layout]').forEach((c) => c.onclick = () => { st.layout = c.dataset.layout; persist(); keepY(viewSettings); });
+  const colsChip = app.querySelector('[data-cols]');
+  if (colsChip) colsChip.onclick = () => { st.cols = !st.cols; persist(); keepY(viewSettings); };
+  app.querySelectorAll('[data-theme]').forEach((c) => c.onclick = () => { st.theme = c.dataset.theme; persist(); keepY(viewSettings); });
   app.querySelectorAll('[data-metro]').forEach((c) => c.onclick = () => { const k = c.dataset.metro; st.metro = { ...metroCfg(), [k]: !metroCfg()[k] }; persist(); keepY(viewSettings); });
   app.querySelectorAll('[data-mpos]').forEach((c) => c.onclick = () => { st.metro = { ...metroCfg(), bottom: c.dataset.mpos === 'bottom' }; persist(); keepY(viewSettings); });
   $('#numAll').onclick = () => {
