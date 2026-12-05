@@ -785,3 +785,7 @@ body.light .sheet .switch { border-color: #111; }
 /* Automatische Stände in den Einstellungen (seit 0.1.60) */
 .standlist { display: flex; flex-direction: column; gap: 8px; }
 .standrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+
+/* Ausgeschriebene Wiederholungen (seit 0.1.61): blass, damit klar ist, dass es so nicht im Blatt steht */
+.sheet .ln.copy { opacity: .6; }
+.sheet .ln.sec .rep-note { margin-left: .6em; font-size: .6em; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; }

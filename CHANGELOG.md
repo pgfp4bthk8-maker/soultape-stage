@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.61 – 05.12.2026
+- **Wiederholungen werden ausgeschrieben**: Steht im Blatt nur „… Chorus …“ oder eine leere Überschrift wie „Ref:“, zeigt die App dort den Text des letzten Refrains noch einmal. Die Überschrift lautet dann „↻ Ref · Wiederholung“, und der eingesetzte Text ist blasser, damit man sieht, dass er so nicht im Blatt steht.
+  - Das passiert automatisch, du musst nichts antippen.
+  - Es gilt nur für die Anzeige, dein Blatt bleibt unverändert. Im Modus „Im Blatt ändern“ und bei „Zeilen ordnen“ erscheinen keine Wiederholungen.
+  - Strophen werden nie kopiert, weil jede Strophe ihren eigenen Text hat. Andere Teile wie Bridge, Intro oder Solo werden nur bei gleichem Namen wiederholt, und „Outro=Intro“ zeigt das Intro.
+  - Zwei Überschriften direkt übereinander, z. B. „Chorus – part 1:“ über „Refrain“, gelten nicht als Wiederholung.
+
 ## 0.1.60 – 05.12.2026
 - **Automatische Stände**: Die App legt jetzt selbst Stände deiner Songs und Setlisten ab. Es gibt einen Stand pro Tag, an dem sich etwas geändert hat, und die letzten 14 solcher Tage bleiben erhalten. Dazu kommt ein Stand direkt vor dem Einspielen eines Pakets oder einer Sicherung und vor dem Zurückholen eines Stands.
   - Unter Einstellungen → „Automatische Stände“ siehst du die Liste, z. B. „Stand vom 05.12.2026, 19:30 · 47 Songs, 3 Setlisten“. Mit „Zurückholen“ gehst du zu einem früheren Stand zurück. Der jetzige Stand wird vorher selbst abgelegt, es geht also nichts verloren.

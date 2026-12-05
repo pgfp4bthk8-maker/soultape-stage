@@ -21,7 +21,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.60';
+export const APP_VERSION = '0.1.61';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -542,7 +542,7 @@ function viewSong(id) {
     ${ui.mark ? '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>' : ''}
     ${myPlan ? soundBarHtml(myPlan.bar) : ''}
     ${flowBar}
-    <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra }) :
+    <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra, expand: !ui.mark }) :
       `<p class="muted" style="font-size:17px">Noch kein Leadsheet. <span class="prep-only">Unter <a href="#/import">Leadsheets importieren</a> kannst du deine ChordPro-Datei einlesen.</span></p>`}</div>
     ${sheet ? '<div class="sheetend" aria-label="Ende des Lieds"><span>■ ENDE</span></div>' : ''}
     ${castNext}
@@ -1353,7 +1353,7 @@ function openTidy(s, sheet, done, cancel = null) {
   const box = $('#sheetEditor');
   const r = tidyLines(sheet.text);
   if (!r.blanks && !r.splits) { box.innerHTML = ''; toast('Hier gibt es nichts zu ordnen.'); return; }
-  const opt = { steps: s.transpose || 0, notation: notation(), key: s.key };
+  const opt = { steps: s.transpose || 0, notation: notation(), key: s.key, expand: false };   // Vorher/Nachher zeigt nur, was wirklich im Blatt steht
   const what = [r.splits ? `${r.splits} Zeile${r.splits > 1 ? 'n' : ''} geteilt` : '',
     r.blanks ? `${r.blanks} Leerzeile${r.blanks > 1 ? 'n' : ''} vor Abschnitten` : ''].filter(Boolean).join(', ');
   box.innerHTML = `<div class="card stack" style="margin-top:12px"><b>Zeilen ordnen: ${esc(what)}</b>

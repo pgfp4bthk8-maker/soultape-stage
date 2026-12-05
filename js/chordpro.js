@@ -519,10 +519,57 @@ function textHtml(t) {
     isHint(inner) ? `<span class="trig-in">${inner}</span>` : `<span class="vocal">${all}</span>`);
 }
 
-/** Rendert einen Songtext als HTML für die Bühnenansicht. */
-export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtra = null, markExtra = null } = {}) {
+// ---------- Wiederholungen ausschreiben (seit 0.1.61) ----------
+// Am 05.12.2026 mit dem Nutzer entschieden: automatisch, nur in der Anzeige (Rohtext bleibt).
+// In den echten Dateien steht an rund jeder zehnten Stelle nur „… Chorus …“ oder eine leere Überschrift („Ref:“).
+// Dort wird der Inhalt des letzten gleichartigen Abschnitts noch einmal gezeigt – blass und ohne data-src,
+// damit „Im Blatt ändern“ nie eine Kopie trifft. Strophen werden nie kopiert (jede Strophe hat eigenen Text).
+const NEVER_COPY = /^(verse|vers|strophe|str|v)$/;
+const COPY_KINDS = /^(chorus|refrain|ref|prechorus|bridge|intro|outro|solo|instrumental|interlude|zwischenspiel|coda|ende)$/;
+/** Art eines Abschnitts für den Vergleich: Wort ohne Nummern, „2x“, Satzzeichen. „Outro=Intro“ → intro. */
+function repeatKey(text, isCh) {
+  const t = String(text).split('=').pop();
+  if (isCh) return 'chorus';
+  const w = t.toLowerCase().replace(/\d+\s*x\b|\bx\s*\d+|\(.*?\)/g, ' ').replace(/[^a-zäöü\s-]/g, ' ').replace(/[\s-]+/g, '').replace(/\d+/g, '');
+  return w;
+}
+export function expandRepeats(rows) {
+  const out = [];
+  const last = {};   // Art → Zeilen des letzten Abschnitts dieser Art mit Inhalt
+  const isBreak = (r) => r.type === 'section' || r.type === 'medley';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    out.push(r);
+    if (r.type !== 'section') continue;
+    const key = repeatKey(r.text, r.chorus || /=\s*(chorus|refrain|ref)\b/i.test(r.text));
+    // Inhalt dieses Abschnitts: Refrain = Zeilen mit Refrain-Markierung, sonst bis zur ersten Leerzeile nach Inhalt
+    const body = [];
+    for (let j = i + 1; j < rows.length && !isBreak(rows[j]); j++) {
+      const x = rows[j];
+      if (x.type === 'empty') { if (body.length && !r.chorus) break; continue; }
+      if (r.chorus && !x.chorus && body.length) break;
+      if (x.type === 'switch' || x.type === 'kawai') continue;
+      body.push(x);
+    }
+    const empty = !body.length;
+    if (!empty && !r.repeat) { last[key] = body; continue; }
+    // Doppelte Überschrift („Chorus – part 1:“ direkt über „{soc} Refrain“): keine Wiederholung, der Inhalt folgt gleich
+    if (!r.repeat) {
+      const nx = rows.slice(i + 1).find((x) => x.type !== 'empty');
+      if (nx && nx.type === 'section' && repeatKey(nx.text, nx.chorus) === key) continue;
+    }
+    // Wiederholung: „… Chorus …“ oder leere Überschrift – nur bei passenden Arten und wenn es eine Vorlage gibt
+    if (NEVER_COPY.test(key) || !(COPY_KINDS.test(key) || key === 'chorus') || !last[key]) continue;
+    r.expanded = true;
+    for (const x of last[key]) out.push({ ...x, src: undefined, span: undefined, copy: true });
+  }
+  return out;
+}
+
+/** Rendert einen Songtext als HTML für die Bühnenansicht. expand = Wiederholungen ausschreiben (nicht im Ändern-Modus). */
+export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtra = null, markExtra = null, expand = true } = {}) {
   const opt = { steps, notation, flats: prefersFlats(key, steps) };
-  const rows = parseSheet(raw);
+  const rows = expand ? expandRepeats(parseSheet(raw)) : parseSheet(raw);
   // Leerzeilen am Blattende nicht zeigen – das Lied endet mit der letzten echten Zeile (seit 0.1.42; Rohtext bleibt)
   while (rows.length && rows[rows.length - 1].type === 'empty') rows.pop();
   const html = [];
@@ -553,7 +600,7 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
       case 'section': {
         const extra = (markExtra ? markExtra(markNo) || '' : '') + (secExtra ? secExtra(secNo) || '' : '');
         secNo++; markNo++;
-        html.push(`<div class="ln sec${r.chorus ? ' sec-chorus' : ''}">${r.repeat ? '↻ ' : ''}${esc(r.text)}${extra}</div>`);
+        html.push(`<div class="ln sec${r.chorus ? ' sec-chorus' : ''}">${r.repeat || r.expanded ? '↻ ' : ''}${esc(r.text)}${r.expanded ? '<span class="rep-note">Wiederholung</span>' : ''}${extra}</div>`);
         break;
       }
       case 'medley': {
@@ -608,6 +655,8 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
         break;
       }
     }
+    // Ausgeschriebene Wiederholung: blass, ohne data-src (nicht antippbar zum Ändern)
+    if (r.copy) for (let k = before; k < html.length; k++) html[k] = html[k].replace(/^<(div|pre) class="ln /, '<$1 class="ln copy ');
     if (html.length > before && r.src !== undefined) html[before] = html[before].replace(/^<(div|pre) /, `<$1 data-src="${r.src}" data-n="${r.span || 1}" `);
   }
   return html.join('');
