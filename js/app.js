@@ -3,11 +3,12 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   matchSong, exportBackup, importBackup, refreshSeeds, lastSaveOk,
   getList, newList, deleteList, snapshotList, restoreSnapshot,
   backupStatus, markBackupDone, BACKUP_DUE_DAYS, previousInfo, restorePrevious,
-  exportPackage, readPackage, packagePlan, applyPackage, listPlan, lineupPlan, SHARED_FIELDS,
+  exportPackage, readPackage, packagePlan, applyPackage, listPlan, lineupPlan, techPlan, SHARED_FIELDS,
   songByNo, nextNo, setSongNo, numberAllSongs,
   checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver,
   standNow, restoreStand, afterSave, uid } from './store.js';
 import { putStand, listStaende, getStand, KEEP_DAYS } from './history.js';
+import { CH_FIELDS, PLOT_ROWS, PLOT_COLS, hasTech, techText } from './tech.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, cleanMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
@@ -21,7 +22,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.62';
+export const APP_VERSION = '0.1.63';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -1528,7 +1529,7 @@ function viewShare() {
 
     <h2>Band-Paket</h2>
     <div class="card stack">
-      <p style="margin:0">Die ganze Songliste (${songs.length} Songs)${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''} in einer Datei – für die ganze Band.</p>
+      <p style="margin:0">Die ganze Songliste (${songs.length} Songs)${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''}${hasTech(state.settings.tech) ? ' und Technik (Kanalliste, Bühnenplan)' : ''} in einer Datei – für die ganze Band.</p>
       <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ bleibt immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
       <p class="small muted" style="margin:0">Die Kollegen sehen beim Einspielen, was sich bei ihnen ändert, und können einzelne Werte behalten.
         Blätter gehen nur mit, wenn du sie unten anhakst: <b id="shBandSheets"></b>.</p>
@@ -1635,7 +1636,7 @@ function viewPackage() {
   };
   const shown = (f, v) => esc(f === 'flow' ? flowText(v) : f === 'durationSec' ? fmtDur(v) : f === 'bpm' ? `${v} BPM` : f === 'beats' ? `${v} pro Takt`
     : f === 'mood' ? `${v} – ${MOODS[v] || ''}` : f === 'cast' ? castText(v) : f === 'listen' ? v.map(listenLabel).join(', ') : v);
-  const lp = lineupPlan(pkg);
+  const lp = lineupPlan(pkg), tp = techPlan(pkg);
   const diffRows = (it, i, p) => p.diffs.map((d) => `
     <label class="row small" style="flex-wrap:nowrap"><input type="checkbox" data-diff="${i}" data-f="${d.f}" ${it.keep[d.f] ? '' : 'checked'} style="width:20px;height:20px;flex:none">
       <span><b>${d.label}</b> ändern: bei dir „${shown(d.f, d.mine)}“ → aus dem Paket „${shown(d.f, d.theirs)}“${it.keep[d.f] ? ' <span class="muted">(deiner bleibt)</span>' : ''}</span></label>`).join('');
@@ -1685,6 +1686,9 @@ function viewPackage() {
     ${lp === 'new' || lp === 'differs' ? `<h2>Stamm-Besetzung</h2>
       <label class="row card" style="flex-wrap:nowrap"><input type="checkbox" id="pkLineup" ${pkg.takeLineup ? 'checked' : ''} style="width:22px;height:22px;flex:none">
         <span>Übernehmen: <b>${esc(castText(pkg.lineup))}</b>${lp === 'differs' ? `<br><span class="muted small">Bei dir bisher: ${esc(castText(state.settings.lineup))}</span>` : ''}</span></label>` : ''}
+    ${tp === 'new' || tp === 'differs' ? `<h2>Technik</h2>
+      <label class="row card" style="flex-wrap:nowrap"><input type="checkbox" id="pkTech" ${pkg.takeTech ? 'checked' : ''} style="width:22px;height:22px;flex:none">
+        <span>Kanalliste und Bühnenplan übernehmen: <b>${esc(techText(pkg.tech))}</b>${tp === 'differs' ? `<br><span class="muted small">Bei dir bisher: ${esc(techText(state.settings.tech))} – wird ersetzt</span>` : ''}</span></label>` : ''}
     ${pkg.items.length && pkg.lists.length ? '<h2>Songs</h2>' : ''}
     ${pkg.items.length > 1 ? `<div class="row small">
       ${nNew ? `<span class="badge ok">${nNew} neu</span>` : ''}
@@ -1705,6 +1709,7 @@ function viewPackage() {
   app.querySelectorAll('[data-ltarget]').forEach((c) => c.onchange = () => { pkg.lists[+c.dataset.ltarget].target = c.value; keepY(viewPackage); });
   const ps = $('#pkSounds'); if (ps) ps.onchange = () => { ui.pkgSounds = ps.checked; keepY(viewPackage); };
   const pl = $('#pkLineup'); if (pl) pl.onchange = () => { pkg.takeLineup = pl.checked; };
+  const ptc = $('#pkTech'); if (ptc) ptc.onchange = () => { pkg.takeTech = ptc.checked; };
   $('#pkCancel').onclick = () => { ui.pkg = null; viewShare(); };
   $('#pkDo').onclick = () => {
     if (!readyToSave()) return;
@@ -1720,6 +1725,7 @@ function viewPackage() {
       if (r.added) parts.push(`${r.added} ${r.added === 1 ? 'Blatt' : 'Blätter'} dazugekommen`);
       if (r.soundsSet) parts.push(`${r.soundsSet}× Sounds übernommen`);
       if (r.lineup) parts.push('Stamm-Besetzung übernommen');
+      if (r.tech) parts.push('Kanalliste und Bühnenplan übernommen');
       toast(parts.join(', ') || 'Nichts zu tun – alles war schon vorhanden');
     }
     location.hash = r.listsNew || r.listsUpdated ? '#/listen' : '#/';
@@ -1835,6 +1841,7 @@ function viewLists() {
       <!-- ohne accept-Filter, siehe Import: iOS graut .chopro sonst aus -->
       <label class="btn prep-only">Aus Setlisten-Datei übernehmen<input type="file" id="listFile" hidden></label>
       <a class="btn prep-only" href="#/packliste" title="Was du zum Auftritt mitnimmst – zum Abhaken">🎒 Packliste</a>
+      <a class="btn prep-only" href="#/technik" title="Kanalliste und Bühnenplan für den Aufbau – geht im Band-Paket mit">🎚 Technik</a>
     </div>
     <ul class="songs">${lists.map(card).join('')}</ul>
     ${lists.length ? '' : `<p class="muted">Noch keine Liste. <span class="prep-only">Lege einen Auftritt oder eine Probenliste an – oder übernimm die Reihenfolge aus einer Setlisten-Datei (z. B. aus OnSong). Dabei werden nur Titel und Reihenfolge gelesen; die Songs müssen schon in der App sein.</span></p>`}`);
@@ -2208,6 +2215,78 @@ function viewPack() {
     const { g } = find(b.dataset.pkgdel); if (!g) return;
     if (g.items.length && !confirm(`Gruppe „${g.name || 'ohne Namen'}“ mit ${g.items.length} ${g.items.length === 1 ? 'Eintrag' : 'Einträgen'} löschen?`)) return;
     pack.groups.splice(pack.groups.indexOf(g), 1); persist(); redraw();
+  });
+}
+
+// ---------- Technik: Kanalliste und Bühnenplan (seit 0.1.63, Logik in js/tech.js) ----------
+// Lesen ist die Standardansicht (für den Aufbau, auch am Handy), „Bearbeiten“ schaltet auf Eingabefelder.
+// settings.tech gehört der Band: geht im Band-Paket mit, zählt für die Ampel.
+function viewTech() {
+  const st = state.settings;
+  const tech = st.tech = st.tech && typeof st.tech === 'object' ? st.tech : {};
+  tech.channels = Array.isArray(tech.channels) ? tech.channels.filter((x) => x && typeof x === 'object') : [];
+  tech.plot = tech.plot && typeof tech.plot === 'object' ? tech.plot : {};
+  tech.channels.forEach((x) => { if (!x.id) x.id = uid(); });
+  const edit = !!ui.techEdit && !isStage();
+  const rows = tech.channels;
+  const names = [...new Set([...cleanCast(st.lineup).map((r) => r.who), ...rows.map((r) => (r.who || '').trim())].filter(Boolean))];
+  const used = CH_FIELDS.filter(([f]) => rows.some((r) => (r[f] || '').trim()));   // Lesen: nur Spalten mit Inhalt
+  const cell = (k) => (tech.plot[k] || '').trim();
+
+  const readTable = rows.length ? `<div class="techtable-wrap"><table class="techtable"><thead><tr>${used.map(([, h]) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r) => `<tr>${used.map(([f]) => `<td class="tc-${f}">${esc(r[f] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : '<p class="muted">Noch keine Kanäle eingetragen.</p>';
+  const editTable = `<div class="stack techedit">${rows.map((r, i) => `
+      <div class="techrow" data-tr="${i}">${CH_FIELDS.map(([f, h, ph]) => `<label class="f tf-${f}"><span>${esc(h)}</span><input type="text" data-tf="${f}" value="${esc(r[f] || '')}" placeholder="${esc(ph)}"${f === 'who' ? ' list="tech-who"' : ''}${f === 'ch' ? ' inputmode="numeric"' : ''}></label>`).join('')}
+        <div class="row tr-btns"><button class="btn ghost" data-tup="${i}" title="Nach oben">▲</button><button class="btn ghost danger" data-tdel="${i}" title="Zeile löschen">✕</button></div></div>`).join('')}
+      <div class="row"><button class="btn" id="techAdd">+ Kanal</button></div>
+      <datalist id="tech-who">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></div>`;
+  const plot = `<div class="plotgrid${edit ? ' editing' : ''}">
+      <div></div>${PLOT_COLS.map(([, c]) => `<div class="pg-head">${c}</div>`).join('')}
+      ${PLOT_ROWS.map(([r, rn]) => `<div class="pg-row">${rn}</div>${PLOT_COLS.map(([c]) => edit
+        ? `<textarea data-plot="${r + c}" rows="2" placeholder="wer / was?">${esc(cell(r + c))}</textarea>`
+        : `<div class="pg-cell${cell(r + c) ? '' : ' empty'}">${esc(cell(r + c)) || '·'}</div>`).join('')}`).join('')}
+    </div>
+    <div class="pg-audience">▼ Publikum ▼</div>`;
+
+  shell('lists', `
+    <div class="row"><a class="btn ghost" href="#/listen">◀ Setlisten</a></div>
+    <div class="row" style="margin:8px 0 6px">
+      <h1 style="margin:0;flex:1;white-space:nowrap">🎚 Technik</h1>
+      <button class="btn prep-only ${edit ? 'primary' : ''}" id="techEdit">${edit ? 'Fertig' : 'Bearbeiten'}</button>
+    </div>
+    <p class="muted" style="margin-top:0">Kanalliste und Bühnenplan für euren Aufbau. Gehört der ganzen Band und geht im Band-Paket mit.</p>
+    <h2>Kanalliste</h2>
+    ${edit ? editTable : readTable}
+    <h2>Bühnenplan</h2>
+    <p class="small muted" style="margin-top:0">Aus Sicht des Publikums: links ist von vorne gesehen links.</p>
+    ${!edit && !Object.keys(tech.plot).some((k) => cell(k)) ? '<p class="muted">Noch nichts eingetragen.</p>' : plot}`);
+
+  const redraw = () => keepY(viewTech);
+  $('#techEdit').onclick = () => { ui.techEdit = !edit; redraw(); };
+  if (!edit) return;
+  // Textfelder speichern beim Verlassen, ohne neu zu zeichnen (Fokus bleibt beim Weiter-Tippen)
+  app.querySelectorAll('.techrow').forEach((row) => {
+    const r = rows[+row.dataset.tr];
+    row.querySelectorAll('[data-tf]').forEach((el) => el.onchange = () => { r[el.dataset.tf] = el.value.trim(); persist(); });
+  });
+  app.querySelectorAll('[data-plot]').forEach((el) => el.onchange = () => {
+    const v = el.value.trim();
+    if (v) tech.plot[el.dataset.plot] = v; else delete tech.plot[el.dataset.plot];
+    persist();
+  });
+  $('#techAdd').onclick = () => {
+    const nums = rows.map((r) => parseInt(r.ch, 10)).filter((n) => n > 0);
+    rows.push({ id: uid(), ch: String(nums.length ? Math.max(...nums) + 1 : 1), src: '', who: '', input: '', mic: '', stand: '', note: '' });
+    persist(); redraw();
+    const last = app.querySelector(`.techrow[data-tr="${rows.length - 1}"] [data-tf="src"]`); if (last) last.focus();
+  };
+  app.querySelectorAll('[data-tup]').forEach((b) => b.onclick = () => { const i = +b.dataset.tup; if (i > 0) { rows.splice(i - 1, 0, rows.splice(i, 1)[0]); persist(); redraw(); } });
+  app.querySelectorAll('[data-tdel]').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.tdel, r = rows[i];
+    const filled = CH_FIELDS.filter(([f]) => f !== 'ch' && (r[f] || '').trim()).length;
+    if (filled && !confirm(`Kanal ${r.ch || ''} ${r.src ? `(${r.src}) ` : ''}löschen?`)) return;
+    rows.splice(i, 1); persist(); redraw();
   });
 }
 
@@ -2699,6 +2778,7 @@ function route() {
   if (view === 'eintragen') return viewFill();
   if (view === 'listen') return viewLists();
   if (view === 'packliste') return viewPack();
+  if (view === 'technik') return viewTech();
   if (view === 'liste' && arg) return viewList(arg);
   if (view === 'lexikon') return viewLexikon(arg);
   if (view === 'einstellungen') return viewSettings();

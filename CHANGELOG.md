@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.63 – 05.12.2026
+- **Technik: Kanalliste und Bühnenplan** für euren eigenen Aufbau. Du findest die Seite unter Setlisten → „🎚 Technik“.
+  - **Kanalliste** mit Kanal, Quelle, Wer, Eingang an der Stagebox, Mikro/DI, Stativ und Notiz. Unter „Bearbeiten“ legst du mit „+ Kanal“ eine Zeile an, die Kanalnummer zählt dabei mit. Zeilen lassen sich mit ▲ verschieben oder löschen. Bei „Wer“ schlägt die App die Namen aus der Stamm-Besetzung vor.
+  - **Bühnenplan** als Raster mit 3 × 3 Feldern (hinten, Mitte, vorne × links, Mitte, rechts, aus Sicht des Publikums). In jedes Feld schreibst du, wer oder was dort steht.
+  - Die Lese-Ansicht zeigt nur Spalten, in denen etwas steht, und lässt sich auch am Handy gut lesen. Auf der Bühne gibt es kein Bearbeiten.
+  - Kanalliste und Bühnenplan gehören der Band. Sie gehen im **Band-Paket** mit und lassen sich beim Einspielen abwählen, wie die Stamm-Besetzung. Sie stecken auch in der Sicherung und in den automatischen Ständen.
+
 ## 0.1.62 – 05.12.2026
 - **Packliste**: Unter Setlisten → „🎒 Packliste“ legst du deine eigene Liste für Auftritte an, in Gruppen wie „Keyboard“, „Kabel“ oder „Sonstiges“. Unter „Bearbeiten“ fügst du Einträge hinzu (Enter springt gleich zum nächsten), änderst sie, schiebst sie nach oben oder löschst sie.
   - Ein Tipp auf einen Eintrag hakt ihn ab. Oben steht „2 von 12 eingepackt“, bei vollständiger Liste „✓ Alles eingepackt“.

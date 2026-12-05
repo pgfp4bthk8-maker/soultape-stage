@@ -7,6 +7,7 @@ import { hasMine, hasRig } from './mine.js';
 import { cleanCast, cleanMood } from './cast.js';
 import { cleanBlock } from './blocks.js';
 import { cleanListen } from './listen.js';
+import { cleanTech, hasTech, techKey } from './tech.js';
 
 const KEY = 'soultape-stage';
 const SCHEMA = 1;
@@ -374,6 +375,7 @@ const fingerprint = () => {
   const parts = [state.songs, state.lists];
   if (state.settings.rig) parts.push(state.settings.rig);
   if (cleanCast(state.settings.lineup).length) parts.push({ lineup: state.settings.lineup });
+  if (hasTech(state.settings.tech)) parts.push({ tech: state.settings.tech });   // Technik (seit 0.1.63), nur wenn vorhanden
   return hash(JSON.stringify(parts));
 };
 
@@ -420,7 +422,7 @@ export function exportBackup() {
 
 // Sicherheitsnetz: Vor dem Einspielen wird der Stand des Geräts beiseitegelegt (immer nur einer).
 const PREV = 'soultape-stage-vorher';
-const snapshotNow = () => JSON.stringify({ saved: new Date().toISOString(), songs: state.songs, lists: state.lists, seedVersion: state.seedVersion, rig: state.settings.rig || null, lineup: state.settings.lineup || null });
+const snapshotNow = () => JSON.stringify({ saved: new Date().toISOString(), songs: state.songs, lists: state.lists, seedVersion: state.seedVersion, rig: state.settings.rig || null, lineup: state.settings.lineup || null, tech: state.settings.tech || null });
 
 // ---------- Automatische Stände (seit 0.1.60) ----------
 // Der Inhalt eines Stands ist derselbe wie beim beiseitegelegten Stand (Songs, Listen, „Mein Sound“-Einrichtung,
@@ -446,6 +448,10 @@ function applyStand(d) {
   // Stamm-Besetzung seit 0.1.48; ältere Stände kennen sie nicht → bleibt, wie sie ist
   if (d.lineup !== undefined) {
     if (d.lineup) state.settings.lineup = d.lineup; else delete state.settings.lineup;
+  }
+  // Technik seit 0.1.63; ältere Stände kennen sie nicht → bleibt, wie sie ist
+  if (d.tech !== undefined) {
+    if (d.tech) state.settings.tech = d.tech; else delete state.settings.tech;
   }
   state.songs = d.songs;
   state.lists = Array.isArray(d.lists) ? d.lists : [];
@@ -617,6 +623,8 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
   const out = { app: 'soultape-stage', type: 'paket', version: 1, made, band, from, role, created: new Date().toISOString(), sounds, songs, lists: outLists };
   // Band-Paket: die Stamm-Besetzung geht mit (seit 0.1.48)
   if (band && cleanCast(state.settings.lineup).length) out.lineup = cleanCast(state.settings.lineup);
+  // Band-Paket: Kanalliste und Bühnenplan gehen mit (seit 0.1.63)
+  if (band && hasTech(state.settings.tech)) out.tech = cleanTech(state.settings.tech);
   return JSON.stringify(out, null, 2);
 }
 
@@ -651,7 +659,15 @@ export function readPackage(text) {
   if (!items.length && !lists.length) throw new Error('Das Paket ist leer.');
   const lineup = cleanCast(d.lineup);
   return { from: String(d.from || ''), created: d.created || null, sounds: !!d.sounds, band: !!d.band, items, lists,
-    lineup: lineup.length ? lineup : null, takeLineup: true };
+    lineup: lineup.length ? lineup : null, takeLineup: true,
+    tech: hasTech(d.tech) ? cleanTech(d.tech) : null, takeTech: true };
+}
+
+/** Technik aus dem Paket: 'none' | 'same' | 'new' (du hast noch keine) | 'differs' */
+export function techPlan(pkg) {
+  if (!pkg.tech) return 'none';
+  if (!hasTech(state.settings.tech)) return 'new';
+  return techKey(state.settings.tech) === techKey(pkg.tech) ? 'same' : 'differs';
 }
 
 /** Stamm-Besetzung aus dem Paket: 'none' (keine drin) | 'same' | 'new' (du hast noch keine) | 'differs' */
@@ -804,6 +820,10 @@ export function applyPackage(pkg, { sounds = false } = {}) {
   const lp = lineupPlan(pkg);
   const lineup = pkg.takeLineup && (lp === 'new' || lp === 'differs');
   if (lineup) state.settings.lineup = clone(pkg.lineup);
+  // Kanalliste und Bühnenplan (seit 0.1.63, abwählbar)
+  const tp = techPlan(pkg);
+  const tech = pkg.takeTech && (tp === 'new' || tp === 'differs');
+  if (tech) state.settings.tech = clone(pkg.tech);
 
   // Setlisten: vorhandene Liste aktualisieren (bisheriger Stand wird festgehalten) oder neu anlegen
   let listsNew = 0, listsUpdated = 0;
@@ -839,7 +859,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
     }
   }
   save();
-  return { created, added, soundsSet, changed, listsNew, listsUpdated, lineup };
+  return { created, added, soundsSet, changed, listsNew, listsUpdated, lineup, tech };
 }
 
 /** Hat der Song schon einen Soundvorschlag (oder eigene Eintragungen)? */

@@ -801,3 +801,31 @@ body.light .sheet .switch { border-color: #111; }
 .pkrow { display: flex; gap: 6px; align-items: center; }
 .pkrow input { flex: 1; min-width: 0; }
 .pkall { color: var(--ok); }
+
+/* Technik: Kanalliste und Bühnenplan (seit 0.1.63) */
+.techtable-wrap { overflow-x: auto; }
+.techtable { width: 100%; border-collapse: collapse; font-size: 16px; }
+.techtable th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.techtable td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.techtable td.tc-ch { font-weight: 800; font-size: 18px; color: var(--chord); width: 3em; }
+.techtable td.tc-src { font-weight: 700; }
+.techrow { display: grid; grid-template-columns: 5em 1.4fr 1fr 5em 1fr 1fr 1.4fr auto; gap: 6px; align-items: end; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); }
+.techrow .f span { font-size: 11px; }
+.techrow input { min-width: 0; width: 100%; }
+.tr-btns { gap: 2px; flex-wrap: nowrap; }
+.plotgrid { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 6px; align-items: stretch; }
+.pg-head { text-align: center; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pg-row { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; writing-mode: horizontal-tb; }
+.pg-cell { min-height: 64px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; white-space: pre-line; }
+.pg-cell.empty { color: var(--muted); font-weight: 400; background: transparent; border-style: dashed; }
+.plotgrid textarea { min-height: 64px; width: 100%; resize: vertical; font: inherit; }
+.pg-audience { text-align: center; margin-top: 8px; color: var(--muted); font-size: 13px; letter-spacing: .1em; }
+/* Handy: Kanalzeilen als Karten, Bühnenplan ohne Zeilen-Beschriftung links */
+body.phone .techrow { grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
+body.phone .techrow .tf-note, body.phone .techrow .tf-src { grid-column: span 2; }
+body.phone .techrow .tr-btns { grid-column: span 2; justify-content: flex-end; }
+body.phone .techtable { font-size: 14px; }
+body.phone .techtable td, body.phone .techtable th { padding: 6px 4px; }
+body.phone .plotgrid { grid-template-columns: repeat(3, 1fr); }
+body.phone .plotgrid > div:first-child, body.phone .pg-row { display: none; }
+body.phone .pg-cell { min-height: 52px; font-size: 14px; padding: 6px; }
