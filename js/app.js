@@ -23,7 +23,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.64';
+export const APP_VERSION = '0.1.65';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -145,7 +145,7 @@ async function deliver(share, name, text, type = 'text/plain') {
   download(name, text, type);
   return 'saved';
 }
-const shareBtn = (id, name, type) => (canShareFile(name, type) ? `<button class="btn" id="${id}" title="Über das Teilen-Menü des Geräts: AirDrop, WhatsApp, Mail, In Dateien sichern …">Teilen …</button>` : '');
+const shareBtn = (id, name, type) => (canShareFile(name, type) ? `<button class="btn" id="${id}" title="Über das Teilen-Menü des Geräts: AirDrop, WhatsApp, Mail, In Dateien sichern …">📤 Teilen …</button>` : '');
 
 function download(name, text, type = 'text/plain') {
   const a = document.createElement('a');
@@ -412,16 +412,16 @@ function viewSongs() {
     ${bk.level === 'alert' && !['broken', 'access'].includes(storageProblem()) ? `<a class="notice bknote prep-only" href="#/einstellungen"><i class="bk bk-alert"></i><span><b>Sicherung fällig.</b> ${esc(backupText(bk))}. Tippen, um jetzt zu sichern.</span></a>` : ''}
     <div class="row" style="margin-bottom:12px">
       <input type="search" id="q" placeholder="Song oder Nummer suchen …" value="${esc(ui.search || '')}" style="flex:1;min-width:200px">
-      <a class="btn prep-only" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">Schnell eintragen</a>
-      <a class="btn prep-only" href="#/teilen">Songs teilen</a>
-      <a class="btn prep-only" href="#/import">Leadsheets importieren</a>
+      <a class="btn prep-only" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">📝 Schnell eintragen</a>
+      <a class="btn prep-only" href="#/teilen">📤 Songs teilen</a>
+      <a class="btn prep-only" href="#/import">📥 Leadsheets importieren</a>
       <button class="btn primary prep-only" id="add">+ Song</button>
     </div>
     <div class="row songfilter prep-only">
       <label><span class="muted small">Zeigen</span> <select id="sFilter">${filters.map(([k, name]) => `<option value="${esc(k)}" ${k === fsel[0] ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
       <label><span class="muted small">Sortieren</span> <select id="sSort">${Object.entries(SONG_SORTS).map(([k, name]) => `<option value="${k}" ${k === by ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
       ${narrowed ? `<span class="muted small">${list.length} von ${all.length} Songs</span>` : ''}
-      ${fsel[0] || by !== 'title' ? '<button class="btn ghost" id="sReset">Zurücksetzen</button>' : ''}
+      ${fsel[0] || by !== 'title' ? '<button class="btn ghost" id="sReset">↺ Zurücksetzen</button>' : ''}
     </div>
     <ul class="songs">${list.map((s) => `
       <li><a href="#/song/${s.id}">
@@ -498,7 +498,7 @@ function viewSong(id) {
         ${s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}
         ${ctx ? `<a class="listctx" href="#/liste/${ctx.list.id}">${esc(ctx.list.name)}${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''}${ctx.block ? ` · ${esc(blockName(ctx.block))}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</a>` : ''}
       </div>
-      <a class="btn prep-only" href="#/bearbeiten/${s.id}">Bearbeiten</a>
+      <a class="btn prep-only" href="#/bearbeiten/${s.id}">✏️ Bearbeiten</a>
     </div>
     ${listenHtml(s)}
     ${shows('wing') ? `<div class="wingbox">
@@ -521,7 +521,7 @@ function viewSong(id) {
       ${part?.tips ? `<div class="tips">${esc(part.tips)}</div>` : ''}
       ${part?.steps?.length ? `<div class="row prep-only" style="margin-top:10px">
         <button class="btn" id="guideBtn">${ui.guide ? 'Anleitung schließen' : `Anleitung am Nord (${part.steps.length} Schritte)`}</button>
-        ${part.lex ? `<a class="btn ghost" href="#/lexikon/${part.lex}">Was ist das für ein Klang?</a>` : ''}</div>` : ''}
+        ${part.lex ? `<a class="btn ghost" href="#/lexikon/${part.lex}">📖 Was ist das für ein Klang?</a>` : ''}</div>` : ''}
       ${ui.guide && part?.steps?.length ? guideHtml(part) : ''}` : ''}
     </div>
 
@@ -531,7 +531,7 @@ function viewSong(id) {
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
-      ${sheet ? `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? 'Fertig' : '✎<span class="lbl-long"> Im Blatt ändern</span>'}</button>` : ''}
+      ${sheet ? `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? '✓ Fertig' : '✏️<span class="lbl-long"> Im Blatt ändern</span>'}</button>` : ''}
       ${sheet && !ui.mark ? '<button class="btn prep-only" id="tidyBtn" title="Zeilen ordnen: wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">↵<span class="lbl-long"> Zeilen ordnen</span></button>' : ''}
       ${shows('metro') ? (s.bpm ? `<button class="btn metrobtn ${metroOn(s) ? 'primary' : ''}" id="metroBtn" title="Metronom ein/aus">♩ ${s.bpm}</button>`
         : `<a class="btn ghost prep-only" href="#/bearbeiten/${s.id}" title="Für das Metronom fehlt das Tempo">♩ Tempo fehlt</a>`) : ''}
@@ -760,7 +760,7 @@ function openMarkBox(s, ln) {
     <div class="row">${chips.map((c) => `<span class="chip" data-chip="${esc(c)}">${esc(c)}</span>`).join('')}</div>
     <input type="text" id="markText" value="${esc(cur)}" placeholder="z. B. M 24 Orgel  oder  Synth AN">
     <div class="row"><button class="btn ${isSwitch ? 'primary' : ''}" id="markSet">${isSwitch ? 'Ändern' : 'Wechsel setzen'}</button>
-      ${isSwitch ? '<button class="btn danger" id="markDel">Entfernen</button>' : ''}</div>`;
+      ${isSwitch ? '<button class="btn danger" id="markDel">🗑 Entfernen</button>' : ''}</div>`;
   // Abschnitts-Überschrift angetippt: oben zusätzlich der Ablauf (wer singt, Solo, Effekt) – gehört zum Song,
   // gilt für alle Musiker und geht im Band-Paket mit (seit 0.1.43)
   const secIdx = !isSwitch && ln.classList.contains('sec') ? [...document.querySelectorAll('#sheet .ln.sec')].indexOf(ln) : -1;
@@ -776,7 +776,7 @@ function openMarkBox(s, ln) {
         <label class="flrow"><span>${l}</span><input type="text" data-ff="${f}" list="fl-${f}" value="${esc(slot.row[f] || '')}" autocapitalize="words"></label>
         ${sug[f].length ? `<div class="row flchips">${flowChips(f)}</div>` : ''}`).join('')}
       ${flowLists(sug)}
-      <div class="row"><button class="btn primary" id="flowSave">Ablauf speichern</button></div>
+      <div class="row"><button class="btn primary" id="flowSave">💾 Ablauf speichern</button></div>
     </div>` : '';
   const box = document.createElement('div');
   box.className = 'markbox card stack';
@@ -786,7 +786,7 @@ function openMarkBox(s, ln) {
       <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen – steht der Cursor in einem Akkord, wird er ersetzt. Die roten Knöpfe (Intro, Verse, Chorus …) setzen einheitliche Abschnitts-Überschriften: Sie füllen eine leere Zeile, ersetzen eine vorhandene Überschrift oder kommen als neue Zeile über die Zeile mit dem Cursor. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
     <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
     <textarea id="lineText" rows="${Math.max(BLOCK_LINES, blk.end - blk.start)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(blk.raw)}</textarea>
-    <div class="row"><button class="btn primary" id="lineSave">Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
+    <div class="row"><button class="btn primary" id="lineSave">💾 Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
     <details><summary>⇄ Soundwechsel vor dieser Zeile setzen</summary><div class="stack" style="margin-top:10px">${switchForm}</div></details>`;
   // Blattzeilen, die im Feld stehen oder schon standen, sind ausgeblendet. Ihre Nummern (data-src) gelten für den
   // Stand beim Öffnen; delta = wie viele Zeilen seitdem dazugekommen (+) oder weggefallen (−) sind.
@@ -1125,7 +1125,7 @@ function viewEdit(id) {
 
   shell('songs', `
     <div class="row"><a class="btn ghost" href="${backHash}">◀ Zurück</a><span style="flex:1"></span>
-      <button class="btn danger" id="del">Song löschen</button></div>
+      <button class="btn danger" id="del">🗑 Song löschen</button></div>
     <h1>Song bearbeiten</h1>
     <div class="card stack">
       <div class="grid2">
@@ -1192,7 +1192,7 @@ function viewEdit(id) {
             </div>`).join('')}
             <button class="btn" data-addstep="${pi}">+ Schritt</button>
           </div></details>
-        <div class="row"><button class="btn danger ghost" data-delpart="${pi}">Teil entfernen</button></div>
+        <div class="row"><button class="btn danger ghost" data-delpart="${pi}">🗑 Teil entfernen</button></div>
       </div>`).join('')}
     <button class="btn" id="addPart">+ Sound-Teil (z. B. Refrain)</button>
 
@@ -1201,16 +1201,16 @@ function viewEdit(id) {
     <div class="card tablelike">${(s.sheets || []).map((v) => `
       <div><input type="radio" name="act" value="${v.id}" ${sheet && v.id === sheet.id ? 'checked' : ''} style="width:22px;height:22px;margin-top:10px">
         <div style="flex:1"><b>${esc(v.name)}</b><div class="small muted">${fmtDate(v.created)}</div></div>
-        <button class="btn" data-editsheet="${v.id}">Als neue Version bearbeiten</button>
+        <button class="btn" data-editsheet="${v.id}">✏️ Als neue Version bearbeiten</button>
         <button class="btn ghost danger" data-delsheet="${v.id}">✕</button></div>`).join('') || '<div class="muted">Noch keine Version.</div>'}
     </div>
     <div id="sheetEditor"></div>
     <div class="row" style="margin-top:10px">
       ${sheet ? '<button class="btn" id="tidySheet" title="Wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">↵ Zeilen ordnen</button>' : ''}
-      <button class="btn" id="pasteSheet">Leadsheet einfügen</button>
-      ${sheet ? '<button class="btn" id="exportSheet">Als ChordPro exportieren</button>' : ''}
+      <button class="btn" id="pasteSheet">📥 Leadsheet einfügen</button>
+      ${sheet ? '<button class="btn" id="exportSheet">📄 Als ChordPro exportieren</button>' : ''}
     </div>
-    <div class="row" style="margin:24px 0"><a class="btn primary" href="${backHash}">Fertig</a></div>`);
+    <div class="row" style="margin:24px 0"><a class="btn primary" href="${backHash}">✓ Fertig</a></div>`);
 
   const bind = (sel, fn) => { const el = $(sel); if (el) el.onchange = fn; };
   bind('#f-title', (e) => { s.title = e.target.value.trim() || s.title; persist(); });
@@ -1316,7 +1316,7 @@ function viewEdit(id) {
   const openEditor = (text, title) => {
     $('#sheetEditor').innerHTML = `<div class="card stack" style="margin-top:12px"><b>${esc(title)}</b>
       <textarea id="sheetText" spellcheck="false">${esc(text)}</textarea>
-      <div class="row"><button class="btn primary" id="saveSheet">Als neue Version speichern</button><button class="btn ghost" id="cancelSheet">Abbrechen</button></div></div>`;
+      <div class="row"><button class="btn primary" id="saveSheet">💾 Als neue Version speichern</button><button class="btn ghost" id="cancelSheet">Abbrechen</button></div></div>`;
     // Akkord-Knöpfe fest über der Tastatur, solange das Textfeld aktiv ist
     const ta = $('#sheetText');
     const pad = floatChordPad(ta, { text: () => ta.value, key: () => s.key || '' });
@@ -1364,7 +1364,7 @@ function openTidy(s, sheet, done, cancel = null) {
       <div><div class="lbl">Vorher</div><div class="sheet">${renderSheet(sheet.text, opt)}</div></div>
       <div><div class="lbl">Nachher</div><div class="sheet" id="tidyAfter">${renderSheet(r.text, opt)}</div></div>
     </div>
-    <div class="row"><button class="btn primary" id="saveTidy">Als neue Fassung speichern</button><button class="btn ghost" id="cancelTidy">Abbrechen</button></div></div>`;
+    <div class="row"><button class="btn primary" id="saveTidy">💾 Als neue Fassung speichern</button><button class="btn ghost" id="cancelTidy">Abbrechen</button></div></div>`;
   const marks = new Set(r.marks);
   box.querySelectorAll('#tidyAfter [data-src]').forEach((el) => { if (marks.has(+el.dataset.src)) el.classList.add('tidied'); });
   $('#cancelTidy').onclick = () => { box.innerHTML = ''; if (cancel) cancel(); };
@@ -1482,7 +1482,7 @@ function importPreview(items) {
       </div>
       <label class="f"><span>Zuordnen zu</span><select data-target="${i}">${opts(it.target)}</select></label>
     </div>`).join('')}
-    <div class="row"><button class="btn primary" id="doImp">Importieren</button><button class="btn ghost" id="cancelImp">Abbrechen</button></div>
+    <div class="row"><button class="btn primary" id="doImp">📥 Importieren</button><button class="btn ghost" id="cancelImp">Abbrechen</button></div>
   </div>`;
 }
 
@@ -1534,7 +1534,7 @@ function viewShare() {
       <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ bleibt immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
       <p class="small muted" style="margin:0">Die Kollegen sehen beim Einspielen, was sich bei ihnen ändert, und können einzelne Werte behalten.
         Blätter gehen nur mit, wenn du sie unten anhakst: <b id="shBandSheets"></b>.</p>
-      <div class="row"><button class="btn primary" id="shBand">Band-Paket erstellen</button>${shareBtn('shBandShare', 'x.json', 'application/json')}</div>
+      <div class="row"><button class="btn primary" id="shBand">📦 Band-Paket erstellen</button>${shareBtn('shBandShare', 'x.json', 'application/json')}</div>
     </div>
 
     <h2>Paket erstellen</h2>
@@ -1556,8 +1556,8 @@ function viewShare() {
       <label class="row nord-only" style="flex-wrap:nowrap"><input type="checkbox" id="shSounds" ${sh.sounds ? 'checked' : ''} style="width:22px;height:22px;flex:none">
         <span>Meine Nord-Sounds und Soundwechsel-Balken mitgeben <span class="muted small">(für Kollegen am Keyboard; sonst geht nur das Blatt mit)</span></span></label>
       <div class="row"><b id="shCount"></b></div>
-      <div class="row"><button class="btn primary" id="shPack">Paket erstellen</button>${shareBtn('shPackShare', 'x.json', 'application/json')}</div>
-      <div class="row"><button class="btn" id="shCho">Als ChordPro-Datei (für OnSong)</button>${shareBtn('shChoShare', 'x.chopro', 'text/plain')}</div>
+      <div class="row"><button class="btn primary" id="shPack">📦 Paket erstellen</button>${shareBtn('shPackShare', 'x.json', 'application/json')}</div>
+      <div class="row"><button class="btn" id="shCho">📄 Als ChordPro-Datei (für OnSong)</button>${shareBtn('shChoShare', 'x.chopro', 'text/plain')}</div>
       <p class="small muted" style="margin:0">Das Paket ist eine Datei – verschicke sie per AirDrop, Mail oder iCloud${canShareFile('x.json', 'application/json') ? ' („Teilen …“ öffnet dafür gleich das Teilen-Menü)' : ''}. Mitgegeben wird jeweils die aktive Fassung des Blatts.</p>
     </div>`);
   const count = () => {
@@ -1701,7 +1701,7 @@ function viewPackage() {
     <div class="stack">${pkg.items.map((it, i) => (quiet(it, i) ? '' : card(it, i))).join('')}
       ${quietOnes.length ? `<details class="card"><summary>${quietOnes.length} ${quietOnes.length === 1 ? 'Song' : 'Songs'} sicher erkannt, nichts zu tun</summary>
         <p class="small muted">${quietOnes.map((it) => esc(it.song.title)).join(' · ')}</p></details>` : ''}
-      <div class="row"><button class="btn primary" id="pkDo">Einspielen</button><button class="btn ghost" id="pkCancel">Abbrechen</button></div>
+      <div class="row"><button class="btn primary" id="pkDo">📥 Einspielen</button><button class="btn ghost" id="pkCancel">Abbrechen</button></div>
     </div>`);
   app.querySelectorAll('[data-inc]').forEach((c) => c.onchange = () => { pkg.items[+c.dataset.inc].include = c.checked; keepY(viewPackage); });
   app.querySelectorAll('[data-target]').forEach((c) => c.onchange = () => { pkg.items[+c.dataset.target].target = c.value; keepY(viewPackage); });
@@ -1812,7 +1812,7 @@ function missingHtml(l) {
   if (!found.length) return '<div class="card missing prep-only small muted">✓ Alle Songs dieser Liste haben Stimmung, Lead-Gesang, Dauer, Tempo und Tonart.</div>';
   return `<div class="card missing prep-only">
     <div class="row"><b>Fehlende Angaben</b>${found.map((x) => `<span class="chip ${open === x ? 'on' : ''}" data-miss="${x.k}">${x.list.length} ${x.label}</span>`).join('')}
-      <a class="btn" href="#/eintragen" id="fillFrom" title="Alle Songs dieser Liste mit Lücken in einer Tabelle">In Tabelle eintragen</a></div>
+      <a class="btn" href="#/eintragen" id="fillFrom" title="Alle Songs dieser Liste mit Lücken in einer Tabelle">📝 In Tabelle eintragen</a></div>
     ${open ? `<div class="row misslist">${open.list.map((s) => `<a class="chip" href="#/bearbeiten/${s.id}" data-medit="${s.id}">✎ ${esc(s.title)}</a>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -1837,10 +1837,10 @@ function viewLists() {
   shell('lists', `
     <div class="row" style="margin-bottom:12px">
       <h1 style="margin:0;flex:1">Setlisten</h1>
-      <button class="btn primary prep-only" id="newGig">+ Auftritt</button>
-      <button class="btn prep-only" id="newProbe">+ Probe</button>
+      <button class="btn primary prep-only" id="newGig">+ 🎤 Auftritt</button>
+      <button class="btn prep-only" id="newProbe">+ 🥁 Probe</button>
       <!-- ohne accept-Filter, siehe Import: iOS graut .chopro sonst aus -->
-      <label class="btn prep-only">Aus Setlisten-Datei übernehmen<input type="file" id="listFile" hidden></label>
+      <label class="btn prep-only">📥 Aus Setlisten-Datei übernehmen<input type="file" id="listFile" hidden></label>
       <a class="btn prep-only" href="#/packliste" title="Was du zum Auftritt mitnimmst – zum Abhaken">🎒 Packliste</a>
       <a class="btn prep-only" href="#/technik" title="Kanalliste und Bühnenplan für den Aufbau – geht im Band-Paket mit">🎚 Technik</a>
     </div>
@@ -1954,8 +1954,8 @@ function viewList(id) {
 
   shell('lists', `
     <div class="row"><a class="btn ghost" href="#/listen">◀ Setlisten</a><span style="flex:1"></span>
-      <button class="btn prep-only" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">Kopie anlegen</button>
-      <button class="btn danger prep-only" id="delList">Liste löschen</button></div>
+      <button class="btn prep-only" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">⧉ Kopie anlegen</button>
+      <button class="btn danger prep-only" id="delList">🗑 Liste löschen</button></div>
     <div class="prep-only card stack" style="margin-top:12px">
       <div class="grid2">
         <label class="f"><span>Name</span><input type="text" id="l-name" value="${esc(l.name)}"></label>
@@ -1990,13 +1990,13 @@ function viewList(id) {
       <div class="card stack">
         <p class="small muted" style="margin:0">Speichert die Reihenfolge von jetzt als Kopie, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. Du arbeitest danach normal weiter und kannst jeden Stand zurückholen.</p>
         <div class="row"><input type="text" id="snapName" placeholder="Stand ${esc(fmtDate(new Date().toISOString()))}" style="flex:1;min-width:200px">
-          <button class="btn primary" id="snapBtn">Stand festhalten</button></div>
+          <button class="btn primary" id="snapBtn">📌 Stand festhalten</button></div>
         ${(l.snapshots || []).map((x) => `
           <div class="snap"><div style="flex:1"><b>${esc(x.name)}</b><div class="small muted">${fmtDate(x.created)} · ${x.items.filter((it) => it.type === 'song' && getSong(it.id)).length} Songs</div>
             ${ui.snapOpen === x.id ? `<ol class="small">${x.items.map((it) => (it.type === 'break' ? `<li class="muted" style="list-style:none">⏸ ${esc(it.name || 'Pause')}</li>`
               : it.type === 'block' ? `<li class="muted" style="list-style:none">▦ ${esc(blockName(it))}</li>` : (getSong(it.id) ? `<li>${esc(getSong(it.id).title)}</li>` : ''))).join('')}</ol>` : ''}</div>
-            <button class="btn ghost" data-snapshow="${x.id}">${ui.snapOpen === x.id ? 'Zuklappen' : 'Ansehen'}</button>
-            <button class="btn" data-snapback="${x.id}">Zurückholen</button>
+            <button class="btn ghost" data-snapshow="${x.id}">${ui.snapOpen === x.id ? '▴ Zuklappen' : '👁 Ansehen'}</button>
+            <button class="btn" data-snapback="${x.id}">↩ Zurückholen</button>
             <button class="btn ghost danger" data-snapdel="${x.id}">✕</button></div>`).join('')}
       </div>
     </div>`);
@@ -2161,7 +2161,7 @@ function viewPack() {
     const n = g.items.filter((x) => x.done).length;
     return `<div class="card stack pkgroup">
       ${edit ? `<div class="row"><input type="text" data-pkgname="${g.id}" value="${esc(g.name)}" placeholder="Name der Gruppe, z. B. Keyboard" style="flex:1;min-width:0;font-weight:700">
-          <button class="btn ghost danger" data-pkgdel="${g.id}">Gruppe löschen</button></div>`
+          <button class="btn ghost danger" data-pkgdel="${g.id}">🗑 Gruppe löschen</button></div>`
         : `<div class="row"><b style="flex:1">${esc(g.name || 'Ohne Namen')}</b><span class="muted small">${n} von ${g.items.length}</span></div>`}
       <div class="pklist">${g.items.map((x) => item(g, x)).join('') || '<span class="muted small">Noch keine Einträge.</span>'}</div>
       ${edit ? `<input type="text" data-pkadd="${g.id}" placeholder="+ Eintrag, z. B. Netzteil, Sustain-Pedal … (Enter)" autocomplete="off">` : ''}
@@ -2171,8 +2171,8 @@ function viewPack() {
     <div class="row"><a class="btn ghost" href="#/listen">◀ Setlisten</a></div>
     <div class="row" style="margin:8px 0 6px">
       <h1 style="margin:0;flex:1;white-space:nowrap">🎒 Packliste</h1>
-      ${all.length && !edit ? `<button class="btn" id="pkReset">Alle Haken zurücksetzen</button>` : ''}
-      <button class="btn ${edit ? 'primary' : ''}" id="pkEdit">${edit ? 'Fertig' : 'Bearbeiten'}</button>
+      ${all.length && !edit ? `<button class="btn" id="pkReset">↺ Alle Haken zurücksetzen</button>` : ''}
+      <button class="btn ${edit ? 'primary' : ''}" id="pkEdit">${edit ? '✓ Fertig' : '✏️ Bearbeiten'}</button>
     </div>
     <p class="muted" style="margin-top:0">Deine eigene Liste für den Auftritt – nur auf deinen Geräten, sie geht nicht im Band-Paket mit.
       ${all.length ? `<b class="${got === all.length ? 'pkall' : ''}">${got === all.length ? '✓ Alles eingepackt' : `${got} von ${all.length} eingepackt`}</b>` : ''}</p>
@@ -2254,7 +2254,7 @@ function viewTech() {
     <div class="row"><a class="btn ghost" href="#/listen">◀ Setlisten</a></div>
     <div class="row" style="margin:8px 0 6px">
       <h1 style="margin:0;flex:1;white-space:nowrap">🎚 Technik</h1>
-      <button class="btn prep-only ${edit ? 'primary' : ''}" id="techEdit">${edit ? 'Fertig' : 'Bearbeiten'}</button>
+      <button class="btn prep-only ${edit ? 'primary' : ''}" id="techEdit">${edit ? '✓ Fertig' : '✏️ Bearbeiten'}</button>
     </div>
     <p class="muted" style="margin-top:0">Kanalliste und Bühnenplan für euren Aufbau. Gehört der ganzen Band und geht im Band-Paket mit.</p>
     <h2>Kanalliste</h2>
@@ -2307,7 +2307,7 @@ async function fillStaende(all = false) {
   const label = (x) => (x.kind === 'tag' ? `Stand vom ${fmtDate(x.at)}` : `${x.reason || 'Vorher'} · ${fmtDate(x.at)}`);
   box.innerHTML = shown.map((x) => `
     <div class="standrow"><div><b>${esc(label(x))}</b><div class="small muted">${x.songs} ${x.songs === 1 ? 'Song' : 'Songs'}, ${x.lists} ${x.lists === 1 ? 'Setliste' : 'Setlisten'}</div></div>
-      <button class="btn" data-standback="${esc(x.id)}">Zurückholen</button></div>`).join('')
+      <button class="btn" data-standback="${esc(x.id)}">↩ Zurückholen</button></div>`).join('')
     + (list.length > shown.length ? `<button class="btn ghost" id="standAll">Alle ${list.length} Stände zeigen</button>` : '');
   const more = $('#standAll'); if (more) more.onclick = () => fillStaende(true);
   box.querySelectorAll('[data-standback]').forEach((b) => b.onclick = async () => {
@@ -2407,7 +2407,7 @@ function viewIntro(arg) {
         ${step > 1 ? `<a class="btn" href="#/einweisung/${step - 1}">◀ Zurück</a>` : ''}
         <span style="flex:1"></span>
         ${step < INTRO_STEPS ? `<a class="btn ghost" href="#/">Überspringen</a><a class="btn primary" href="#/einweisung/${step + 1}">Weiter ▶</a>`
-          : '<a class="btn primary" href="#/">Fertig – zur App</a>'}
+          : '<a class="btn primary" href="#/">✓ Fertig – zur App</a>'}
       </div>
     </div>`);
   if (step === 1) {
@@ -2481,9 +2481,9 @@ function viewReport() {
         <label class="row"><input type="checkbox" id="rpInfo" ${d.info ? 'checked' : ''} style="width:22px;height:22px"> Technische Angaben anhängen <span class="small muted">(hilft, Fehler zu finden)</span></label>
         <pre class="rpinfo" id="rpPrev"></pre>
         <div class="row">
-          ${canShare ? '<button class="btn primary" id="rpShare">Teilen …</button>' : ''}
-          <button class="btn${canShare ? '' : ' primary'}" id="rpMail">Per Mail</button>
-          <button class="btn" id="rpCopy">Text kopieren</button>
+          ${canShare ? '<button class="btn primary" id="rpShare">📤 Teilen …</button>' : ''}
+          <button class="btn${canShare ? '' : ' primary'}" id="rpMail">✉️ Per Mail</button>
+          <button class="btn" id="rpCopy">⧉ Text kopieren</button>
           <span style="flex:1"></span>
           <button class="btn ghost" id="rpClear">Leeren</button>
         </div>
@@ -2563,7 +2563,7 @@ function viewSettings() {
         <div class="small muted" style="margin-top:4px">Mehrere möglich, z. B. Keyboard + Gesang. Angezeigt wird alles, was eine der Rollen braucht.</div></div>
       <div><b>Anzeigen</b><div class="row" style="margin-top:6px">
         ${Object.entries(SHOW).map(([k, name]) => `<span class="chip ${shows(k) ? 'on' : ''}" data-show="${k}">${shows(k) ? '✓ ' : ''}${name}</span>`).join('')}</div></div>
-      <div class="row"><a class="btn" href="#/einweisung">Kurzeinweisung ansehen</a><a class="btn" href="#/melden">Fehler oder Wunsch melden</a></div>
+      <div class="row"><a class="btn" href="#/einweisung">❔ Kurzeinweisung ansehen</a><a class="btn" href="#/melden">💬 Fehler oder Wunsch melden</a></div>
     </div>
 
     ${shows('mine') ? '<h2>Mein Sound</h2><div class="card stack" id="rigCard"></div>' : ''}
@@ -2635,10 +2635,10 @@ function viewSettings() {
       <label class="f"><span>Zusatz im Dateinamen <span class="muted">(z. B. „iPad“ oder „PC“ – merkt sich dieses Gerät)</span></span>
         <input type="text" id="set-bktag" value="${esc(st.backupTag || '')}" placeholder="z. B. iPad" maxlength="40" autocomplete="off"></label>
       <div class="small muted" style="margin-top:4px">Dateiname: <code id="bkName">${esc(backupFileName(st.backupTag))}</code></div>
-      <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>Sicherung speichern</button>${['broken', 'access'].includes(storageProblem()) ? '' : shareBtn('expShare', 'x.json', 'application/json')}
-        <label class="btn">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
-        <button class="btn" id="expCho">Alle Leadsheets als ChordPro</button></div>
-      ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${prev.songs} Songs, ${prev.lists} ${prev.lists === 1 ? 'Liste' : 'Listen'} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">Diesen Stand zurückholen</button></div>` : ''}
+      <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>💾 Sicherung speichern</button>${['broken', 'access'].includes(storageProblem()) ? '' : shareBtn('expShare', 'x.json', 'application/json')}
+        <label class="btn">📥 Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
+        <button class="btn" id="expCho">📄 Alle Leadsheets als ChordPro</button></div>
+      ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${prev.songs} Songs, ${prev.lists} ${prev.lists === 1 ? 'Liste' : 'Listen'} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">↩ Diesen Stand zurückholen</button></div>` : ''}
     </div>
 
     <h2>Automatische Stände</h2>
@@ -2650,7 +2650,7 @@ function viewSettings() {
     <h2 class="nord-only">Startdaten</h2>
     <div class="card stack nord-only">
       <p class="small muted" style="margin:0">Fehlende Start-Songs wieder ergänzen und Soundvorschläge für Songs nachtragen, die noch keinen haben. Optional die Soundvorschläge der Start-Songs auf den Auslieferungsstand zurücksetzen (Leadsheets bleiben erhalten).</p>
-      <div class="row"><button class="btn" id="seedAdd">Fehlende Start-Songs ergänzen</button><button class="btn danger" id="seedReset">Soundvorschläge zurücksetzen</button></div>
+      <div class="row"><button class="btn" id="seedAdd">Fehlende Start-Songs ergänzen</button><button class="btn danger" id="seedReset">↺ Soundvorschläge zurücksetzen</button></div>
     </div>
 
     <h2>KI-Unterstützung</h2>
@@ -2760,14 +2760,14 @@ function rescueHtml() {
     return `<div class="card stack rescue"><b>Unlesbare Daten retten</b>
       <p class="small muted" style="margin:0">1. Speichere die Rettungsdatei und hebe sie auf, vielleicht lässt sich daraus noch etwas holen.<br>
         2. Spiele dann deine letzte Sicherung mit „Sicherung einspielen“ ein. Ohne Sicherung kannst du mit den Startdaten neu beginnen.</p>
-      <div class="row"><button class="btn primary" id="rescueSave">Rettungsdatei speichern</button>
+      <div class="row"><button class="btn primary" id="rescueSave">💾 Rettungsdatei speichern</button>
         <button class="btn danger" id="rescueFresh">Mit Startdaten neu beginnen</button></div></div>`;
   }
   if (hasRescue()) {
     return `<div class="card stack rescue"><b>Aufgehobener unlesbarer Stand</b>
       <p class="small muted" style="margin:0">Er belegt Speicherplatz. Lösche ihn erst, wenn wieder alles da ist.</p>
-      <div class="row"><button class="btn" id="rescueSave">Rettungsdatei speichern</button>
-        <button class="btn danger" id="rescueDel">Löschen</button></div></div>`;
+      <div class="row"><button class="btn" id="rescueSave">💾 Rettungsdatei speichern</button>
+        <button class="btn danger" id="rescueDel">🗑 Löschen</button></div></div>`;
   }
   return '';
 }

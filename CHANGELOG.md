@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1.65 – 05.12.2026
+- **Symbole auf den Knöpfen**: Viele Knöpfe zeigen jetzt ein Symbol, damit man die Funktion schneller erkennt. Gleiche Funktion hat überall dasselbe Symbol, zum Beispiel ✏️ Bearbeiten, 💾 Speichern, 📤 Teilen, 📦 Paket, 📥 Einspielen und Importieren, 📄 ChordPro-Datei, 🗑 Löschen, ↩ Zurückholen, ↺ Zurücksetzen und ✓ Fertig.
+  - Ohne Symbol bleiben die Kopfleiste (sie passt am Handy sonst nicht mehr auf den Bildschirm), die Leiste über dem Blatt und „Abbrechen“.
+
 ## 0.1.64 – 05.12.2026
 - **Fehler oder Wunsch melden**: Unter Einstellungen → Mein Profil und unten auf jeder Seite der Hilfe (?) gibt es jetzt „Fehler oder Wunsch melden“.
   - Du wählst Fehler, Wunsch oder Frage und beschreibst kurz, worum es geht.
