@@ -726,6 +726,35 @@ body.phone .lrow .tgt { padding: 6px 6px; font-size: 12px; white-space: normal; 
 /* Fehler oder Wunsch melden (seit 0.1.64) */
 .report textarea { min-height: 150px; width: 100%; font-family: inherit; font-size: 16px; resize: vertical; }
 .report .rpinfo { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg3); color: var(--muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+/* Bedienungsanleitung (seit 0.1.68) */
+.manual h2 { margin-top: 36px; padding-top: 8px; border-top: 1px solid var(--line); }
+.manual h3 { margin: 20px 0 6px; font-size: 17px; }
+.manual p, .manual li, .manual dd { line-height: 1.5; }
+.manual li + li { margin-top: 5px; }
+.manual code { font-size: .9em; padding: 1px 4px; border-radius: 4px; background: var(--bg3); word-break: break-all; }
+.mantoc { margin: 18px 0 8px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+.mantoc ol { margin: 8px 0 0; padding-left: 1.6em; columns: 2; column-gap: 28px; }
+body.phone .mantoc ol { columns: 1; }
+.mantoc li { margin: 0 0 6px; break-inside: avoid; }
+.mantoc a, .mantop a { text-decoration: none; }
+.mantop { margin-top: 14px; font-size: 13px; }
+.manual dl.faq dt { font-weight: 700; margin-top: 12px; }
+.manual dl.faq dd { margin: 3px 0 0 0; color: var(--muted); }
+@media print {
+  @page { margin: 16mm 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  header.top, .noprint, .storebar, .toast, .problem { display: none !important; }
+  main { max-width: none; padding: 0 !important; margin: 0 !important; }
+  .manual { max-width: none; font-size: 11pt; }
+  .manual *, .manual a { color: #000 !important; background: transparent !important; }
+  .manual .muted, .manual dl.faq dd { color: #333 !important; }
+  .manual code { border: 1px solid #bbb; }
+  .mantoc { border: 1px solid #999; break-after: page; }
+  .manchap { break-before: auto; }
+  .manual h2 { break-after: avoid; border-top: 1.5pt solid #000; }
+  .manual h3 { break-after: avoid; }
+  .manual li, .manual dt, .manual dd { break-inside: avoid; }
+}
 .fmood { display: flex; gap: 3px; }
 .fmood button { width: 30px; height: 36px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg3); color: var(--muted); font-weight: 700; cursor: pointer; }
 .fmood button.on { color: #111; border-color: transparent; }

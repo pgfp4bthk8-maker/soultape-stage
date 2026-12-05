@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.68 – 05.12.2026
+- **Bedienungsanleitung**: Die App hat jetzt eine ausführliche Anleitung mit 16 Kapiteln, vom Einrichten über Songs, Leadsheets und Setlisten bis zur Sicherung. Dazu kommen ein Kapitel für jede Rolle, häufige Fragen und Begriffe.
+  - Du findest sie unter Einstellungen → Mein Profil → „📖 Bedienungsanleitung“ und unten auf jeder Seite der Kurzeinweisung (?).
+  - Das Inhaltsverzeichnis springt direkt zum Kapitel. Die Anleitung funktioniert auch ohne Internet.
+  - „📄 Als PDF sichern / drucken“ öffnet das Druck-Menü. Auf iPad und iPhone sicherst du sie dort über das Teilen-Symbol in „Dateien“ oder schickst sie per WhatsApp oder Mail weiter. Gedruckt ist sie hell und ohne Knöpfe, etwa 16 Seiten.
+  - Die Anleitung gehört zur App. Nach jedem Update ist sie auf dem neuen Stand.
+
 ## 0.1.67 – 05.12.2026
 - Kurzeinweisung genauer:
   - Die Sprungknöpfe über dem Blatt (Intro, Verse, Chorus …) gibt es nur in der Vorbereitung. Auf der Bühne sind sie ausgeblendet, das steht jetzt dabei.

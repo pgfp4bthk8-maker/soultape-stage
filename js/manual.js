@@ -1,0 +1,377 @@
+// Bedienungsanleitung (seit 0.1.68). Am 05.12.2026 mit dem Nutzer entschieden: als Seite in der App (#/anleitung),
+// offline verfügbar, „Als PDF sichern / drucken“ über das Druck-Menü des Geräts. Gehört zur App-Version –
+// ändert sich die Bedienung, diesen Text mitziehen (wie die Kurzeinweisung in viewIntro()).
+// Keine Namen, keine Songtexte: Beispiele nur mit Rollen und ausgedachten Zeilen.
+
+/** Kapitel: { id, title, html }. Reine Inhalte, die Seite baut viewManual() in js/app.js. */
+export const MANUAL = [
+  {
+    id: 'ueberblick', title: 'Überblick',
+    html: `
+<p>SoulTape Stage ist die App der Band für Leadsheets, Setlisten und den Ablauf der Songs. Sie läuft auf iPad, iPhone, Android-Handy und PC – im Browser oder als App vom Home-Bildschirm – und funktioniert auch <b>ohne Internet</b>.</p>
+<h3>Zwei Modi</h3>
+<ul>
+  <li><b>Vorbereitung</b> – zu Hause und in der Probe: Songs anlegen, Blätter importieren und korrigieren, Setlisten bauen, Pakete austauschen, Einstellungen.</li>
+  <li><b>Bühne</b> – beim Auftritt: nur lesen, blättern und durch die Setliste gehen. Bearbeiten, Einstellungen und Hinweise sind ausgeblendet, damit nichts aus Versehen passiert. Es erscheinen keine Pop-ups.</li>
+</ul>
+<p>Umgeschaltet wird mit dem Knopf <b>oben rechts</b> („Vorbereitung“ bzw. „Bühne“).</p>
+<h3>Wo liegen meine Daten?</h3>
+<p>Alles, was du einträgst, liegt <b>nur auf deinem Gerät</b>. Es gibt keinen Server und kein Konto. Deshalb gilt:</p>
+<ul>
+  <li>Austausch mit der Band läuft über Dateien (<b>Band-Paket</b>), die ihr euch per WhatsApp, Mail oder AirDrop schickt.</li>
+  <li>Vor Datenverlust schützt dich nur die <b>Sicherung</b> – eine Datei, die du regelmäßig speicherst (siehe Kapitel „Sicherung und Stände“).</li>
+  <li>Songtexte bleiben bei dir. Sie gehen nur mit, wenn du ein Blatt ausdrücklich in ein Paket packst.</li>
+</ul>
+<h3>Hilfe in der App</h3>
+<p>Das runde <b>?</b> oben öffnet die Kurzeinweisung (3 Schritte). Von dort und unter Einstellungen → Mein Profil kommst du zu dieser Anleitung und zu „💬 Fehler oder Wunsch melden“.</p>`,
+  },
+  {
+    id: 'einrichten', title: 'Einrichten',
+    html: `
+<h3>Als App installieren</h3>
+<ul>
+  <li><b>iPad und iPhone:</b> Die Adresse der App in <b>Safari</b> öffnen → Teilen-Symbol (Kästchen mit Pfeil nach oben) → „Zum Home-Bildschirm“.</li>
+  <li><b>Android:</b> In <b>Chrome</b> öffnen → Menü ⋮ oben rechts → „Zum Startbildschirm hinzufügen“ bzw. „App installieren“.</li>
+  <li><b>PC:</b> einfach im Browser öffnen.</li>
+</ul>
+<p>Danach startet die App wie eine normale App und funktioniert auch offline. Wichtig: Die Daten der installierten App und die im Browser sind auf dem iPad <b>getrennt</b>. Bleib bei einem von beiden – am besten bei der installierten App.</p>
+<h3>Updates</h3>
+<p>Neue Versionen lädt die App still im Hintergrund, sobald Internet da ist. Aktiv werden sie beim nächsten Start. Auf der Bühne und in einem geöffneten Song lädt die App nie neu. Die aktuelle Version steht ganz unten in den Einstellungen, auf iPad und PC auch oben in der Leiste (z. B. „v0.1.68“).</p>
+<h3>Erster Start: Profil und Rolle</h3>
+<p>Beim ersten Start erscheint ein Begrüßungsbildschirm mit „Kurzeinweisung“ und „Weiter zur App“. Er kommt so lange wieder, bis du einen Namen eingetragen hast.</p>
+<ul>
+  <li><b>Name:</b> steht auf Paketen, die du verschickst, und auf Meldungen.</li>
+  <li><b>Rolle:</b> Keyboard, Gesang, Gitarre, Bass, Schlagzeug oder Mischpult – <b>mehrere möglich</b> (z. B. Keyboard + Gesang). Die Rolle stellt ein, was du siehst.</li>
+  <li><b>Anzeigen:</b> Unter Einstellungen → Mein Profil schaltest du jeden Punkt einzeln an oder aus: Akkorde im Blatt, Nord-Sounds und Anleitungen, Metronom, Ablauf, Wing-Snapshot, Mein Sound.</li>
+</ul>
+<h3>Songs von der Band holen</h3>
+<p>Die gemeinsame Songliste und die Setlisten bekommst du als <b>Band-Paket</b> (eine Datei mit der Endung <code>.json</code>). Speichere sie in „Dateien“ und wähle sie unter Songliste → „📤 Songs teilen“ → <b>Paket einspielen</b> aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts ohne dein Zutun. Mehr dazu im Kapitel „Austausch in der Band“.</p>
+<h3>Deine eigenen Blätter</h3>
+<p>Jeder Musiker hat pro Song sein <b>eigenes Blatt</b> – Akkorde und Text unterscheiden sich je nach Instrument und Stimme. Deine Blätter holst du über „📥 Leadsheets importieren“ in die App, z. B. als ChordPro-Export aus OnSong (siehe Kapitel „Leadsheets“).</p>`,
+  },
+  {
+    id: 'songliste', title: 'Die Songliste',
+    html: `
+<p>Die Songliste ist die Startseite („Songs“ oben in der Leiste).</p>
+<ul>
+  <li><b>Suchen:</b> Titel, Interpret oder <b>Songnummer</b> ins Suchfeld tippen.</li>
+  <li><b>Zeigen:</b> grenzt die Liste ein, z. B. „Ohne Leadsheet“, „Ohne Hörbeispiel“, „Mit fehlenden Angaben“, nach Stimmung oder Schlagwort.</li>
+  <li><b>Sortieren:</b> nach Titel, Songnummer, Interpret, Tonart, Tempo, Stimmung oder Dauer. „↺ Zurücksetzen“ stellt beides zurück. Die Auswahl gilt, solange die App offen ist.</li>
+  <li><b>„+ Song“</b> legt einen neuen, leeren Song an.</li>
+  <li><b>„📝 Schnell eintragen“</b> zeigt alle Songs als Tabelle: Stimmung, Lead-Gesang, Chor, Tempo, Dauer und Tonart. Jedes Feld wird sofort gespeichert. Enter springt ins gleiche Feld der nächsten Zeile. Mit „nur Songs mit Lücken“ siehst du nur Songs, bei denen noch etwas fehlt.</li>
+  <li><b>„📤 Songs teilen“</b> und <b>„📥 Leadsheets importieren“</b> – siehe die Kapitel dazu.</li>
+</ul>
+<p>Steht über der Liste ein gelber oder roter Hinweis „Sicherung fällig“, tippe darauf, um gleich eine Sicherung zu speichern.</p>
+<p>Eine <b>Dauer in grau-kursiv</b> oder mit „ca.“ ist ein Schätzwert der App (Länge der Originalaufnahme). Sobald du die echte Dauer einträgst, verschwindet der Hinweis.</p>`,
+  },
+  {
+    id: 'song', title: 'Ein Song',
+    html: `
+<p>Antippen eines Songs öffnet ihn. Solange ein Song offen ist, <b>bleibt der Bildschirm an</b>.</p>
+<h3>Oben</h3>
+<ul>
+  <li><b>◀ Titel ▶</b> – zum vorigen und nächsten Song (in Reihenfolge der Setliste, wenn du aus einer Setliste kommst). ⏸ am Weiter-Knopf heißt: danach kommt eine Pause.</li>
+  <li>Interpret, Dauer, Songnummer; je nach Rolle der Nord-Sound, „Mein Sound“ oder der Wing-Snapshot.</li>
+  <li><b>Hörbeispiel</b> (nur Vorbereitung): „▶ Spotify“, „▶ YouTube“ oder „▶ Apple Music“ öffnet die Aufnahme, nach der ihr spielt. Ohne Link bietet die App eine Suche an.</li>
+  <li>Hinweise auf <b>Umbau</b> oder <b>Besetzung</b>, wenn sich gegenüber dem vorigen Song etwas ändert.</li>
+</ul>
+<h3>Die Leiste über dem Blatt</h3>
+<ul>
+  <li><b>Transponieren − / +</b> – in Halbtönen. In der Mitte steht die klingende Tonart; bei 0 steht „Tonart“. Die Einstellung merkt sich die App pro Song.</li>
+  <li><b>♪ Startton</b> – spielt den Grundton der Tonart, zum Einsingen oder Einstimmen. Erscheint, sobald beim Song eine Tonart eingetragen ist.</li>
+  <li><b>A− / A+</b> – Schriftgröße des Blatts (gilt für alle Songs auf diesem Gerät).</li>
+  <li><b>Scrollen − ▶ +</b> – automatisches Scrollen (siehe unten).</li>
+  <li><b>♩</b> – Metronom ein/aus, wenn ein Tempo eingetragen ist. „♩ Tempo fehlt“ führt zum Eintragen.</li>
+  <li><b>✏️ Im Blatt ändern</b> und <b>↵ Zeilen ordnen</b> – nur in der Vorbereitung (Kapitel „Leadsheets“).</li>
+  <li><b>Sprungknöpfe</b> (Intro, Verse, Chorus …) – nur in der Vorbereitung: springen direkt zu einem Abschnitt. Gleiche Abschnitte tragen „(2)“, „(3)“.</li>
+</ul>
+<h3>Blättern</h3>
+<ul>
+  <li><b>Rechts ins Blatt tippen</b> = weiter, <b>links tippen</b> = zurück. Das Blatt gleitet etwa zwei Drittel einer Bildschirmseite. Wie schnell, stellst du unter Einstellungen → Darstellung → „Blättern beim Tippen“ ein (Zügig, Ruhig, Langsam).</li>
+  <li>Normales Wischen geht immer.</li>
+  <li><b>Automatisch scrollen:</b> ▶ startet. Das Grundtempo ist so gewählt, dass das Blatt zum Liedende unten ankommt (ohne eingetragene Dauer nimmt die App 3:30). − und + machen es je 10 % langsamer oder schneller; den Faktor merkt sich die App pro Song. Wischst du zwischendurch, geht es danach von der neuen Stelle weiter.</li>
+</ul>
+<h3>Was im Blatt zu sehen ist</h3>
+<ul>
+  <li><b>Akkorde</b> in Kästchen über der Silbe, auf der sie wechseln. Deutsche (H, B) oder englische (B, Bb) Schreibweise stellst du unter Einstellungen → Darstellung ein.</li>
+  <li><b>Abschnitte</b> (Intro, Strophe, Refrain …) farbig hervorgehoben, ggf. mit Schildern aus dem Ablauf (wer singt, Solo, Effekt).</li>
+  <li><b>Orange</b>: kurze Spielhinweise in Klammern, z. B. „(Lauf)“ oder „(nur Gitarre)“.</li>
+  <li><b>Grau-kursiv</b>: längere Klammertexte – meist Backing-Vocals oder Einwürfe.</li>
+  <li><b>Blau</b>: Akkorde, die die App nicht sicher lesen kann – bitte prüfen.</li>
+  <li><b>Magenta-Balken</b>: Soundwechsel am Keyboard (mit Speicherplatz groß hervorgehoben).</li>
+  <li><b>Blasser Text mit ↻</b>: Wiederholung. Steht im Blatt nur „Chorus“ ohne Text, zeigt die App den letzten Refrain noch einmal. Strophen werden nie kopiert. Dein Blatt bleibt dabei unverändert.</li>
+  <li><b>■ ENDE</b> markiert das Liedende; darunter geht es zum nächsten Song.</li>
+</ul>
+<h3>Metronom</h3>
+<p>Mit eingetragenem Tempo pendelt ein Ball im Takt. <b>Tippen auf die Leiste</b> setzt die Eins – so läuft er ab diesem Schlag mit der Band. Unter Einstellungen → Metronom: Eins hervorheben, Klick hörbar (erst nach einem Tippen, so verlangt es das iPad), Leiste oben oder unten am Bildschirm.</p>`,
+  },
+  {
+    id: 'leadsheets', title: 'Leadsheets',
+    html: `
+<p>Ein <b>Leadsheet</b> (Blatt) ist Text mit Akkorden. Die App liest das Format <b>ChordPro</b> – das, was z. B. OnSong exportiert –, ist dabei aber tolerant: Auch Akkordzeilen über dem Text, Abschnitte als normaler Text („Verse 1“, „(Chorus)“, „Ref.:“) und Taktstriche werden erkannt.</p>
+<h3>Importieren</h3>
+<ol>
+  <li>Songliste → <b>„📥 Leadsheets importieren“</b>.</li>
+  <li>Datei wählen (.chopro, .cho, .txt) oder Text einfügen. Eine Datei darf viele Songs enthalten.</li>
+  <li><b>„Analysieren“</b>: Für jeden Song siehst du Titel, Tonart (oder einen Vorschlag), Abschnitte, Hinweise und ggf. „Bitte prüfen“.</li>
+  <li>Bei <b>„Zuordnen zu“</b> wählt die App einen vorhandenen Song mit ähnlichem Titel oder „➕ Als neuen Song anlegen“. Leere Einträge einer Setliste (Pause, Zugabe) sind abgewählt.</li>
+  <li><b>„📥 Importieren“</b>. Bei vorhandenen Songs kommt das Blatt als <b>neue Fassung</b> dazu – nichts wird überschrieben.</li>
+</ol>
+<p>Tipp für iPad: Wenn sich eine Datei nicht auswählen lässt, liegt sie meist noch in einer anderen App. Erst in „Dateien“ sichern, dann auswählen.</p>
+<h3>Fassungen</h3>
+<p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „✏️ Bearbeiten“ → <b>Leadsheet-Versionen</b> wählst du, welche Fassung aktiv ist, legst mit „✏️ Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „📄 Als ChordPro exportieren“. „📥 Leadsheet einfügen“ nimmt ein Blatt aus der Zwischenablage auf.</p>
+<h3>Im Blatt ändern</h3>
+<p>Für Korrekturen direkt in der Probe: Im Song <b>„✏️ Im Blatt ändern“</b> antippen, dann die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum.</p>
+<ul>
+  <li><b>Akkord-Knöpfe</b> fügen Akkorde an der Cursor-Stelle ein (die Akkorde des Blatts und die passenden der Tonart). Steht der Cursor in einem Akkord, wird er ersetzt.</li>
+  <li><b>Rote Abschnitts-Knöpfe</b> (Intro, Verse, Chorus …) setzen eine Überschrift.</li>
+  <li><b>Steuerkreuz</b> ◀ ▶ bewegt den Cursor, ▲ ▼ wechselt die Zeile – am Rand des Felds wandert das Feld mit.</li>
+  <li>Bei Keyboard-Rolle: <b>Soundwechsel setzen</b> – ein Magenta-Balken an dieser Stelle, z. B. „M 24 Strings“ (Programmwechsel) oder „Synth an“ (Handgriff).</li>
+  <li>Tippst du auf eine <b>Abschnitts-Überschrift</b>, trägst du dort den <b>Ablauf</b> ein (wer singt, Solo, Effekt) – das gilt für die ganze Band.</li>
+  <li>„💾 Speichern“ übernimmt die Änderung. Die erste Änderung legt eine Kopie <b>„Arbeitsfassung“</b> an; das Original bleibt unberührt.</li>
+  <li>„✓ Fertig“ beendet den Ändern-Modus.</li>
+</ul>
+<h3>Zeilen ordnen</h3>
+<p><b>„↵ Zeilen ordnen“</b> bringt unübersichtliche Blätter in Form: wiederholte Akkordfolgen in eigene Zeilen, lange Textzeilen geteilt, Leerzeile vor jedem Abschnitt. Du siehst vorher und nachher nebeneinander (geänderte Zeilen markiert) und speicherst als neue Fassung.</p>
+<h3>Eigene Akkord-Kürzel</h3>
+<ul>
+  <li><b>Zahl nach dem Akkord = Umkehrung:</b> „C-2“ oder „C 2“ = 2. Umkehrung, angezeigt als <b>C/G</b>; „D1“ = 1. Umkehrung = <b>D/F#</b>; „G0“ = Grundstellung.</li>
+  <li><b>Ausnahme:</b> „D2“ oder „A2“ ohne Strich = Akkord mit hinzugefügter None (add2), keine Umkehrung.</li>
+  <li>Andere unbekannte Kürzel bleiben blau („bitte prüfen“).</li>
+</ul>`,
+  },
+  {
+    id: 'bearbeiten', title: 'Song bearbeiten',
+    html: `
+<p>Im Song oben <b>„✏️ Bearbeiten“</b> (nur Vorbereitung). Alles wird beim Tippen gespeichert; „✓ Fertig“ führt zurück.</p>
+<h3>Eckdaten</h3>
+<p>Titel, Interpret, Tonart (z. B. Am, F#, H), <b>Songnummer</b> (zum Zurufen), Dauer (mm:ss), Tempo (BPM = Schläge pro Minute), Taktart, Stimmung, Lead-Gesang, Chor / zweite Stimme, Wing-Snapshot, Schlagworte, Notizen und <b>Hörbeispiel</b>. Für den Link in der Musik-App: Teilen → „Link kopieren“, dann hier einfügen.</p>
+<p>Diese gemeinsamen Angaben gehen im <b>Band-Paket</b> an alle. Stimmung (1 Ballade · 2 ruhig · 3 mittel · 4 flott · 5 Vollgas) und Lead-Gesang nutzt die Setliste für Hinweise und die Stimmungskurve.</p>
+<h3>Ablauf</h3>
+<p>Eine Tabelle: welcher Abschnitt, wer singt, Solo, Effekte. In der Song-Ansicht erscheint das als kleine Schilder an den passenden Abschnitten – in jedem Blatt, auch wenn die Abschnitte dort etwas anders heißen („Strophe 2“ passt zu „Verse 2“). „Abschnitte aus dem Blatt übernehmen“ füllt die Tabelle vor.</p>
+<h3>Besetzung</h3>
+<p>Nur eintragen, was bei diesem Song <b>anders</b> ist als die Stamm-Besetzung (Einstellungen): Mit <b>„Wer spielt mit?“</b> schaltest du Musiker für diesen Song ab; darunter trägst du Wechsel ein, z. B. „Keyboard“ oder „Akustik, Drop D“. Die Setliste zeigt dann, wo zwischen zwei Songs umgebaut wird.</p>
+<h3>Weiteres</h3>
+<ul>
+  <li><b>Mein Sound</b> (Gitarre, Bass) und <b>Sounds</b> (Nord) – siehe Kapitel „Für jede Rolle“.</li>
+  <li><b>Leadsheet-Versionen</b> – siehe „Leadsheets“.</li>
+  <li><b>„🗑 Song löschen“</b> fragt vorher nach.</li>
+</ul>`,
+  },
+  {
+    id: 'setlisten', title: 'Setlisten',
+    html: `
+<p>„Setlisten“ oben in der Leiste. Es gibt <b>Auftritte</b> („+ 🎤 Auftritt“) und <b>Proben</b> („+ 🥁 Probe“), jeweils mit Name und Datum.</p>
+<h3>Songs hinzufügen</h3>
+<ul>
+  <li>Unter <b>„Hinzufügen“</b> die Songnummer oder einen Teil des Titels tippen und <b>Enter</b> drücken – der Song kommt ans Ende. Bei einer Nummer steht genau dieser Song vorn. Das Feld leert sich, du kannst gleich die nächste Nummer tippen.</li>
+  <li><b>„＋ hier einfügen“</b> an einem Block oder einer Pause macht diese Stelle zum Einfügeziel: Neue Songs landen dann am Ende dieses Blocks bzw. direkt vor der Pause. „Stattdessen ans Ende der Liste“ hebt das auf.</li>
+  <li><b>„+ Pause“</b> und <b>„+ Block“</b> kommen ans Ende.</li>
+  <li><b>„📥 Aus Setlisten-Datei übernehmen“</b> übernimmt die Reihenfolge aus einer ChordPro-Datei (z. B. einer OnSong-Setliste).</li>
+</ul>
+<h3>Ordnen</h3>
+<p>Am Griff <b>≡</b> ziehen oder mit <b>▲ ▼</b> verschieben, <b>✕</b> entfernt einen Eintrag aus der Liste (der Song bleibt in der Songliste).</p>
+<h3>Sets, Pausen und Blöcke</h3>
+<ul>
+  <li><b>Pausen</b> teilen den Auftritt in Sets. Jedes Set zeigt seine Spieldauer und eine kleine <b>Stimmungskurve</b>.</li>
+  <li><b>Blöcke</b> sind Überschriften innerhalb eines Sets, z. B. „Ruhiger Block“, „Party-Block“, „Mitsing-Block“ oder „Lead-Block“ (alle Songs mit einem bestimmten Lead-Gesang). Ein Block reicht bis zum nächsten Block oder zur nächsten Pause.</li>
+  <li>Die App prüft Blöcke und zeigt Hinweise, z. B. ein flotter Song im ruhigen Block, ein Gesangswechsel oder ein Umbau innerhalb des Blocks.</li>
+</ul>
+<h3>Hinweise in der Liste</h3>
+<ul>
+  <li>Unter jedem Titel: 🎤 Lead-Gesang, Abweichungen der Besetzung, Tempo, Dauer.</li>
+  <li><b>Umbau-Kasten</b> vor einem Song: wer wechselt das Instrument oder setzt aus. Für Gitarre und Bass: Instrumentwechsel aus „Mein Sound“.</li>
+  <li><b>„Fehlende Angaben“</b>: welche Songs der Liste noch keine Stimmung, kein Tempo, keine Dauer … haben. „📝 In Tabelle eintragen“ öffnet sie gesammelt.</li>
+</ul>
+<h3>Setliste spielen</h3>
+<p><b>„▶ Ab dem ersten Song“</b> öffnet den ersten Song. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive. Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.</p>
+<h3>Stände und Kopien</h3>
+<ul>
+  <li><b>„📌 Stand festhalten“</b> speichert die Reihenfolge von jetzt, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. „👁 Ansehen“ zeigt einen Stand, „↩ Zurückholen“ stellt ihn wieder her.</li>
+  <li><b>„⧉ Kopie anlegen“</b> macht eine neue Liste mit derselben Reihenfolge – praktisch als Vorlage für den nächsten Auftritt.</li>
+  <li><b>„🗑 Liste löschen“</b> fragt vorher nach. Die Songs bleiben erhalten.</li>
+</ul>`,
+  },
+  {
+    id: 'pack-technik', title: 'Packliste und Technik',
+    html: `
+<p>Beide Seiten findest du auf der Setlisten-Übersicht.</p>
+<h3>🎒 Packliste</h3>
+<ul>
+  <li>Deine <b>persönliche</b> Liste fürs Einpacken, in Gruppen wie „Keyboard“, „Kabel“, „Sonstiges“.</li>
+  <li>„✏️ Bearbeiten“: Gruppen und Einträge anlegen (Enter springt zum nächsten Eintrag), umbenennen, mit ▲ nach oben schieben, löschen.</li>
+  <li>Ein Tipp auf einen Eintrag hakt ihn ab; oben steht „2 von 12 eingepackt“. „↺ Alle Haken zurücksetzen“ macht die Liste fürs nächste Mal frisch.</li>
+  <li>Die Packliste reist mit deiner Sicherung, aber nie im Band-Paket.</li>
+</ul>
+<h3>🎚 Technik</h3>
+<ul>
+  <li><b>Kanalliste</b> fürs Mischpult: Kanal, Quelle, Wer, Eingang an der Stagebox, Mikro/DI, Stativ, Notiz. „+ Kanal“ legt eine Zeile an, die Kanalnummer zählt mit. Bei „Wer“ schlägt die App die Namen der Stamm-Besetzung vor.</li>
+  <li><b>Bühnenplan</b> als 3 × 3-Raster aus Sicht des Publikums (hinten / Mitte / vorne × links / Mitte / rechts): in jedes Feld schreiben, wer oder was dort steht.</li>
+  <li>Die Lese-Ansicht zeigt nur Spalten, in denen etwas steht. Kanalliste und Bühnenplan gehören der Band und gehen im <b>Band-Paket</b> mit.</li>
+</ul>`,
+  },
+  {
+    id: 'austausch', title: 'Austausch in der Band',
+    html: `
+<p>Alles läuft über <b>Dateien</b> – es gibt keinen Server. Songliste → <b>„📤 Songs teilen“</b>.</p>
+<h3>Band-Paket</h3>
+<p>„📦 Band-Paket erstellen“ packt die ganze Songliste, alle Setlisten, die Stamm-Besetzung und die Technik in eine Datei. Pro Song gehen die gemeinsamen Angaben mit (Titel, Interpret, Tonart, Dauer, Tempo, Taktart, Ablauf, Wing-Snapshot, Stimmung, Lead-Gesang, Chor, Besetzung, Hörbeispiel, Songnummer). <b>Blätter gehen nur mit, wenn du sie anhakst</b> („Blätter dieser Liste anhaken“ hilft dabei). „Mein Sound“ und die Packliste bleiben immer bei dir; Nord-Sounds nur, wenn du sie anhakst.</p>
+<h3>Paket mit einzelnen Songs</h3>
+<p>Unter „Paket erstellen“ wählst du Songs und Setlisten aus – z. B. um einem Kollegen dein Blatt zu schicken. Als ChordPro-Datei („📄 Als ChordPro-Datei (für OnSong)“) können es auch Kollegen nutzen, die OnSong verwenden.</p>
+<h3>Weitergeben</h3>
+<p>Auf iPad und iPhone öffnet <b>„📤 Teilen …“</b> gleich das Teilen-Menü: AirDrop, WhatsApp, Mail oder „In Dateien sichern“. Ohne diesen Knopf (z. B. Android, PC) speicherst du die Datei und schickst sie selbst weiter.</p>
+<h3>Paket einspielen</h3>
+<ol>
+  <li>Datei in „Dateien“ sichern (aus WhatsApp: Datei antippen → Teilen → „In Dateien sichern“).</li>
+  <li>„📤 Songs teilen“ → oben <b>„Paket einspielen“</b> → Datei wählen.</li>
+  <li>Die <b>Vorschau</b> zeigt jeden Song: neu, Angaben ergänzt oder geändert. Abweichende Angaben werden standardmäßig übernommen; jeden Wert kannst du einzeln behalten. Stamm-Besetzung und Technik lassen sich abwählen.</li>
+  <li>„📥 Einspielen“. Neue Songs werden angelegt. Mitgeschickte Blätter kommen als <b>zusätzliche Fassung</b> „Von &lt;Name&gt;, &lt;Datum&gt;“ dazu – nie aktiv, nie überschreibend. Gleichnamige Setlisten werden aktualisiert, vorher legt die App einen Stand „Vor Paket von …“ ab.</li>
+</ol>
+<p>Wurde das Paket mit einer neueren App-Version erstellt, sagt die App das. Dann zuerst aktualisieren: App mit WLAN öffnen, schließen, wieder öffnen.</p>
+<h3>Songnummern</h3>
+<p>Nummern zum Zurufen („die 17!“) vergibt <b>nur eine Person</b> der Band (Einstellungen → Songnummern). Sie reisen im Band-Paket und werden bei den anderen übernommen, wenn der Song dort noch keine hat.</p>`,
+  },
+  {
+    id: 'sicherung', title: 'Sicherung und Stände',
+    html: `
+<p>Deine Daten liegen nur auf diesem Gerät. Geht das Gerät verloren oder wird der Browser-Speicher gelöscht, hilft nur eine <b>Sicherung</b>.</p>
+<h3>Die Ampel</h3>
+<p>Der Punkt neben „Einstellungen“ (nur in der Vorbereitung):</p>
+<ul>
+  <li><b>Grün</b> – alles gesichert.</li>
+  <li><b>Gelb</b> – seit der letzten Sicherung gibt es Änderungen.</li>
+  <li><b>Rot</b> – seit 7 Tagen ungesichert oder noch nie gesichert.</li>
+</ul>
+<h3>Sicherung speichern</h3>
+<p>Einstellungen → Sicherung &amp; Übertragung → <b>„💾 Sicherung speichern“</b> oder <b>„📤 Teilen …“</b>. Die Datei heißt z. B. <code>soultape-backup-2026-12-05-1930-iPad.json</code>; den Zusatz („iPad“) stellst du dort ein. Lege sie am besten in iCloud Drive oder Google Drive ab – nicht nur auf dem Gerät selbst. Wohin Safari speichert, stellst du in den iPad-Einstellungen ein: Safari → Downloads.</p>
+<h3>Sicherung einspielen</h3>
+<p><b>„📥 Sicherung einspielen“</b> ersetzt Songs und Setlisten dieses Geräts durch die aus der Datei – so bringst du z. B. den Stand vom PC aufs iPad. Gerätebezogene Einstellungen (Schriftgröße, Ansicht, Farben …) bleiben. Ist es die Sicherung einer anderen Person, behältst du dein Profil, „Mein Sound“ und deine Packliste.</p>
+<p>Vorher legt die App den bisherigen Stand beiseite. <b>„↩ Diesen Stand zurückholen“</b> macht das Einspielen rückgängig.</p>
+<h3>Automatische Stände</h3>
+<p>Zusätzlich legt die App selbst Stände ab: einen pro Tag, an dem sich etwas geändert hat (die letzten 14 solcher Tage), und einen direkt vor dem Einspielen eines Pakets oder einer Sicherung. Unter Einstellungen → <b>Automatische Stände</b> holst du einen früheren Stand mit „↩ Zurückholen“ zurück; der jetzige wird vorher selbst abgelegt. Auf der Bühne legt die App keine Stände an.</p>
+<p><b>Wichtig:</b> Auch diese Stände liegen nur auf diesem Gerät. Sie ersetzen die Sicherungsdatei nicht.</p>`,
+  },
+  {
+    id: 'buehne', title: 'Auf der Bühne und im Proberaum',
+    html: `
+<ul>
+  <li>Vor dem Auftritt auf <b>„Bühne“</b> umschalten (Knopf oben rechts). Im Song stehen oben dann nur ◀ Titel ▶ und der Modus-Knopf.</li>
+  <li>Setliste öffnen → „▶ Ab dem ersten Song“. Mit ▶ oben geht es weiter, auch über Pausen.</li>
+  <li>Am Gerät <b>„Nicht stören“</b> einschalten, damit keine Nachrichten aufpoppen. Die App selbst zeigt auf der Bühne keine Hinweise.</li>
+  <li>Der Bildschirm bleibt an, solange ein Song offen ist.</li>
+  <li>In der Sonne hilft der <b>Hell-Modus</b> (Einstellungen → Darstellung → Farben). „Wie das Gerät“ folgt dem Dunkelmodus des iPad – so schaltest du auch auf der Bühne über das Kontrollzentrum um.</li>
+  <li>Auf dem iPad quer zeigt die App ein Blatt in <b>zwei Spalten</b>, wenn es so ganz auf den Bildschirm passt (Einstellungen → Darstellung → Zwei Spalten).</li>
+  <li>Im Proberaum bleibst du am besten in der <b>Vorbereitung</b>: Dann kannst du Fehler gleich mit „✏️ Im Blatt ändern“ korrigieren und Setlisten umstellen.</li>
+</ul>
+<h3>Handy-Ansicht</h3>
+<p>Auf dem Handy (z. B. in der Halterung am Mikrofonständer) stellt sich die App automatisch auf eine schmale Ansicht um: weniger Knöpfe, der nächste Song als großer Knopf über dem Blatt. Unter Einstellungen → Darstellung → Ansicht kannst du „Handy“ oder „Tablet“ fest einstellen.</p>`,
+  },
+  {
+    id: 'rollen', title: 'Für jede Rolle',
+    html: `
+<h3>Keyboard</h3>
+<ul>
+  <li>Oben im Song steht der <b>Nord-Sound</b> mit Programmname und Speicherplatz (z. B. „M 23“), ob er schon auf dem Nord gespeichert ist und ob die Lautstärke abgeglichen ist.</li>
+  <li><b>„Anleitung am Nord“</b> zeigt Schritt für Schritt, welche Regler du stellst. Die <b>Landkarte</b> des Bedienfelds (Orgel, Piano, Synth, Effekte, Programm) lässt den gemeinten Regler aufleuchten, mit Zugriegel-Stellung (Drawbars – die Schieberegler der Orgel) oder Display-Wert.</li>
+  <li><b>„📖 Was ist das für ein Klang?“</b> öffnet das <b>Lexikon</b> mit Erklärungen zu Klängen wie Rhodes (E-Piano mit Glockenklang), Wurlitzer (bissigeres E-Piano), Clavinet, Orgel mit Leslie (rotierender Lautsprecher).</li>
+  <li>Mehrere <b>Sound-Teile</b> pro Song (z. B. Strophe und Refrain) legst du unter Bearbeiten → Sounds an.</li>
+  <li><b>Soundwechsel</b> im Blatt (Magenta-Balken) setzt du mit „✏️ Im Blatt ändern“.</li>
+  <li>Einstellungen → <b>Mein Nord – Lautstärke</b>: feste Master-Stellung und Referenz-Sound, gegen den du jeden Song abgleichst.</li>
+</ul>
+<h3>Gesang</h3>
+<ul>
+  <li>Akkorde sind ausgeblendet; du siehst Text, Abschnitte und Hinweise. Mit einer zweiten Rolle (z. B. Keyboard) bleiben die Akkorde an – ausschalten unter Einstellungen → Anzeigen.</li>
+  <li>Schilder mit <b>🎤</b> an den Abschnitten zeigen, wer singt. Den Startton spielt <b>♪</b>.</li>
+  <li>Auf dem Handy: Handy-Ansicht, nächster Song als Knopf über dem Blatt.</li>
+</ul>
+<h3>Gitarre und Bass</h3>
+<ul>
+  <li>Einstellungen → <b>Mein Sound</b>: Name deines Effektgeräts oder Amps, deine Instrumente (Name, Kürzel, Farbe, Pickup-Stellungen) und deine Effekte.</li>
+  <li>Im Song unter Bearbeiten → Mein Sound: <b>Standard</b> (Instrument, Pickup, Preset, Scene, Effekte, Notiz) und <b>Parts mit Abweichung</b> – die Parts sind die Abschnitte deines Blatts.</li>
+  <li>Im Song siehst du oben eine Box mit dem Standard; im Blatt zeigen Schilder nur, wo sich etwas ändert – auch den Rückweg zum Standard.</li>
+  <li><b>Kapodaster</b> (Kapo 1–11) trägst du dort auch ein. Das Blatt zeigt dann die Griffe, die Tonart-Anzeige bleibt klingend.</li>
+  <li>In der Setliste: Instrumentwechsel zwischen zwei Songs.</li>
+</ul>
+<h3>Schlagzeug</h3>
+<ul>
+  <li>Das <b>Metronom</b> ist an: Hat ein Song ein Tempo, pendelt oben ein Ball im Takt. Tippen auf die Leiste setzt die Eins.</li>
+  <li>Akkorde sind ausgeblendet. Tempo und Taktart trägst du unter Bearbeiten oder in „📝 Schnell eintragen“ ein.</li>
+</ul>
+<h3>Mischpult</h3>
+<ul>
+  <li>Oben im Song steht der <b>Wing-Snapshot</b> und daneben „Danach“ – der des nächsten Songs.</li>
+  <li>Schilder an den Abschnitten (<b>Ablauf</b>) zeigen, wer singt, wo Solos sind und welche Effekte gebraucht werden.</li>
+  <li>Setlisten → <b>„🎚 Technik“</b>: Kanalliste und Bühnenplan.</li>
+</ul>`,
+  },
+  {
+    id: 'einstellungen', title: 'Einstellungen im Überblick',
+    html: `
+<ul>
+  <li><b>Mein Profil</b> – Name, Rollen, Anzeigen; Kurzeinweisung, Bedienungsanleitung, Fehler oder Wunsch melden.</li>
+  <li><b>Mein Sound</b> – nur bei Gitarre/Bass: Instrumente und Effekte.</li>
+  <li><b>Stamm-Besetzung der Band</b> – wer spielt normalerweise was (Namen oder Rollen wie „Gitarre 1“). Geht im Band-Paket mit.</li>
+  <li><b>Darstellung</b> – Farben (Dunkel, Hell, Wie das Gerät), Akkord-Schreibweise (Deutsch H/B oder Englisch B/Bb), Ansicht (Automatisch, Handy, Tablet), Zwei Spalten, Blättern beim Tippen, Schriftgröße.</li>
+  <li><b>Metronom</b> – Anzeige, Eins hervorheben, Klick, Position der Leiste.</li>
+  <li><b>Songnummern</b> – nur eine Person der Band vergibt sie.</li>
+  <li><b>Mein Nord – Lautstärke</b> – nur Keyboard.</li>
+  <li><b>Sicherung &amp; Übertragung</b> – speichern, teilen, einspielen, Zusatz im Dateinamen, alle Leadsheets als ChordPro.</li>
+  <li><b>Automatische Stände</b> – frühere Stände zurückholen.</li>
+  <li><b>Startdaten</b> – nur Keyboard: Start-Songs und Soundvorschläge ergänzen oder zurücksetzen.</li>
+  <li><b>Als App installieren</b> – Anleitung für iPad, iPhone und Android.</li>
+</ul>
+<p>Einstellungen wie Schriftgröße, Farben und Ansicht gelten nur für <b>dieses Gerät</b>. Sie bleiben auch beim Einspielen einer Sicherung erhalten.</p>`,
+  },
+  {
+    id: 'fragen', title: 'Häufige Fragen',
+    html: `
+<dl class="faq">
+  <dt>Die neue Version kommt nicht an.</dt>
+  <dd>App mit WLAN öffnen, ein paar Sekunden warten, ganz schließen (auf dem iPad nach oben wegwischen) und wieder öffnen. Die Version steht ganz unten in den Einstellungen.</dd>
+  <dt>Meine Songs sind weg.</dt>
+  <dd>Nichts weiter ändern. Prüfe, ob du in der installierten App oder im Browser bist – die haben getrennte Daten. Sonst: Einstellungen → Automatische Stände oder deine letzte Sicherungsdatei einspielen.</dd>
+  <dt>Auf dem Handy sehe ich andere Songs als auf dem iPad.</dt>
+  <dd>Jedes Gerät hat seine eigenen Daten. Übertragen geht mit einer Sicherung (eigene Daten, z. B. PC → iPad) oder einem Band-Paket (gemeinsame Songliste).</dd>
+  <dt>Ich kann eine Datei nicht auswählen.</dt>
+  <dd>Datei erst in „Dateien“ sichern (z. B. aus WhatsApp: Teilen → „In Dateien sichern“), dann in der App auswählen.</dd>
+  <dt>Ein Akkord ist blau.</dt>
+  <dd>Die App kann ihn nicht sicher lesen. Mit „✏️ Im Blatt ändern“ korrigieren.</dd>
+  <dt>Das Metronom erscheint nicht.</dt>
+  <dd>Beim Song fehlt das Tempo („♩ Tempo fehlt“), oder die Anzeige ist aus (Einstellungen → Anzeigen → Metronom).</dd>
+  <dt>Ich höre den Metronom-Klick oder den Startton nicht.</dt>
+  <dd>Stummschalter am Gerät und Lautstärke prüfen. Auf dem iPad spielt die App erst nach einem Tippen Töne ab.</dd>
+  <dt>Etwas klappt nicht oder fehlt mir.</dt>
+  <dd>Einstellungen → Mein Profil → „💬 Fehler oder Wunsch melden“ (siehe unten).</dd>
+</dl>`,
+  },
+  {
+    id: 'melden', title: 'Fehler oder Wunsch melden',
+    html: `
+<p>Einstellungen → Mein Profil → <b>„💬 Fehler oder Wunsch melden“</b> – oder unten auf jeder Seite der Kurzeinweisung.</p>
+<ol>
+  <li>Wähle 🐞 Fehler, 💡 Wunsch oder ❓ Frage und beschreibe kurz, worum es geht. Bei Fehlern hilft: Was hast du gemacht? Was ist passiert? Was hättest du erwartet?</li>
+  <li>Die App hängt technische Angaben an (Name, Rolle, App-Version, zuletzt offene Seite, Gerät, Zahl der Songs und Setlisten). Du siehst sie vorher und kannst sie abwählen.</li>
+  <li><b>„📤 Teilen …“</b> schickt die Meldung über WhatsApp, Mail oder Nachrichten an den, der die App für eure Band betreut. Alternativ „✉️ Per Mail“ oder „⧉ Text kopieren“.</li>
+</ol>
+<p>Songs, Blätter und Sicherungen gehen dabei nie mit. Ein Bildschirmfoto kannst du einfach hinterherschicken.</p>`,
+  },
+  {
+    id: 'begriffe', title: 'Begriffe',
+    html: `
+<dl class="faq">
+  <dt>Leadsheet / Blatt</dt><dd>Text mit Akkorden eines Songs. Jeder Musiker hat sein eigenes.</dd>
+  <dt>Fassung</dt><dd>Eine Version eines Blatts. Das Original bleibt immer erhalten; eine Fassung ist die aktive.</dd>
+  <dt>ChordPro</dt><dd>Verbreitetes Textformat für Leadsheets, Akkorde in eckigen Klammern: <code>[Am]Ein [F]ausgedachter Satz</code>. OnSong und viele andere Apps können es lesen und schreiben.</dd>
+  <dt>Transponieren</dt><dd>Einen Song in eine andere Tonart verschieben, hier in Halbtönen.</dd>
+  <dt>Kapodaster (Kapo)</dt><dd>Klemme am Gitarrenhals; man greift tiefer, als es klingt.</dd>
+  <dt>BPM</dt><dd>Beats per Minute – Schläge pro Minute, also das Tempo.</dd>
+  <dt>Band-Paket</dt><dd>Datei mit der gemeinsamen Songliste, allen Setlisten, Stamm-Besetzung und Technik.</dd>
+  <dt>Sicherung</dt><dd>Datei mit allen deinen Daten dieses Geräts – der Schutz gegen Datenverlust.</dd>
+  <dt>Stand</dt><dd>Abgelegter Zustand: bei Setlisten von Hand („Stand festhalten“), für alles automatisch (Automatische Stände).</dd>
+  <dt>Ablauf</dt><dd>Wer wo singt, wo Solos sind, welche Effekte gebraucht werden – gehört zum Song und gilt für die ganze Band.</dd>
+  <dt>Stamm-Besetzung</dt><dd>Wer normalerweise was spielt. Beim Song stehen nur Abweichungen.</dd>
+  <dt>Wing-Snapshot</dt><dd>Gespeicherte Einstellung des Mischpults (Behringer Wing) für einen Song.</dd>
+  <dt>Soundwechsel</dt><dd>Stelle im Blatt, an der am Keyboard ein anderes Programm oder ein Handgriff kommt (Magenta-Balken).</dd>
+</dl>`,
+  },
+];

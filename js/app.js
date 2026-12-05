@@ -10,6 +10,7 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
 import { putStand, listStaende, getStand, KEEP_DAYS } from './history.js';
 import { CH_FIELDS, PLOT_ROWS, PLOT_COLS, hasTech, techText } from './tech.js';
 import { REPORT_KINDS, cleanReportKind, deviceInfo, reportText } from './report.js';
+import { MANUAL } from './manual.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, cleanMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
@@ -23,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.67';
+export const APP_VERSION = '0.1.68';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -2407,7 +2408,7 @@ function viewIntro(arg) {
     <div class="intro">
       <div class="small muted">Kurzeinweisung · Schritt ${step} von ${INTRO_STEPS}</div>
       ${bodies[step]}
-      <p class="small muted reportlink">Etwas klappt nicht oder fehlt dir? <a href="#/melden">Fehler oder Wunsch melden</a></p>
+      <p class="small muted reportlink">Alles ausführlich: <a href="#/anleitung">📖 Bedienungsanleitung</a> (auch als PDF). Etwas klappt nicht oder fehlt dir? <a href="#/melden">Fehler oder Wunsch melden</a></p>
       <div class="row introbtns">
         ${step > 1 ? `<a class="btn" href="#/einweisung/${step - 1}">◀ Zurück</a>` : ''}
         <span style="flex:1"></span>
@@ -2431,6 +2432,32 @@ function viewIntro(arg) {
     });
   }
   if (step === 3) $('#introPkg').onchange = async (e) => { const f = e.target.files[0]; if (f) openPackage(await f.text()); };
+}
+
+// ---------- Bedienungsanleitung (seit 0.1.68) ----------
+// Text in js/manual.js. Inhaltsverzeichnis springt per Skript (der Router belegt das #), Druck-Menü = „Als PDF sichern“.
+function viewManual() {
+  shell('help', `
+    <div class="intro manual">
+      <div class="row noprint"><a class="btn" href="#/einweisung">◀ Kurzeinweisung</a><span style="flex:1"></span>
+        <button class="btn primary" id="manPrint">📄 Als PDF sichern / drucken</button></div>
+      <h1>SoulTape Stage – Bedienungsanleitung</h1>
+      <p class="small muted">Stand: Version ${APP_VERSION}. Die Anleitung gehört zur App und ist nach jedem Update auf dem neuen Stand.</p>
+      <p class="small muted noprint">„Als PDF sichern“ öffnet das Druck-Menü. Auf iPad und iPhone dort oben auf das Teilen-Symbol tippen → „In Dateien sichern“ (oder an WhatsApp/Mail). Am PC als Drucker „Als PDF speichern“ wählen.</p>
+      <nav class="mantoc"><b>Inhalt</b><ol>${MANUAL.map((c) => `<li><a href="#/anleitung" data-goto="${c.id}">${esc(c.title)}</a></li>`).join('')}</ol></nav>
+      ${MANUAL.map((c, i) => `<section class="manchap" id="man-${c.id}"><h2>${i + 1}. ${esc(c.title)}</h2>${c.html}
+        <p class="mantop noprint"><a href="#/anleitung" data-goto="top">▲ Zum Inhalt</a></p></section>`).join('')}
+    </div>`);
+  app.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => {
+    e.preventDefault();
+    const el = a.dataset.goto === 'top' ? app.querySelector('.mantoc') : document.getElementById(`man-${a.dataset.goto}`);
+    if (!el) return;
+    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--headh')) || 57;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - head - 10, behavior: 'smooth' });
+  });
+  $('#manPrint').onclick = () => {
+    try { window.print(); } catch (e) { toast('Drucken geht hier nicht – im Browser über das Teilen-Symbol → Drucken', 4500, true); }
+  };
 }
 
 // ---------- Fehler oder Wunsch melden (seit 0.1.64) ----------
@@ -2568,7 +2595,7 @@ function viewSettings() {
         <div class="small muted" style="margin-top:4px">Mehrere möglich, z. B. Keyboard + Gesang. Angezeigt wird alles, was eine der Rollen braucht.</div></div>
       <div><b>Anzeigen</b><div class="row" style="margin-top:6px">
         ${Object.entries(SHOW).map(([k, name]) => `<span class="chip ${shows(k) ? 'on' : ''}" data-show="${k}">${shows(k) ? '✓ ' : ''}${name}</span>`).join('')}</div></div>
-      <div class="row"><a class="btn" href="#/einweisung">❔ Kurzeinweisung ansehen</a><a class="btn" href="#/melden">💬 Fehler oder Wunsch melden</a></div>
+      <div class="row"><a class="btn" href="#/einweisung">❔ Kurzeinweisung ansehen</a><a class="btn" href="#/anleitung">📖 Bedienungsanleitung</a><a class="btn" href="#/melden">💬 Fehler oder Wunsch melden</a></div>
     </div>
 
     ${shows('mine') ? '<h2>Mein Sound</h2><div class="card stack" id="rigCard"></div>' : ''}
@@ -2898,7 +2925,7 @@ function route() {
   if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
   if (view !== 'liste') ui.addTo = null;   // Einfügeziel gilt nur, solange die Setliste offen ist
-  if (view !== 'melden' && view !== 'einweisung') ui.reportFrom = h;   // für „Zuletzt offen“ in der Meldung
+  if (!['melden', 'einweisung', 'anleitung'].includes(view)) ui.reportFrom = h;   // für „Zuletzt offen“ in der Meldung
   if (view === 'song' && arg) return viewSong(arg);
   if (view === 'bearbeiten' && arg) return viewEdit(arg);
   if (view === 'import') return viewImport();
@@ -2912,6 +2939,7 @@ function route() {
   if (view === 'einstellungen') return viewSettings();
   if (view === 'einweisung') return viewIntro(arg);
   if (view === 'melden') return viewReport();
+  if (view === 'anleitung') return viewManual();
   if (first && wantsStart(view)) return viewStart();
   ui.importItems = view === 'import' ? ui.importItems : null;
   return viewSongs();
