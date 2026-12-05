@@ -23,7 +23,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.66';
+export const APP_VERSION = '0.1.67';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -2348,7 +2348,7 @@ function viewStart() {
 // Tipps je Rolle: nur, was die App wirklich anzeigt (Anzeige-Schalter der Rolle, siehe ROLES)
 const ROLE_TIPS = {
   keyboard: 'Unter jedem Song steht der Nord-Sound mit Speicherplatz. „Anleitung am Nord“ zeigt Schritt für Schritt, welche Regler du stellst. Magenta-Balken im Blatt sind Soundwechsel.',
-  vocals: 'Akkorde sind ausgeblendet, du siehst nur Text, Abschnitte und Hinweise. Schilder mit 🎤 an den Abschnitten zeigen, wer singt. ♪ neben der Tonart spielt den Startton.',
+  vocals: 'Akkorde sind ausgeblendet, du siehst nur Text, Abschnitte und Hinweise. Schilder mit 🎤 an den Abschnitten zeigen, wer singt.',
   guitar: 'Unter Einstellungen → „Mein Sound“ trägst du deine Gitarren und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst. Dort trägst du auch einen Kapodaster ein – das Blatt zeigt dann die Griffe.',
   bass: 'Unter Einstellungen → „Mein Sound“ trägst du deine Bässe und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst.',
   drums: 'Hat ein Song ein Tempo, pendelt oben ein Ball im Takt (Knopf ♩). Tippst du auf die Leiste, läuft er ab diesem Schlag mit der Band.',
@@ -2356,7 +2356,7 @@ const ROLE_TIPS = {
 };
 /** Tipp einer Rolle – bei Gesang abhängig davon, ob eine andere Rolle die Akkorde einschaltet (z. B. Keyboard + Gesang). */
 const roleTip = (k) => (k === 'vocals' && shows('chords')
-  ? 'Schilder mit 🎤 an den Abschnitten zeigen, wer singt. Die Akkorde bleiben für deine andere Rolle an – brauchst du sie nicht, schalte sie unter Einstellungen → Anzeigen aus. ♪ neben der Tonart spielt den Startton.'
+  ? 'Schilder mit 🎤 an den Abschnitten zeigen, wer singt. Die Akkorde bleiben für deine andere Rolle an – brauchst du sie nicht, schalte sie unter Einstellungen → Anzeigen aus.'
   : ROLE_TIPS[k] || ROLE_TIPS.keyboard);
 const INTRO_STEPS = 3;
 
@@ -2376,8 +2376,9 @@ function viewIntro(arg) {
       </div>`,
     2: `<h1>So bedienst du die App</h1>
       <ul class="introtips">
-        <li><b>Song öffnen:</b> in der Songliste oder in einer Setliste antippen. Oben suchst du nach Titel oder Songnummer. Solange ein Song offen ist, bleibt der Bildschirm an.</li>
-        <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch. Die Knöpfe über dem Blatt (Intro, Verse, Chorus …) springen direkt zu einem Abschnitt.</li>
+        <li><b>Song öffnen:</b> in der Songliste oder in einer Setliste antippen. Oben suchst du nach Titel oder Songnummer. Mit „Zeigen“ und „Sortieren“ grenzt du die Songliste ein, z. B. nur Songs ohne Blatt oder nach Tempo sortiert. Solange ein Song offen ist, bleibt der Bildschirm an.</li>
+        <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch. In der Vorbereitung springen die Knöpfe über dem Blatt (Intro, Verse, Chorus …) direkt zu einem Abschnitt; auf der Bühne sind sie ausgeblendet.</li>
+        <li><b>Startton:</b> ♪ neben der Tonart spielt den Grundton der Tonart – zum Einsingen oder Einstimmen. Der Knopf erscheint, sobald beim Song eine Tonart eingetragen ist.</li>
         <li><b>Automatisch scrollen:</b> „Scrollen ▶“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
         <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>

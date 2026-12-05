@@ -2,7 +2,7 @@
 
 Bühnen- und Vorbereitungs-App für die Band **SoulTape**: Leadsheets, Setlisten und Song-Ablauf für die ganze Band. Sie läuft auf iPad, Handy und PC, auch ohne Internet. Für das Keyboard (Nord Electro 7 73 HP) gibt es dazu Soundvorschläge mit Schritt-für-Schritt-Anleitung.
 
-**Version:** 0.1.66 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
+**Version:** 0.1.67 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die App kann
 

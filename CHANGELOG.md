@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.67 – 05.12.2026
+- Kurzeinweisung genauer:
+  - Die Sprungknöpfe über dem Blatt (Intro, Verse, Chorus …) gibt es nur in der Vorbereitung. Auf der Bühne sind sie ausgeblendet, das steht jetzt dabei.
+  - Neu erklärt sind der Startton ♪ (für jede Rolle, nicht nur Gesang) und „Zeigen“ und „Sortieren“ in der Songliste.
+
 ## 0.1.66 – 05.12.2026
 - **Kurzeinweisung auf dem neuen Stand**: Sie erklärt jetzt auch Wiederholungen im Blatt, Packliste und Technik, den Hell-Modus und die automatischen Stände. Die automatischen Stände ersetzen die Sicherungsdatei nicht. Beim Mischpult steht ein Hinweis auf die Technik-Seite.
 - Die Projektbeschreibung auf GitHub (README) beschreibt wieder, was die App heute alles kann.
