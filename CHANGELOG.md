@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.62 – 05.12.2026
+- **Packliste**: Unter Setlisten → „🎒 Packliste“ legst du deine eigene Liste für Auftritte an, in Gruppen wie „Keyboard“, „Kabel“ oder „Sonstiges“. Unter „Bearbeiten“ fügst du Einträge hinzu (Enter springt gleich zum nächsten), änderst sie, schiebst sie nach oben oder löschst sie.
+  - Ein Tipp auf einen Eintrag hakt ihn ab. Oben steht „2 von 12 eingepackt“, bei vollständiger Liste „✓ Alles eingepackt“.
+  - „Alle Haken zurücksetzen“ macht die Liste fürs nächste Mal wieder frisch. Die Einträge bleiben.
+  - Die Packliste ist persönlich. Sie reist mit deiner eigenen Sicherung (z. B. vom PC aufs iPad), geht aber nie im Band-Paket mit. Spielst du die Sicherung einer anderen Person ein, bleibt deine Packliste.
+- Auf schmalen Handys passt die Kopfleiste wieder ganz auf den Bildschirm. Seit dem „?“ wurde der Knopf „Vorb.“ bei Rolle Keyboard abgeschnitten.
+
 ## 0.1.61 – 05.12.2026
 - **Wiederholungen werden ausgeschrieben**: Steht im Blatt nur „… Chorus …“ oder eine leere Überschrift wie „Ref:“, zeigt die App dort den Text des letzten Refrains noch einmal. Die Überschrift lautet dann „↻ Ref · Wiederholung“, und der eingesetzte Text ist blasser, damit man sieht, dass er so nicht im Blatt steht.
   - Das passiert automatisch, du musst nichts antippen.

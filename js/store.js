@@ -503,7 +503,7 @@ export function importBackup(text, { askMine = () => false } = {}) {
   let kept = true;
   // Der unlesbare Stand ist schon gerettet; die Startdaten sollen einen guten beiseitegelegten Stand nicht verdrängen
   if (!wasBroken) { try { localStorage.setItem(PREV, snapshotNow()); } catch (e) { kept = false; } }
-  const rigBefore = state.settings.rig, showBefore = state.settings.show;
+  const rigBefore = state.settings.rig, showBefore = state.settings.show, packBefore = state.settings.pack;
   let mineKept = 0;
   if (keepMine) {
     if (mineThere) d.songs.forEach((s) => { delete s.mine; });   // Angaben der anderen Person
@@ -523,6 +523,8 @@ export function importBackup(text, { askMine = () => false } = {}) {
   }
   if (ownProfile) {
     state.settings.profile = mine;
+    // Packliste ist persönlich (seit 0.1.62): die eigene bleibt
+    if (packBefore) state.settings.pack = packBefore; else delete state.settings.pack;
     // Die Anzeige-Schalter gehören zur Rolle, also zum eigenen Profil
     if (showBefore) state.settings.show = showBefore; else delete state.settings.show;
   } else if (keepMine && showBefore && showBefore.mine !== undefined) {

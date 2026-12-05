@@ -456,12 +456,12 @@ body.stage .prep-only { display: none !important; }
 body:not(.phone) .phone-only { display: none !important; }
 body.phone .lbl-long { display: none; }
 body.phone .lbl-short { display: inline; }
-body.phone .top { gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; }
+body.phone .top { gap: 2px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; }
 body.phone .top nav { gap: 2px; }
-body.phone .top nav a { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 8px 8px; font-size: 15px; }
+body.phone .top nav a { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 8px 5px; font-size: 15px; }   /* 5 px seit 0.1.62: mit „?“ und Lexikon passt die Leiste sonst nicht auf 360-px-Handys */
 body.phone .top nav a .lbl-short { font-size: 18px; line-height: 1; }
 body.phone .top nav a .bk { width: 18px; height: 18px; margin-left: 3px; }
-body.phone .top nav a.help { width: 32px; height: 32px; padding: 0; }
+body.phone .top nav a.help { width: 30px; height: 30px; padding: 0; margin-left: 0; }
 body.phone .top .ver { display: none; }
 /* Handy: nur ◀ Titel ▶ – die Nachbartitel zeigt der Knopf „nächster Song“ in der Notenleiste */
 body.phone .songtop { gap: 6px; }
@@ -789,3 +789,15 @@ body.light .sheet .switch { border-color: #111; }
 /* Ausgeschriebene Wiederholungen (seit 0.1.61): blass, damit klar ist, dass es so nicht im Blatt steht */
 .sheet .ln.copy { opacity: .6; }
 .sheet .ln.sec .rep-note { margin-left: .6em; font-size: .6em; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; }
+
+/* Packliste (seit 0.1.62): große Zeilen zum Abhaken */
+.pklist { display: flex; flex-direction: column; gap: 6px; }
+.pkitem { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 17px; }
+.pkitem .pkbox { flex: none; width: 28px; height: 28px; border-radius: 7px; border: 2px solid var(--muted); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+.pkitem.done { color: var(--muted); }
+.pkitem.done span:last-child { text-decoration: line-through; }
+.pkitem.done .pkbox { background: var(--ok); border-color: var(--ok); color: #fff; }
+.pkrow { display: flex; gap: 6px; align-items: center; }
+.pkrow input { flex: 1; min-width: 0; }
+.pkall { color: var(--ok); }

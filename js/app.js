@@ -6,7 +6,7 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   exportPackage, readPackage, packagePlan, applyPackage, listPlan, lineupPlan, SHARED_FIELDS,
   songByNo, nextNo, setSongNo, numberAllSongs,
   checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver,
-  standNow, restoreStand, afterSave } from './store.js';
+  standNow, restoreStand, afterSave, uid } from './store.js';
 import { putStand, listStaende, getStand, KEEP_DAYS } from './history.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
@@ -21,7 +21,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.61';
+export const APP_VERSION = '0.1.62';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -1834,6 +1834,7 @@ function viewLists() {
       <button class="btn prep-only" id="newProbe">+ Probe</button>
       <!-- ohne accept-Filter, siehe Import: iOS graut .chopro sonst aus -->
       <label class="btn prep-only">Aus Setlisten-Datei übernehmen<input type="file" id="listFile" hidden></label>
+      <a class="btn prep-only" href="#/packliste" title="Was du zum Auftritt mitnimmst – zum Abhaken">🎒 Packliste</a>
     </div>
     <ul class="songs">${lists.map(card).join('')}</ul>
     ${lists.length ? '' : `<p class="muted">Noch keine Liste. <span class="prep-only">Lege einen Auftritt oder eine Probenliste an – oder übernimm die Reihenfolge aus einer Setlisten-Datei (z. B. aus OnSong). Dabei werden nur Titel und Reihenfolge gelesen; die Songs müssen schon in der App sein.</span></p>`}`);
@@ -2126,6 +2127,90 @@ function viewLexikon(focusId) {
 }
 
 // ---------- Einstellungen ----------
+// ---------- Packliste (seit 0.1.62) ----------
+// Am 05.12.2026 mit dem Nutzer entschieden: persönlich (jeder seine eigene), keine Vorgaben im Code.
+// settings.pack = { groups: [{ id, name, items: [{ id, text, done }] }] } – reist mit der eigenen Sicherung,
+// nie im Paket; bei der Sicherung einer anderen Person bleibt die eigene (importBackup). Zählt nicht für die Ampel.
+function cleanPack(p) {
+  const groups = p && Array.isArray(p.groups) ? p.groups : [];
+  return { groups: groups.filter((g) => g && typeof g === 'object').map((g) => ({
+    id: String(g.id || uid()), name: String(g.name || ''),
+    items: (Array.isArray(g.items) ? g.items : []).filter((x) => x && String(x.text || '').trim())
+      .map((x) => ({ id: String(x.id || uid()), text: String(x.text).trim(), done: !!x.done })),
+  })) };
+}
+function viewPack() {
+  const st = state.settings;
+  const pack = st.pack = cleanPack(st.pack);
+  const edit = !!ui.packEdit;
+  const all = pack.groups.flatMap((g) => g.items), got = all.filter((x) => x.done).length;
+  const item = (g, x) => edit
+    ? `<div class="pkrow"><input type="text" data-pktext="${g.id}|${x.id}" value="${esc(x.text)}" aria-label="Eintrag">
+        <button class="btn ghost" data-pkup="${g.id}|${x.id}" title="Nach oben">▲</button>
+        <button class="btn ghost danger" data-pkdel="${g.id}|${x.id}" title="Eintrag löschen">✕</button></div>`
+    : `<button type="button" class="pkitem${x.done ? ' done' : ''}" data-pk="${g.id}|${x.id}" aria-pressed="${x.done}"><span class="pkbox">${x.done ? '✓' : ''}</span><span>${esc(x.text)}</span></button>`;
+  const group = (g) => {
+    const n = g.items.filter((x) => x.done).length;
+    return `<div class="card stack pkgroup">
+      ${edit ? `<div class="row"><input type="text" data-pkgname="${g.id}" value="${esc(g.name)}" placeholder="Name der Gruppe, z. B. Keyboard" style="flex:1;min-width:0;font-weight:700">
+          <button class="btn ghost danger" data-pkgdel="${g.id}">Gruppe löschen</button></div>`
+        : `<div class="row"><b style="flex:1">${esc(g.name || 'Ohne Namen')}</b><span class="muted small">${n} von ${g.items.length}</span></div>`}
+      <div class="pklist">${g.items.map((x) => item(g, x)).join('') || '<span class="muted small">Noch keine Einträge.</span>'}</div>
+      ${edit ? `<input type="text" data-pkadd="${g.id}" placeholder="+ Eintrag, z. B. Netzteil, Sustain-Pedal … (Enter)" autocomplete="off">` : ''}
+    </div>`;
+  };
+  shell('lists', `
+    <div class="row"><a class="btn ghost" href="#/listen">◀ Setlisten</a></div>
+    <div class="row" style="margin:8px 0 6px">
+      <h1 style="margin:0;flex:1;white-space:nowrap">🎒 Packliste</h1>
+      ${all.length && !edit ? `<button class="btn" id="pkReset">Alle Haken zurücksetzen</button>` : ''}
+      <button class="btn ${edit ? 'primary' : ''}" id="pkEdit">${edit ? 'Fertig' : 'Bearbeiten'}</button>
+    </div>
+    <p class="muted" style="margin-top:0">Deine eigene Liste für den Auftritt – nur auf deinen Geräten, sie geht nicht im Band-Paket mit.
+      ${all.length ? `<b class="${got === all.length ? 'pkall' : ''}">${got === all.length ? '✓ Alles eingepackt' : `${got} von ${all.length} eingepackt`}</b>` : ''}</p>
+    ${pack.groups.map(group).join('')}
+    ${!pack.groups.length ? '<p class="muted">Noch leer. Tippe auf „Bearbeiten“ und lege eine Gruppe an, z. B. „Keyboard“, „Kabel“ oder „Sonstiges“.</p>' : ''}
+    ${edit ? '<div class="row" style="margin-top:12px"><input type="text" id="pkNewGroup" placeholder="+ Neue Gruppe (Enter)" style="flex:1;min-width:200px" autocomplete="off"></div>' : ''}`);
+
+  const redraw = () => keepY(viewPack);
+  const find = (key) => { const [gid, iid] = key.split('|'); const g = pack.groups.find((x) => x.id === gid); return { g, x: g && iid ? g.items.find((y) => y.id === iid) : null }; };
+  $('#pkEdit').onclick = () => { ui.packEdit = !edit; redraw(); };
+  const rs = $('#pkReset');
+  if (rs) rs.onclick = () => {
+    if (!confirm('Alle Haken zurücksetzen? Die Einträge bleiben, nur die Haken werden entfernt – z. B. vor dem nächsten Auftritt.')) return;
+    all.forEach((x) => { x.done = false; }); persist(); redraw();
+  };
+  // Abhaken: nur die Zeile umschalten, nicht neu zeichnen (Liste springt nicht)
+  app.querySelectorAll('[data-pk]').forEach((b) => b.onclick = () => {
+    const { x } = find(b.dataset.pk); if (!x) return;
+    x.done = !x.done; persist();
+    b.classList.toggle('done', x.done); b.setAttribute('aria-pressed', x.done); b.querySelector('.pkbox').textContent = x.done ? '✓' : '';
+    const now = all.filter((y) => y.done).length;
+    const info = app.querySelector('p.muted b'); if (info) { info.textContent = now === all.length ? '✓ Alles eingepackt' : `${now} von ${all.length} eingepackt`; info.classList.toggle('pkall', now === all.length); }
+    const card = b.closest('.pkgroup'), g = find(b.dataset.pk).g, cnt = card && card.querySelector('.row .muted.small');
+    if (cnt && g) cnt.textContent = `${g.items.filter((y) => y.done).length} von ${g.items.length}`;
+  });
+  const onEnter = (el, fn) => { el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } }; };
+  const ng = $('#pkNewGroup');
+  if (ng) {
+    const add = () => { const name = ng.value.trim(); if (!name) return; pack.groups.push({ id: uid(), name, items: [] }); persist(); redraw(); const n = app.querySelector(`[data-pkadd="${pack.groups[pack.groups.length - 1].id}"]`); if (n) n.focus(); };
+    onEnter(ng, add); ng.onchange = add;
+  }
+  app.querySelectorAll('[data-pkadd]').forEach((el) => {
+    const add = () => { const t = el.value.trim(); if (!t) return; const { g } = find(el.dataset.pkadd); if (!g) return; g.items.push({ id: uid(), text: t, done: false }); persist(); redraw(); const n = app.querySelector(`[data-pkadd="${g.id}"]`); if (n) n.focus(); };
+    onEnter(el, add);
+  });
+  app.querySelectorAll('[data-pktext]').forEach((el) => el.onchange = () => { const { g, x } = find(el.dataset.pktext); if (!x) return; const t = el.value.trim(); if (t) x.text = t; else g.items.splice(g.items.indexOf(x), 1); persist(); redraw(); });
+  app.querySelectorAll('[data-pkgname]').forEach((el) => el.onchange = () => { const { g } = find(el.dataset.pkgname); if (g) { g.name = el.value.trim(); persist(); } });
+  app.querySelectorAll('[data-pkdel]').forEach((b) => b.onclick = () => { const { g, x } = find(b.dataset.pkdel); if (!x) return; g.items.splice(g.items.indexOf(x), 1); persist(); redraw(); });
+  app.querySelectorAll('[data-pkup]').forEach((b) => b.onclick = () => { const { g, x } = find(b.dataset.pkup); if (!x) return; const i = g.items.indexOf(x); if (i > 0) { g.items.splice(i, 1); g.items.splice(i - 1, 0, x); persist(); redraw(); } });
+  app.querySelectorAll('[data-pkgdel]').forEach((b) => b.onclick = () => {
+    const { g } = find(b.dataset.pkgdel); if (!g) return;
+    if (g.items.length && !confirm(`Gruppe „${g.name || 'ohne Namen'}“ mit ${g.items.length} ${g.items.length === 1 ? 'Eintrag' : 'Einträgen'} löschen?`)) return;
+    pack.groups.splice(pack.groups.indexOf(g), 1); persist(); redraw();
+  });
+}
+
 // ---------- Automatische Stände in den Einstellungen (seit 0.1.60) ----------
 // Liste wird nachgeladen (IndexedDB antwortet erst später). Zeigt die neuesten 5, auf Wunsch alle.
 async function fillStaende(all = false) {
@@ -2613,6 +2698,7 @@ function route() {
   if (view === 'teilen') return viewShare();
   if (view === 'eintragen') return viewFill();
   if (view === 'listen') return viewLists();
+  if (view === 'packliste') return viewPack();
   if (view === 'liste' && arg) return viewList(arg);
   if (view === 'lexikon') return viewLexikon(arg);
   if (view === 'einstellungen') return viewSettings();
