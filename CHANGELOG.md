@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1.66 – 05.12.2026
+- **Kurzeinweisung auf dem neuen Stand**: Sie erklärt jetzt auch Wiederholungen im Blatt, Packliste und Technik, den Hell-Modus und die automatischen Stände. Die automatischen Stände ersetzen die Sicherungsdatei nicht. Beim Mischpult steht ein Hinweis auf die Technik-Seite.
+- Die Projektbeschreibung auf GitHub (README) beschreibt wieder, was die App heute alles kann.
+
 ## 0.1.65 – 05.12.2026
 - **Symbole auf den Knöpfen**: Viele Knöpfe zeigen jetzt ein Symbol, damit man die Funktion schneller erkennt. Gleiche Funktion hat überall dasselbe Symbol, zum Beispiel ✏️ Bearbeiten, 💾 Speichern, 📤 Teilen, 📦 Paket, 📥 Einspielen und Importieren, 📄 ChordPro-Datei, 🗑 Löschen, ↩ Zurückholen, ↺ Zurücksetzen und ✓ Fertig.
   - Ohne Symbol bleiben die Kopfleiste (sie passt am Handy sonst nicht mehr auf den Bildschirm), die Leiste über dem Blatt und „Abbrechen“.

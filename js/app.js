@@ -23,7 +23,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.65';
+export const APP_VERSION = '0.1.66';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -2352,7 +2352,7 @@ const ROLE_TIPS = {
   guitar: 'Unter Einstellungen → „Mein Sound“ trägst du deine Gitarren und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst. Dort trägst du auch einen Kapodaster ein – das Blatt zeigt dann die Griffe.',
   bass: 'Unter Einstellungen → „Mein Sound“ trägst du deine Bässe und Effekte ein. Beim Song siehst du dann oben, was du wo einstellst.',
   drums: 'Hat ein Song ein Tempo, pendelt oben ein Ball im Takt (Knopf ♩). Tippst du auf die Leiste, läuft er ab diesem Schlag mit der Band.',
-  mixer: 'Beim Song steht oben der Wing-Snapshot, daneben der des nächsten Songs. Schilder an den Abschnitten zeigen, wer singt, wo Solos sind und welche Effekte gebraucht werden.',
+  mixer: 'Beim Song steht oben der Wing-Snapshot, daneben der des nächsten Songs. Schilder an den Abschnitten zeigen, wer singt, wo Solos sind und welche Effekte gebraucht werden. Unter Setlisten → „🎚 Technik“ stehen Kanalliste und Bühnenplan.',
 };
 /** Tipp einer Rolle – bei Gesang abhängig davon, ob eine andere Rolle die Akkorde einschaltet (z. B. Keyboard + Gesang). */
 const roleTip = (k) => (k === 'vocals' && shows('chords')
@@ -2383,6 +2383,9 @@ function viewIntro(arg) {
         <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>
         <li><b>Hörbeispiel:</b> Oben im Song öffnet „▶ Spotify“, „▶ YouTube“ oder „▶ Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
         <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
+        <li><b>Wiederholungen:</b> Steht im Blatt nur „Chorus“ ohne Text, zeigt die App dort den letzten Refrain noch einmal – etwas blasser, damit man sieht, dass er so nicht im Blatt steht.</li>
+        <li><b>Weitere Seiten:</b> Unter „Setlisten“ findest du die „🎒 Packliste“ (deine eigene Liste zum Einpacken) und „🎚 Technik“ (Kanalliste und Bühnenplan der Band).</li>
+        <li><b>Hell oder dunkel:</b> Unter Einstellungen → Darstellung → Farben. „Hell“ ist in der Sonne besser lesbar.</li>
         ${roles.map((k) => `<li><b>Für dich als ${esc(ROLES[k].name)}:</b> ${roleTip(k)}</li>`).join('')}
       </ul>`,
     3: `<h1>Austausch und Sicherung</h1>
@@ -2396,6 +2399,7 @@ function viewIntro(arg) {
       <p class="muted" style="margin-top:0">Unter „Songs teilen“ machst du aus Songs, Blättern und Setlisten ein Paket für die anderen. Auf iPad und iPhone öffnet der Knopf <b>„Teilen …“</b> gleich das Teilen-Menü: AirDrop, WhatsApp, Mail oder „In Dateien sichern“. Sonst speicherst du die Datei und schickst sie selbst weiter.</p>
       <h2>Wichtig: Sicherung</h2>
       <p class="muted" style="margin-top:0">Deine Daten liegen nur auf diesem Gerät. Der Punkt neben „Einstellungen“ zeigt, ob alles gesichert ist: grün = gesichert, gelb = neue Änderungen, rot = Sicherung fällig. Unter Einstellungen → „Sicherung speichern“ oder „Teilen …“ – die Datei am besten in iCloud Drive oder Google Drive ablegen. Den Zusatz im Dateinamen (z. B. „iPad“) stellst du dort auch ein.</p>
+      <p class="muted">Zusätzlich legt die App selbst <b>automatische Stände</b> ab (Einstellungen → Automatische Stände). Damit holst du einen früheren Stand zurück, wenn etwas schiefgegangen ist. Sie liegen aber auch nur auf diesem Gerät – die Sicherungsdatei ersetzen sie nicht.</p>
       <p class="small muted">Diese Einweisung findest du jederzeit wieder über das <b>?</b> oben in der Leiste.</p>`,
   };
   shell('help', `
