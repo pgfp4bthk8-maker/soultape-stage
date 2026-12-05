@@ -9,6 +9,7 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   standNow, restoreStand, afterSave, uid } from './store.js';
 import { putStand, listStaende, getStand, KEEP_DAYS } from './history.js';
 import { CH_FIELDS, PLOT_ROWS, PLOT_COLS, hasTech, techText } from './tech.js';
+import { REPORT_KINDS, cleanReportKind, deviceInfo, reportText } from './report.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, cleanMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
@@ -22,7 +23,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.63';
+export const APP_VERSION = '0.1.64';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -2401,6 +2402,7 @@ function viewIntro(arg) {
     <div class="intro">
       <div class="small muted">Kurzeinweisung · Schritt ${step} von ${INTRO_STEPS}</div>
       ${bodies[step]}
+      <p class="small muted reportlink">Etwas klappt nicht oder fehlt dir? <a href="#/melden">Fehler oder Wunsch melden</a></p>
       <div class="row introbtns">
         ${step > 1 ? `<a class="btn" href="#/einweisung/${step - 1}">◀ Zurück</a>` : ''}
         <span style="flex:1"></span>
@@ -2426,6 +2428,126 @@ function viewIntro(arg) {
   if (step === 3) $('#introPkg').onchange = async (e) => { const f = e.target.files[0]; if (f) openPackage(await f.text()); };
 }
 
+// ---------- Fehler oder Wunsch melden (seit 0.1.64) ----------
+// Kein Server: Die Meldung geht als Text über das Teilen-Menü, per Mail oder über die Zwischenablage.
+// Der Entwurf liegt unter einem eigenen Schlüssel (nicht in der Sicherung, zählt nicht für die Ampel).
+const REPORT_KEY = 'soultape-stage-meldung';
+function reportDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(REPORT_KEY) || '{}') || {};
+    return { kind: cleanReportKind(d.kind), text: typeof d.text === 'string' ? d.text : '', info: d.info !== false };
+  } catch (e) { return { kind: 'fehler', text: '', info: true }; }
+}
+function keepDraft(d) {
+  try { if (d.text.trim()) localStorage.setItem(REPORT_KEY, JSON.stringify(d)); else localStorage.removeItem(REPORT_KEY); } catch (e) { /* Speicher voll – Entwurf geht verloren, Meldung bleibt im Feld */ }
+}
+/** Lesbarer Name der zuletzt offenen Seite, z. B. Song „Titel“. */
+function pageName(h) {
+  const [, view, arg] = (h || '#/').split('/');
+  const song = (id) => { const s = getSong(id); return s ? ` „${s.title}“` : ''; };
+  const list = (id) => { const l = getList(id); return l ? ` „${l.name}“` : ''; };
+  if (view === 'song') return 'Song' + song(arg);
+  if (view === 'bearbeiten') return 'Bearbeiten' + song(arg);
+  if (view === 'liste') return 'Setliste' + list(arg);
+  const names = { '': 'Songliste', listen: 'Setlisten', teilen: 'Songs teilen', import: 'Import', eintragen: 'Schnell eintragen',
+    packliste: 'Packliste', technik: 'Technik', lexikon: 'Lexikon', einstellungen: 'Einstellungen' };
+  return names[view || ''] || h;
+}
+function reportInfo() {
+  return {
+    version: APP_VERSION,
+    name: profile().name,
+    roles: myRoles().map((k) => ROLES[k].name).join(', '),
+    mode: `${isStage() ? 'Bühne' : 'Vorbereitung'}${isPhone() ? ' · Handy-Ansicht' : ''}${isLight() ? ' · hell' : ''}`,
+    page: ui.reportFrom ? pageName(ui.reportFrom) : '',
+    device: deviceInfo(),
+    songs: state.songs.length,
+    lists: state.lists.length,
+  };
+}
+
+function viewReport() {
+  const d = reportDraft();
+  const back = ui.reportFrom || '#/einstellungen';
+  const canShare = !!navigator.share;
+  const kindChip = (k) => `<span class="chip ${d.kind === k ? 'on' : ''}" data-rk="${k}">${REPORT_KINDS[k].icon} ${REPORT_KINDS[k].name}</span>`;
+  shell('set', `
+    <div class="intro report">
+      <h1>Fehler oder Wunsch melden</h1>
+      <p class="muted">Beschreib kurz, worum es geht. Abgeschickt wird über ${canShare ? 'das Teilen-Menü – z. B. per WhatsApp, Mail oder Nachrichten –' : 'dein Mailprogramm oder die Zwischenablage'} an den, der die App für eure Band betreut. Es gibt keinen Server: Ohne dein Abschicken verlässt nichts das Gerät.</p>
+      <div class="card stack">
+        <div class="row">${Object.keys(REPORT_KINDS).map(kindChip).join('')}</div>
+        <textarea id="rpText" rows="7" placeholder="${esc(REPORT_KINDS[d.kind].hint)}"></textarea>
+        <label class="row"><input type="checkbox" id="rpInfo" ${d.info ? 'checked' : ''} style="width:22px;height:22px"> Technische Angaben anhängen <span class="small muted">(hilft, Fehler zu finden)</span></label>
+        <pre class="rpinfo" id="rpPrev"></pre>
+        <div class="row">
+          ${canShare ? '<button class="btn primary" id="rpShare">Teilen …</button>' : ''}
+          <button class="btn${canShare ? '' : ' primary'}" id="rpMail">Per Mail</button>
+          <button class="btn" id="rpCopy">Text kopieren</button>
+          <span style="flex:1"></span>
+          <button class="btn ghost" id="rpClear">Leeren</button>
+        </div>
+        <div class="small muted">Nicht dabei sind deine Songs, Blätter, Setlisten und Sicherungen. Hilft ein Bildschirmfoto beim Erklären, schick es einfach hinterher.</div>
+      </div>
+      <div class="row introbtns"><a class="btn" href="${esc(back)}">◀ Zurück</a></div>
+    </div>`);
+  const ta = $('#rpText'), cb = $('#rpInfo'), prev = $('#rpPrev');
+  ta.value = d.text;   // per value setzen: <textarea> verschluckt einen führenden Umbruch
+  const msg = () => reportText({ kind: d.kind, text: ta.value, withInfo: cb.checked, info: reportInfo() });
+  const showPrev = () => {
+    prev.hidden = !cb.checked;
+    prev.textContent = cb.checked ? msg().text.split('– – –\n')[1] || '' : '';
+  };
+  const store = () => { d.text = ta.value; d.info = cb.checked; keepDraft(d); };
+  showPrev();
+  ta.oninput = store;
+  cb.onchange = () => { store(); showPrev(); };
+  app.querySelectorAll('[data-rk]').forEach((c) => c.onclick = () => {
+    d.kind = c.dataset.rk;
+    app.querySelectorAll('[data-rk]').forEach((x) => x.classList.toggle('on', x === c));
+    ta.placeholder = REPORT_KINDS[d.kind].hint;
+    store();
+  });
+  const ready = () => {
+    if (ta.value.trim()) return true;
+    toast('Bitte zuerst kurz beschreiben, worum es geht');
+    ta.focus();
+    return false;
+  };
+  const done = () => { ta.value = ''; store(); };
+  if (canShare) $('#rpShare').onclick = () => {
+    if (!ready()) return;
+    const m = msg();
+    // Direkt im Klick teilen (vorher kein await), sonst lehnt Safari ab
+    navigator.share({ title: m.title, text: m.text }).then(() => { done(); toast('Danke! Die Meldung ist unterwegs.'); })
+      .catch((e) => { if (!e || e.name !== 'AbortError') toast('Teilen hat nicht geklappt – nimm „Per Mail“ oder „Text kopieren“', 4000, true); });
+  };
+  $('#rpMail').onclick = () => {
+    if (!ready()) return;
+    const m = msg();
+    location.href = `mailto:?subject=${encodeURIComponent(m.title)}&body=${encodeURIComponent(m.text)}`;
+  };
+  $('#rpCopy').onclick = () => {
+    if (!ready()) return;
+    const t = msg().text;
+    const ok = () => toast('Text kopiert – jetzt z. B. in WhatsApp einfügen', 3000);
+    const old = () => {   // ältere Browser: über ein unsichtbares Feld kopieren
+      const x = document.createElement('textarea');
+      x.value = t; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(x); x.focus(); x.select(); x.setSelectionRange(0, t.length);   // iOS braucht die Auswahl über setSelectionRange
+      let r = false;
+      try { r = document.execCommand('copy'); } catch (e) { r = false; }
+      x.remove();
+      if (r) ok(); else toast('Kopieren hat nicht geklappt – nimm „Per Mail“', 3500, true);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+  };
+  $('#rpClear').onclick = () => {
+    if (ta.value.trim() && !confirm('Den Text der Meldung löschen?')) return;
+    done(); ta.focus();
+  };
+}
+
 function viewSettings() {
   const st = state.settings;
   const bk = backupStatus();
@@ -2441,7 +2563,7 @@ function viewSettings() {
         <div class="small muted" style="margin-top:4px">Mehrere möglich, z. B. Keyboard + Gesang. Angezeigt wird alles, was eine der Rollen braucht.</div></div>
       <div><b>Anzeigen</b><div class="row" style="margin-top:6px">
         ${Object.entries(SHOW).map(([k, name]) => `<span class="chip ${shows(k) ? 'on' : ''}" data-show="${k}">${shows(k) ? '✓ ' : ''}${name}</span>`).join('')}</div></div>
-      <div class="row"><a class="btn" href="#/einweisung">Kurzeinweisung ansehen</a></div>
+      <div class="row"><a class="btn" href="#/einweisung">Kurzeinweisung ansehen</a><a class="btn" href="#/melden">Fehler oder Wunsch melden</a></div>
     </div>
 
     ${shows('mine') ? '<h2>Mein Sound</h2><div class="card stack" id="rigCard"></div>' : ''}
@@ -2771,6 +2893,7 @@ function route() {
   if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
   if (view !== 'liste') ui.addTo = null;   // Einfügeziel gilt nur, solange die Setliste offen ist
+  if (view !== 'melden' && view !== 'einweisung') ui.reportFrom = h;   // für „Zuletzt offen“ in der Meldung
   if (view === 'song' && arg) return viewSong(arg);
   if (view === 'bearbeiten' && arg) return viewEdit(arg);
   if (view === 'import') return viewImport();
@@ -2783,6 +2906,7 @@ function route() {
   if (view === 'lexikon') return viewLexikon(arg);
   if (view === 'einstellungen') return viewSettings();
   if (view === 'einweisung') return viewIntro(arg);
+  if (view === 'melden') return viewReport();
   if (first && wantsStart(view)) return viewStart();
   ui.importItems = view === 'import' ? ui.importItems : null;
   return viewSongs();

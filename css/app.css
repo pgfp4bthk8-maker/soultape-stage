@@ -722,6 +722,10 @@ body.phone .lrow .tgt { padding: 6px 6px; font-size: 12px; white-space: normal; 
 .introtips { padding-left: 1.2em; line-height: 1.45; }
 .introtips li + li { margin-top: 12px; }
 .introbtns { margin-top: 24px; }
+.reportlink { margin-top: 20px; }
+/* Fehler oder Wunsch melden (seit 0.1.64) */
+.report textarea { min-height: 150px; width: 100%; font-family: inherit; font-size: 16px; resize: vertical; }
+.report .rpinfo { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg3); color: var(--muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 .fmood { display: flex; gap: 3px; }
 .fmood button { width: 30px; height: 36px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg3); color: var(--muted); font-weight: 700; cursor: pointer; }
 .fmood button.on { color: #111; border-color: transparent; }

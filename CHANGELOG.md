@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.64 – 05.12.2026
+- **Fehler oder Wunsch melden**: Unter Einstellungen → Mein Profil und unten auf jeder Seite der Hilfe (?) gibt es jetzt „Fehler oder Wunsch melden“.
+  - Du wählst Fehler, Wunsch oder Frage und beschreibst kurz, worum es geht.
+  - „Teilen …“ öffnet das Teilen-Menü von iPad oder Handy. So schickst du die Meldung per WhatsApp, Mail oder Nachrichten an den, der die App für eure Band betreut. Ohne Teilen-Menü (z. B. am PC) gibt es „Per Mail“, und „Text kopieren“ geht überall.
+  - Die App hängt ein paar technische Angaben an: Name und Rolle, App-Version, die zuletzt offene Seite, Gerät und die Zahl deiner Songs und Setlisten. Du siehst sie vorher und kannst sie abwählen. Songs, Blätter und Sicherungen gehen nie mit.
+  - Es gibt keinen Server. Ohne dein Abschicken verlässt nichts das Gerät. Ein angefangener Text bleibt als Entwurf erhalten, bis du ihn abgeschickt hast.
+
 ## 0.1.63 – 05.12.2026
 - **Technik: Kanalliste und Bühnenplan** für euren eigenen Aufbau. Du findest die Seite unter Setlisten → „🎚 Technik“.
   - **Kanalliste** mit Kanal, Quelle, Wer, Eingang an der Stagebox, Mikro/DI, Stativ und Notiz. Unter „Bearbeiten“ legst du mit „+ Kanal“ eine Zeile an, die Kanalnummer zählt dabei mit. Zeilen lassen sich mit ▲ verschieben oder löschen. Bei „Wer“ schlägt die App die Namen aus der Stamm-Besetzung vor.
