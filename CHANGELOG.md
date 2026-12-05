@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.60 – 05.12.2026
+- **Automatische Stände**: Die App legt jetzt selbst Stände deiner Songs und Setlisten ab. Es gibt einen Stand pro Tag, an dem sich etwas geändert hat, und die letzten 14 solcher Tage bleiben erhalten. Dazu kommt ein Stand direkt vor dem Einspielen eines Pakets oder einer Sicherung und vor dem Zurückholen eines Stands.
+  - Unter Einstellungen → „Automatische Stände“ siehst du die Liste, z. B. „Stand vom 05.12.2026, 19:30 · 47 Songs, 3 Setlisten“. Mit „Zurückholen“ gehst du zu einem früheren Stand zurück. Der jetzige Stand wird vorher selbst abgelegt, es geht also nichts verloren.
+  - Auf der Bühne legt die App keine Stände an.
+  - Die Stände liegen nur auf diesem Gerät und ersetzen **nicht** die Sicherungsdatei. Die Sicherungs-Ampel bleibt deshalb wie bisher.
+
 ## 0.1.59 – 05.12.2026
 Neue Funktionen nach dem Vergleich mit anderen Band-Apps:
 - **Hell-Modus für Open-Air**: Unter Einstellungen → Darstellung → Farben wählst du „Dunkel“, „Hell (Open-Air)“ oder „Wie das Gerät“. Mit „Wie das Gerät“ folgt die App dem Dunkelmodus des iPad. So schaltest du auch auf der Bühne schnell über das Kontrollzentrum um, ohne dass die App neu lädt. Die Einstellung gilt nur für das jeweilige Gerät.

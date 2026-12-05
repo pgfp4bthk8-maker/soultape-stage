@@ -133,6 +133,9 @@ export function canSave() {
 }
 /** fn(ok): bei jedem fehlgeschlagenen Speichern und beim ersten, das danach wieder klappt – egal, von wo gespeichert wurde. */
 export function whenSaveChanges(fn) { onSaveChange = fn; }
+/** fn(): nach jedem gelungenen Speichern (seit 0.1.60 für die automatischen Stände). */
+let onSaved = () => {};
+export function afterSave(fn) { onSaved = fn; }
 
 export function save() {
   checkStored();
@@ -150,6 +153,7 @@ export function save() {
   saveOk = ok;
   if (ok) trackBackup();
   if (!ok || !wasOk) onSaveChange(ok);
+  if (ok) { try { onSaved(); } catch (e) { /* Stände dürfen das Speichern nie stören */ } }
   return ok;
 }
 export const lastSaveOk = () => saveOk;
@@ -417,6 +421,38 @@ export function exportBackup() {
 // Sicherheitsnetz: Vor dem Einspielen wird der Stand des Geräts beiseitegelegt (immer nur einer).
 const PREV = 'soultape-stage-vorher';
 const snapshotNow = () => JSON.stringify({ saved: new Date().toISOString(), songs: state.songs, lists: state.lists, seedVersion: state.seedVersion, rig: state.settings.rig || null, lineup: state.settings.lineup || null });
+
+// ---------- Automatische Stände (seit 0.1.60) ----------
+// Der Inhalt eines Stands ist derselbe wie beim beiseitegelegten Stand (Songs, Listen, „Mein Sound“-Einrichtung,
+// Stamm-Besetzung). Abgelegt werden die Stände in js/history.js (IndexedDB), hier nur Lesen und Zurückholen.
+/** Der jetzige Stand als Text, dazu Fingerabdruck und Anzahlen. null, wenn die Daten unlesbar sind. */
+export function standNow() {
+  checkStored();
+  if (blocked) return null;
+  return { data: snapshotNow(), mark: fingerprint(), songs: state.songs.length, lists: state.lists.length };
+}
+/** Holt einen Stand zurück (Text aus standNow). Die Ampel bleibt unberührt – ein Stand ist keine Sicherungsdatei. */
+export function restoreStand(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return false; }
+  if (!d || !validSongs(d.songs)) return false;
+  return applyStand(d);
+}
+function applyStand(d) {
+  // Seit 0.1.31 enthält der Stand auch die Einrichtung von „Mein Sound“; ältere Stände dürfen sie nicht löschen
+  if (d.rig !== undefined) {
+    if (d.rig) state.settings.rig = d.rig; else delete state.settings.rig;
+  } else carryMine(state.songs, d.songs);
+  // Stamm-Besetzung seit 0.1.48; ältere Stände kennen sie nicht → bleibt, wie sie ist
+  if (d.lineup !== undefined) {
+    if (d.lineup) state.settings.lineup = d.lineup; else delete state.settings.lineup;
+  }
+  state.songs = d.songs;
+  state.lists = Array.isArray(d.lists) ? d.lists : [];
+  state.seedVersion = d.seedVersion || state.seedVersion;
+  state.settings.navList = null;
+  return save();
+}
 function readPrevious() {
   try { const d = JSON.parse(localStorage.getItem(PREV)); return d && Array.isArray(d.songs) ? d : null; } catch (e) { return null; }
 }
@@ -436,20 +472,8 @@ export function restorePrevious() {
   releaseBroken();
   // Nach unlesbaren Daten zeigt die App nur Startdaten – die lohnt es nicht beiseitezulegen
   const cur = wasBroken ? null : snapshotNow();
-  // Seit 0.1.31 enthält der Stand auch die Einrichtung von „Mein Sound“; ältere Stände dürfen sie nicht löschen
-  if (d.rig !== undefined) {
-    if (d.rig) state.settings.rig = d.rig; else delete state.settings.rig;
-  } else carryMine(state.songs, d.songs);
-  // Stamm-Besetzung seit 0.1.48; ältere Stände kennen sie nicht → bleibt, wie sie ist
-  if (d.lineup !== undefined) {
-    if (d.lineup) state.settings.lineup = d.lineup; else delete state.settings.lineup;
-  }
-  state.songs = d.songs;
-  state.lists = Array.isArray(d.lists) ? d.lists : [];
-  state.seedVersion = d.seedVersion || state.seedVersion;
-  state.settings.navList = null;
   if (cur) { try { localStorage.setItem(PREV, cur); } catch (e) { /* dann eben ohne Rückweg */ } }
-  return save();
+  return applyStand(d);
 }
 
 /** Spielt eine Sicherung ein. Rückgabe: { kept } – konnte der bisherige Stand beiseitegelegt werden? */

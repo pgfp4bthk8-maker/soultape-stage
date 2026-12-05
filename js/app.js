@@ -5,7 +5,9 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   backupStatus, markBackupDone, BACKUP_DUE_DAYS, previousInfo, restorePrevious,
   exportPackage, readPackage, packagePlan, applyPackage, listPlan, lineupPlan, SHARED_FIELDS,
   songByNo, nextNo, setSongNo, numberAllSongs,
-  checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver } from './store.js';
+  checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver,
+  standNow, restoreStand, afterSave } from './store.js';
+import { putStand, listStaende, getStand, KEEP_DAYS } from './history.js';
 import { LEXICON } from './data.js';
 import { SECTIONS, renderPanel, controlsOf } from './panel.js';
 import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, cleanMine, instPlan, instBadge, instSwitchHtml, instNextHtml, instSwitchMark } from './mine.js';
@@ -19,7 +21,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.59';
+export const APP_VERSION = '0.1.60';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -40,6 +42,18 @@ function toast(msg, ms = 2200, error = false) {
   setTimeout(() => t.remove(), ms);
 }
 const persist = save;   // Fehler meldet saveWarning(), auch bei save()-Aufrufen aus store.js
+
+// ---------- Automatische Stände (seit 0.1.60, Ablage in js/history.js) ----------
+// Nach dem Speichern wird gewartet, bis eine Weile Ruhe ist; dann wird der Tages-Stand aufgefrischt
+// (nur wenn sich Songs/Listen geändert haben). Auf der Bühne nie – da soll nichts nebenher arbeiten.
+let standT = 0;
+function scheduleStand(ms = 20000) {
+  clearTimeout(standT);
+  standT = setTimeout(() => { if (!isStage()) putStand(standNow(), 'tag').catch(() => {}); }, ms);
+}
+afterSave(() => scheduleStand());
+/** Stand direkt vor einer großen Aktion. Der Inhalt wird sofort festgehalten, das Ablegen läuft im Hintergrund. */
+const standBefore = (reason) => putStand(standNow(), 'vor', reason).catch(() => false);
 
 // ---------- Speicherschutz: Hinweise ----------
 // Nur im Vorbereitungsmodus. Auf der Bühne erscheint nichts, die App bleibt benutzbar.
@@ -1694,6 +1708,7 @@ function viewPackage() {
   $('#pkCancel').onclick = () => { ui.pkg = null; viewShare(); };
   $('#pkDo').onclick = () => {
     if (!readyToSave()) return;
+    standBefore(`Vor Paket${pkg.from ? ` von ${pkg.from}` : ''}`);
     const r = applyPackage(pkg, { sounds: ui.pkgSounds });
     ui.pkg = null;
     if (lastSaveOk()) {
@@ -2111,6 +2126,39 @@ function viewLexikon(focusId) {
 }
 
 // ---------- Einstellungen ----------
+// ---------- Automatische Stände in den Einstellungen (seit 0.1.60) ----------
+// Liste wird nachgeladen (IndexedDB antwortet erst später). Zeigt die neuesten 5, auf Wunsch alle.
+async function fillStaende(all = false) {
+  const box = $('#standList');
+  if (!box) return;
+  let list;
+  try { list = await listStaende(); } catch (e) {
+    box.innerHTML = '<span class="small muted">In diesem Browser können keine automatischen Stände abgelegt werden.</span>';
+    return;
+  }
+  if (!document.body.contains(box)) return;   // Ansicht inzwischen gewechselt
+  if (!list.length) { box.innerHTML = '<span class="small muted">Noch keine Stände – der erste entsteht, sobald du etwas änderst.</span>'; return; }
+  const shown = all ? list : list.slice(0, 5);
+  const label = (x) => (x.kind === 'tag' ? `Stand vom ${fmtDate(x.at)}` : `${x.reason || 'Vorher'} · ${fmtDate(x.at)}`);
+  box.innerHTML = shown.map((x) => `
+    <div class="standrow"><div><b>${esc(label(x))}</b><div class="small muted">${x.songs} ${x.songs === 1 ? 'Song' : 'Songs'}, ${x.lists} ${x.lists === 1 ? 'Setliste' : 'Setlisten'}</div></div>
+      <button class="btn" data-standback="${esc(x.id)}">Zurückholen</button></div>`).join('')
+    + (list.length > shown.length ? `<button class="btn ghost" id="standAll">Alle ${list.length} Stände zeigen</button>` : '');
+  const more = $('#standAll'); if (more) more.onclick = () => fillStaende(true);
+  box.querySelectorAll('[data-standback]').forEach((b) => b.onclick = async () => {
+    const x = list.find((y) => y.id === b.dataset.standback);
+    if (!x || !readyToSave()) return;
+    if (!confirm(`${label(x)} zurückholen (${x.songs} Songs, ${x.lists} Setlisten)?\n\nDer jetzige Stand wird vorher selbst als Stand abgelegt – du kannst also wieder zurück. Die Sicherungs-Ampel ändert sich dadurch nicht.`)) return;
+    try {
+      const rec = await getStand(x.id);
+      if (!rec) { toast('Dieser Stand ist nicht mehr da.', 4000, true); return; }
+      await standBefore('Vor dem Zurückholen');
+      toast(restoreStand(rec.data) ? `Zurückgeholt: ${label(x)}` : 'Zurückholen fehlgeschlagen', 3500);
+    } catch (err) { toast(err.message || 'Zurückholen fehlgeschlagen', 6000, true); return; }
+    route();
+  });
+}
+
 // ---------- Startbildschirm und Kurzeinweisung (seit 0.1.52) ----------
 // Am 01.12.2026 mit dem Nutzer entschieden: Der Startbildschirm erscheint nur, solange im Profil kein Name steht,
 // nie auf der Bühne und nur beim Start der App auf der Songliste (nicht bei einem Link direkt in einen Song).
@@ -2307,6 +2355,12 @@ function viewSettings() {
       ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${prev.songs} Songs, ${prev.lists} ${prev.lists === 1 ? 'Liste' : 'Listen'} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">Diesen Stand zurückholen</button></div>` : ''}
     </div>
 
+    <h2>Automatische Stände</h2>
+    <div class="card stack">
+      <p class="small muted" style="margin:0">Die App legt selbst Stände ab: einen pro Tag, an dem sich etwas geändert hat (die letzten ${KEEP_DAYS} solcher Tage), und einen direkt vor dem Einspielen eines Pakets oder einer Sicherung. Geht etwas schief, holst du hier einen früheren Stand zurück – der jetzige wird vorher selbst abgelegt. <b>Diese Stände liegen nur auf diesem Gerät</b> und ersetzen nicht die Sicherungsdatei.</p>
+      <div id="standList" class="standlist"><span class="small muted">Wird geladen …</span></div>
+    </div>
+
     <h2 class="nord-only">Startdaten</h2>
     <div class="card stack nord-only">
       <p class="small muted" style="margin:0">Fehlende Start-Songs wieder ergänzen und Soundvorschläge für Songs nachtragen, die noch keinen haben. Optional die Soundvorschläge der Start-Songs auf den Auslieferungsstand zurücksetzen (Leadsheets bleiben erhalten).</p>
@@ -2386,7 +2440,9 @@ function viewSettings() {
     const f = e.target.files[0]; if (!f) return;
     if (!confirm('Sicherung einspielen? Die Daten auf diesem Gerät werden durch die Sicherung ersetzt. Der jetzige Stand wird beiseitegelegt und lässt sich hier zurückholen.\n\nAnsicht, Schriftgröße, Blätter-Tempo, Metronom, Songnummern-Vergabe und der Zusatz im Dateinamen bleiben, wie sie auf diesem Gerät eingestellt sind.')) return;
     try {
-      const r = importBackup(await f.text(), {
+      const text = await f.text();
+      standBefore('Vor dem Einspielen einer Sicherung');
+      const r = importBackup(text, {
         askMine: () => confirm('Die Sicherung und dieses Gerät haben beide Angaben zu „Mein Sound“.\n\nOK = Es ist meine Sicherung, ihre Angaben übernehmen.\nAbbrechen = Meine Angaben von diesem Gerät behalten.'),
       });
       if (lastSaveOk()) toast((r.kept ? 'Sicherung eingespielt – bisheriger Stand beiseitegelegt' : 'Sicherung eingespielt (bisheriger Stand konnte nicht beiseitegelegt werden)')
@@ -2395,9 +2451,11 @@ function viewSettings() {
       route();
     } catch (err) { toast(err.message || 'Import fehlgeschlagen', 6000, true); }
   };
+  fillStaende();
   const undo = $('#undoImp');
   if (undo) undo.onclick = () => {
     if (!confirm(`Stand vom ${fmtDate(prev.saved)} zurückholen? Der jetzige Stand wird dafür beiseitegelegt – du kannst also wieder zurück.`)) return;
+    standBefore('Vor dem Zurückholen');
     try { toast(restorePrevious() ? 'Stand zurückgeholt' : 'Zurückholen fehlgeschlagen'); } catch (err) { toast(err.message, 6000, true); return; }
     route();
   };
@@ -2570,6 +2628,8 @@ window.addEventListener('pageshow', otherWindow);
 window.addEventListener('focus', otherWindow);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') otherWindow(); });
 route();
+// Beim Start einmal: Ist seit dem letzten Tages-Stand etwas anders (z. B. nach einem Update), wird er angelegt
+scheduleStand(8000);
 
 // ---------- Offline-Betrieb ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

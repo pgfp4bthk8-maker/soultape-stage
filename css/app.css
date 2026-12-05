@@ -781,3 +781,7 @@ body.light .sheet .switch { border-color: #111; }
 .sheet.cols2 { column-count: 2; column-gap: 2.2em; column-rule: 1px solid var(--line); }
 .sheet.cols2 .ln { break-inside: avoid; }
 .sheet.cols2 .ln.sec, .sheet.cols2 .ln.medley { break-after: avoid; }
+
+/* Automatische Stände in den Einstellungen (seit 0.1.60) */
+.standlist { display: flex; flex-direction: column; gap: 8px; }
+.standrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
