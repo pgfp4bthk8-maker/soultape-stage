@@ -674,7 +674,9 @@ export function markerNames(raw) {
 /** Zählt Dinge, die beim Import auffallen (für die Vorschau). */
 export function analyze(raw) {
   const rows = parseSheet(raw);
-  const chords = [...raw.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim());
+  // Überschriften in Klammern („[Post-Chorus]“, z. B. aus Tabs & Chords) sind keine Akkorde (seit 0.1.69)
+  const body = raw.split(/\r?\n/).filter((l) => !isSectionLine(l)).join('\n');
+  const chords = [...body.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim());
   const review = [...new Set(chords.filter((c) => {
     const k = bracketKind(c).kind;
     return k === 'odd' || (k === 'chord' && parseChord(c).review);

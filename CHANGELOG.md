@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.69 – 07.12.2026
+- **Blatt aus der Zwischenablage**, z. B. aus der App Tabs & Chords: Neue Stücke kommen jetzt ohne Umweg über OnSong in die App.
+  - In Tabs & Chords beim Stück Teilen → „Open with…“ → „Copy“ antippen. Dann in SoulTape Stage „📋 Aus Zwischenablage“ antippen. Das iPad fragt mit einer Blase „Einsetzen“.
+  - Den Knopf gibt es in der Songliste (für einen neuen Song), im Song, wenn er noch kein Blatt hat, und unter „✏️ Bearbeiten“ (für ein weiteres Blatt zu diesem Song).
+  - Vor dem Speichern siehst du eine Vorschau mit Abschnitten, Akkorden und der geschätzten Tonart. Bei einem neuen Song trägst du Titel und Interpret ein, denn Tabs & Chords liefert sie nicht mit. Gibt es schon einen Song mit ähnlichem Titel, kannst du das Blatt dort anhängen.
+  - Das neue Blatt wird die aktive Fassung. Vorhandene Blätter bleiben erhalten. Fehlt beim Song die Tonart, trägt die App die geschätzte ein.
+  - „Copy to clipboard“ in Tabs & Chords kopiert nur einen Link. Daraus kann die App das Blatt nicht holen, und sie sagt dir dann, welcher Weg funktioniert. Darf die App die Zwischenablage nicht lesen, fügst du den Text von Hand ein.
+- Überschriften in eckigen Klammern wie „[Post-Chorus]“ meldet die App beim Importieren nicht mehr als „Bitte prüfen“.
+- Kurzeinweisung und Bedienungsanleitung erklären den neuen Weg.
+
 ## 0.1.68 – 05.12.2026
 - **Bedienungsanleitung**: Die App hat jetzt eine ausführliche Anleitung mit 16 Kapiteln, vom Einrichten über Songs, Leadsheets und Setlisten bis zur Sicherung. Dazu kommen ein Kapitel für jede Rolle, häufige Fragen und Begriffe.
   - Du findest sie unter Einstellungen → Mein Profil → „📖 Bedienungsanleitung“ und unten auf jeder Seite der Kurzeinweisung (?).

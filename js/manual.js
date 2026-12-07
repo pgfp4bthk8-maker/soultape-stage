@@ -47,7 +47,7 @@ export const MANUAL = [
 <h3>Songs von der Band holen</h3>
 <p>Die gemeinsame Songliste und die Setlisten bekommst du als <b>Band-Paket</b> (eine Datei mit der Endung <code>.json</code>). Speichere sie in „Dateien“ und wähle sie unter Songliste → „📤 Songs teilen“ → <b>Paket einspielen</b> aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts ohne dein Zutun. Mehr dazu im Kapitel „Austausch in der Band“.</p>
 <h3>Deine eigenen Blätter</h3>
-<p>Jeder Musiker hat pro Song sein <b>eigenes Blatt</b> – Akkorde und Text unterscheiden sich je nach Instrument und Stimme. Deine Blätter holst du über „📥 Leadsheets importieren“ in die App, z. B. als ChordPro-Export aus OnSong (siehe Kapitel „Leadsheets“).</p>`,
+<p>Jeder Musiker hat pro Song sein <b>eigenes Blatt</b> – Akkorde und Text unterscheiden sich je nach Instrument und Stimme. Deine Blätter holst du über „📥 Leadsheets importieren“ in die App, z. B. als ChordPro-Export aus OnSong, oder direkt aus <b>Tabs &amp; Chords</b> über „📋 Aus Zwischenablage“ (siehe Kapitel „Leadsheets“).</p>`,
   },
   {
     id: 'songliste', title: 'Die Songliste',
@@ -57,6 +57,7 @@ export const MANUAL = [
   <li><b>Suchen:</b> Titel, Interpret oder <b>Songnummer</b> ins Suchfeld tippen.</li>
   <li><b>Zeigen:</b> grenzt die Liste ein, z. B. „Ohne Leadsheet“, „Ohne Hörbeispiel“, „Mit fehlenden Angaben“, nach Stimmung oder Schlagwort.</li>
   <li><b>Sortieren:</b> nach Titel, Songnummer, Interpret, Tonart, Tempo, Stimmung oder Dauer. „↺ Zurücksetzen“ stellt beides zurück. Die Auswahl gilt, solange die App offen ist.</li>
+  <li><b>„📋 Aus Zwischenablage“</b> legt einen neuen Song mit dem kopierten Blatt an, z. B. aus Tabs &amp; Chords (Kapitel „Leadsheets“).</li>
   <li><b>„+ Song“</b> legt einen neuen, leeren Song an.</li>
   <li><b>„📝 Schnell eintragen“</b> zeigt alle Songs als Tabelle: Stimmung, Lead-Gesang, Chor, Tempo, Dauer und Tonart. Jedes Feld wird sofort gespeichert. Enter springt ins gleiche Feld der nächsten Zeile. Mit „nur Songs mit Lücken“ siehst du nur Songs, bei denen noch etwas fehlt.</li>
   <li><b>„📤 Songs teilen“</b> und <b>„📥 Leadsheets importieren“</b> – siehe die Kapitel dazu.</li>
@@ -118,8 +119,17 @@ export const MANUAL = [
   <li><b>„📥 Importieren“</b>. Bei vorhandenen Songs kommt das Blatt als <b>neue Fassung</b> dazu – nichts wird überschrieben.</li>
 </ol>
 <p>Tipp für iPad: Wenn sich eine Datei nicht auswählen lässt, liegt sie meist noch in einer anderen App. Erst in „Dateien“ sichern, dann auswählen.</p>
+<h3>Aus Tabs &amp; Chords (über die Zwischenablage)</h3>
+<p>Der schnellste Weg für ein neues Stück aus der App <b>Tabs &amp; Chords</b> (Ultimate Guitar):</p>
+<ol>
+  <li>In Tabs &amp; Chords beim Stück <b>Teilen</b> antippen → <b>„Open with…“</b> → <b>„Copy“</b> (bzw. „Kopieren“). Damit liegt der Songtext mit Akkorden in der Zwischenablage.</li>
+  <li>In SoulTape Stage <b>„📋 Aus Zwischenablage“</b> antippen – in der Songliste für einen <b>neuen Song</b>, im Song oder unter „✏️ Bearbeiten“ für ein weiteres Blatt zu <b>diesem Song</b>. Das iPad fragt kurz mit einer Blase <b>„Einsetzen“</b> – antippen.</li>
+  <li>Die App zeigt eine <b>Vorschau</b>: Abschnitte, Akkorde, die geschätzte Tonart. Bei einem neuen Song trägst du <b>Titel und Interpret</b> ein – Tabs &amp; Chords liefert sie nicht mit. Gibt es schon einen Song mit ähnlichem Titel, bietet die App an, das Blatt dort anzuhängen.</li>
+  <li><b>„💾 Als Fassung speichern“</b>. Das Blatt wird die aktive Fassung; vorhandene Blätter bleiben erhalten. Ist beim Song noch keine Tonart eingetragen, übernimmt die App die geschätzte.</li>
+</ol>
+<p>„Copy to clipboard“ direkt in Tabs &amp; Chords kopiert <b>nur einen Link</b> – daraus kann die App das Blatt nicht holen und sagt das auch. Darf die App die Zwischenablage nicht lesen, fügst du den Text unten auf der Seite von Hand ein (gedrückt halten → Einsetzen). Das klappt auch mit Text aus anderen Apps oder Webseiten.</p>
 <h3>Fassungen</h3>
-<p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „✏️ Bearbeiten“ → <b>Leadsheet-Versionen</b> wählst du, welche Fassung aktiv ist, legst mit „✏️ Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „📄 Als ChordPro exportieren“. „📥 Leadsheet einfügen“ nimmt ein Blatt aus der Zwischenablage auf.</p>
+<p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „✏️ Bearbeiten“ → <b>Leadsheet-Versionen</b> wählst du, welche Fassung aktiv ist, legst mit „✏️ Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „📄 Als ChordPro exportieren“. „📋 Aus Zwischenablage“ bzw. „📥 Leadsheet einfügen“ nehmen ein Blatt aus der Zwischenablage auf.</p>
 <h3>Im Blatt ändern</h3>
 <p>Für Korrekturen direkt in der Probe: Im Song <b>„✏️ Im Blatt ändern“</b> antippen, dann die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum.</p>
 <ul>

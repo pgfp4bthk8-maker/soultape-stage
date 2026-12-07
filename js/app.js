@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.68';
+export const APP_VERSION = '0.1.69';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -356,6 +356,7 @@ function shell(active, body, { songTop = '' } = {}) {
     <main>${body}</main>`;
   applyLayout();
   showProblem();
+  bindClip();
   $('#modeBtn').onclick = () => {
     state.settings.mode = isStage() ? 'prep' : 'stage';
     persist(); route();
@@ -416,6 +417,7 @@ function viewSongs() {
       <a class="btn prep-only" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">📝 Schnell eintragen</a>
       <a class="btn prep-only" href="#/teilen">📤 Songs teilen</a>
       <a class="btn prep-only" href="#/import">📥 Leadsheets importieren</a>
+      ${clipBtn('clipNew', '', 'btn prep-only')}
       <button class="btn primary prep-only" id="add">+ Song</button>
     </div>
     <div class="row songfilter prep-only">
@@ -545,8 +547,9 @@ function viewSong(id) {
     ${ui.mark ? '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>' : ''}
     ${myPlan ? soundBarHtml(myPlan.bar) : ''}
     ${flowBar}
+    ${sheet ? '' : `<div class="card stack prep-only clipempty"><b>Noch kein Blatt für diesen Song.</b><div class="row">${clipBtn('clipSong', s.id, 'btn primary')}<a class="btn" href="#/import">📥 Leadsheets importieren</a></div><div class="small muted">Aus Tabs &amp; Chords: beim Stück Teilen → „Open with…“ → <b>„Copy“</b>, dann hier „📋 Aus Zwischenablage“.</div></div>`}
     <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra, expand: !ui.mark }) :
-      `<p class="muted" style="font-size:17px">Noch kein Leadsheet. <span class="prep-only">Unter <a href="#/import">Leadsheets importieren</a> kannst du deine ChordPro-Datei einlesen.</span></p>`}</div>
+      '<p class="muted stage-only" style="font-size:17px">Noch kein Leadsheet.</p>'}</div>
     ${sheet ? '<div class="sheetend" aria-label="Ende des Lieds"><span>■ ENDE</span></div>' : ''}
     ${castNext}
     <div class="songnav">
@@ -1208,6 +1211,7 @@ function viewEdit(id) {
     <div id="sheetEditor"></div>
     <div class="row" style="margin-top:10px">
       ${sheet ? '<button class="btn" id="tidySheet" title="Wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">↵ Zeilen ordnen</button>' : ''}
+      ${clipBtn('clipEdit', s.id)}
       <button class="btn" id="pasteSheet">📥 Leadsheet einfügen</button>
       ${sheet ? '<button class="btn" id="exportSheet">📄 Als ChordPro exportieren</button>' : ''}
     </div>
@@ -2384,6 +2388,7 @@ function viewIntro(arg) {
         <li><b>Setliste spielen:</b> Liste öffnen → „▶ Ab dem ersten Song“. Danach führen ◀ und ▶ oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
         <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>
         <li><b>Hörbeispiel:</b> Oben im Song öffnet „▶ Spotify“, „▶ YouTube“ oder „▶ Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
+        <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste (neuer Song) oder im Song „📋 Aus Zwischenablage“ antippen, Vorschau ansehen, „💾 Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „📥 Leadsheets importieren“.</li>
         <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
         <li><b>Wiederholungen:</b> Steht im Blatt nur „Chorus“ ohne Text, zeigt die App dort den letzten Refrain noch einmal – etwas blasser, damit man sieht, dass er so nicht im Blatt steht.</li>
         <li><b>Weitere Seiten:</b> Unter „Setlisten“ findest du die „🎒 Packliste“ (deine eigene Liste zum Einpacken) und „🎚 Technik“ (Kanalliste und Bühnenplan der Band).</li>
@@ -2434,6 +2439,117 @@ function viewIntro(arg) {
   if (step === 3) $('#introPkg').onchange = async (e) => { const f = e.target.files[0]; if (f) openPackage(await f.text()); };
 }
 
+// ---------- Blatt aus der Zwischenablage (seit 0.1.69) ----------
+// Am 07.12.2026 mit dem Nutzer entschieden: Neue Stücke kommen aus „Tabs & Chords“ über „Open with“ → „Copy“
+// (kopiert den Inhalt der Textdatei, „Copy to clipboard“ dort gibt nur einen Link). Die Datei nennt weder Titel
+// noch Tonart – deshalb Knopf im Song (Titel steht fest) und in der Songliste (mit Feldern für Titel/Interpret).
+// Vorschau vor dem Speichern, neue Fassung wird aktiv, leere Tonart wird mit der Schätzung gefüllt.
+const LINK_ONLY = /^\s*(https?:\/\/|www\.)\S+\s*$/i;
+/** Liest die Zwischenablage. Muss direkt im Klick starten (iPad zeigt dann „Einsetzen“). → Promise<string | null> (null = nicht möglich) */
+function readClipboard() {
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText().then((t) => t || '', () => null);
+  } catch (e) { /* nicht erlaubt */ }
+  return Promise.resolve(null);
+}
+/** Knopf „📋 Aus Zwischenablage“: songId = vorhandener Song, leer = neuer Song. */
+function clipStart(songId) {
+  const back = location.hash || '#/';
+  readClipboard().then((t) => {
+    ui.clip = { text: t || '', song: songId || '', denied: t === null, title: '', artist: '', back };
+    const target = `#/zwischenablage${songId ? '/' + songId : ''}`;
+    if (location.hash === target) route(); else location.hash = target;
+  });
+}
+const clipBtn = (id, songId, cls = 'btn') => `<button class="${cls}" id="${id}" data-clip="${esc(songId || '')}" title="Blatt aus der Zwischenablage übernehmen – z. B. aus Tabs & Chords: Open with → Copy">📋 Aus Zwischenablage</button>`;
+const bindClip = () => app.querySelectorAll('[data-clip]').forEach((b) => b.onclick = () => clipStart(b.dataset.clip));
+
+function viewClip(songId) {
+  const c = ui.clip || (ui.clip = { text: '', song: songId || '', denied: false, title: '', artist: '', back: songId ? `#/song/${songId}` : '#/' });
+  const s = c.song ? getSong(c.song) : null;
+  if (c.song && !s) { c.song = ''; }
+  const isLink = LINK_ONLY.test(c.text);
+  const text = isLink ? '' : c.text.replace(/\r\n?/g, '\n');
+  const has = !!text.trim();
+  // Steht ein ChordPro-Titel im Text (andere Quellen), wird er vorgeschlagen
+  const meta = has ? splitSongs(text)[0]?.meta : null;
+  if (has && !s && !c.title && meta && meta.title) { c.title = meta.title; c.artist = c.artist || meta.artist; }
+  const guess = has ? (meta && meta.key) || guessKey(text) : '';
+  const a = has ? analyze(text) : null;
+  const chordCount = has ? (text.match(/\[[^\]]+\]/g) || []).length + parseSheetChordLines(text) : 0;
+  const keyLine = !guess ? '' : (s && s.key)
+    ? `Tonart bleibt <b>${esc(transposeKey(s.key, 0, notation()))}</b>`
+    : `Tonart wird eingetragen: <b>${esc(transposeKey(guess, 0, notation()))}</b> <span class="muted">(geschätzt aus den Akkorden)</span>`;
+  const twin = !s && c.title.trim() ? matchSong(c.title) : null;
+  const hint = isLink
+    ? `<div class="notice"><b>In der Zwischenablage ist nur ein Link.</b> Aus einem Link kann die App das Blatt nicht holen. In Tabs & Chords stattdessen: <b>Teilen → „Open with…“ → „Copy“</b> – das kopiert den Songtext mit Akkorden. Dann hier noch einmal „📋 Aus Zwischenablage“ – oder den Text unten einfügen.</div>`
+    : c.denied && !has
+      ? `<div class="notice">Die App darf die Zwischenablage hier nicht selbst lesen. Füge den Text unten von Hand ein: ins Feld tippen, gedrückt halten → <b>Einsetzen</b>.</div>`
+      : !has ? `<div class="notice">Die Zwischenablage ist leer. In Tabs & Chords: <b>Teilen → „Open with…“ → „Copy“</b>, dann hier noch einmal „📋 Aus Zwischenablage“ – oder den Text unten einfügen.</div>`
+        : !chordCount ? '<div class="notice">In diesem Text hat die App <b>keine Akkorde</b> gefunden. Ist das wirklich das Blatt? Du kannst es trotzdem speichern.</div>' : '';
+  shell('songs', `
+    <div class="row noprint"><a class="btn" href="${esc(c.back)}">◀ Zurück</a></div>
+    <h1>📋 Blatt aus der Zwischenablage</h1>
+    ${s ? `<p class="muted">Für <b>${esc(s.title)}</b>${s.artist ? ` · ${esc(s.artist)}` : ''} – wird als neue Fassung gespeichert und gleich angezeigt. Vorhandene Blätter bleiben erhalten.</p>`
+      : `<div class="card stack">
+          <p class="small muted" style="margin:0">Neuer Song. Das Blatt aus Tabs & Chords nennt weder Titel noch Interpret – bitte hier eintragen.</p>
+          <label class="f"><span>Titel</span><input type="text" id="clTitle" value="${esc(c.title)}" placeholder="Titel des Songs" autocomplete="off"></label>
+          <label class="f"><span>Interpret</span><input type="text" id="clArtist" value="${esc(c.artist)}" placeholder="z. B. Band oder Sänger" autocomplete="off"></label>
+          <div id="clTwin">${twinHtml(twin)}</div>
+        </div>`}
+    ${hint}
+    ${has ? `<div class="row" style="margin:10px 0">
+        <span class="badge">${a.sections} ${a.sections === 1 ? 'Abschnitt' : 'Abschnitte'}</span>
+        ${a.triggers ? `<span class="badge">${a.triggers} ${a.triggers === 1 ? 'Hinweis' : 'Hinweise'}</span>` : ''}
+        ${a.review.length ? `<span class="badge warn">Bitte prüfen: ${esc(a.review.join(', '))}</span>` : ''}
+      </div>
+      ${keyLine ? `<p class="small" style="margin:0 0 10px">${keyLine}</p>` : ''}
+      <div class="row" style="margin-bottom:12px"><button class="btn primary" id="clSave">💾 Als Fassung speichern</button><a class="btn ghost" href="${esc(c.back)}">Abbrechen</a></div>
+      <div class="sheet clipsheet">${renderSheet(text, { notation: notation(), key: (s && s.key) || guess })}</div>` : ''}
+    <details class="clipedit" ${has ? '' : 'open'}>
+      <summary>${has ? 'Text ansehen oder ändern' : 'Text von Hand einfügen'}</summary>
+      <textarea id="clText" rows="10" placeholder="Songtext mit Akkorden hier einfügen"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="clApply">${has ? 'Vorschau aktualisieren' : 'Übernehmen'}</button></div>
+    </details>`);
+  const ta = $('#clText');
+  ta.value = text;   // per value setzen: <textarea> verschluckt einen führenden Umbruch
+  $('#clApply').onclick = () => { c.text = ta.value; c.denied = false; viewClip(c.song); };
+  const ti = $('#clTitle'), ar = $('#clArtist');
+  if (ti) {
+    ti.oninput = () => { c.title = ti.value; $('#clTwin').innerHTML = twinHtml(c.title.trim() ? matchSong(c.title) : null); bindTwin(); };
+    ar.oninput = () => { c.artist = ar.value; };
+    bindTwin();
+  }
+  function bindTwin() {
+    const b = $('#clUseTwin');
+    if (b) b.onclick = () => { c.song = b.dataset.id; c.back = `#/song/${b.dataset.id}`; location.hash = `#/zwischenablage/${b.dataset.id}`; };
+  }
+  const save = $('#clSave');
+  if (save) save.onclick = () => {
+    if (!s && !c.title.trim()) { toast('Bitte zuerst den Titel eintragen'); ti.focus(); return; }
+    if (!readyToSave()) return;
+    const song = s || newSong({ title: c.title.trim(), artist: c.artist.trim(), key: guess || '' });
+    if (s && !s.key && guess) s.key = guess;
+    if (!song.artist && meta && meta.artist) song.artist = meta.artist;
+    addSheet(song, `Aus Zwischenablage ${new Date().toLocaleDateString('de-DE')}`, text, true);
+    if (!persist()) return;
+    ui.clip = null;
+    toast(s ? 'Blatt übernommen – neue Fassung ist aktiv' : `„${song.title}“ angelegt`);
+    location.hash = `#/song/${song.id}`;
+  };
+}
+/** Hinweis, wenn es einen Song mit ähnlichem Titel schon gibt. */
+function twinHtml(t) {
+  return t ? `<div class="notice small" style="margin:0">Es gibt schon <b>${esc(t.title)}</b>${t.artist ? ` (${esc(t.artist)})` : ''}. <button class="btn" id="clUseTwin" data-id="${t.id}">Blatt dort hinzufügen</button></div>` : '';
+}
+/** Zählt Akkordzeilen im alten Format (Akkorde über dem Text) – für die Warnung „keine Akkorde“. */
+function parseSheetChordLines(text) {
+  return text.split('\n').filter((l) => {
+    const w = l.trim().split(/\s+/).filter(Boolean);
+    return w.length && w.every((x) => /^[A-H][#b]?(m|maj|min|dim|aug|sus|add)?\d*(\/[A-H][#b]?)?$/.test(x));
+  }).length;
+}
+
 // ---------- Bedienungsanleitung (seit 0.1.68) ----------
 // Text in js/manual.js. Inhaltsverzeichnis springt per Skript (der Router belegt das #), Druck-Menü = „Als PDF sichern“.
 function viewManual() {
@@ -2482,7 +2598,7 @@ function pageName(h) {
   if (view === 'bearbeiten') return 'Bearbeiten' + song(arg);
   if (view === 'liste') return 'Setliste' + list(arg);
   const names = { '': 'Songliste', listen: 'Setlisten', teilen: 'Songs teilen', import: 'Import', eintragen: 'Schnell eintragen',
-    packliste: 'Packliste', technik: 'Technik', lexikon: 'Lexikon', einstellungen: 'Einstellungen' };
+    packliste: 'Packliste', technik: 'Technik', zwischenablage: 'Blatt aus Zwischenablage', lexikon: 'Lexikon', einstellungen: 'Einstellungen' };
   return names[view || ''] || h;
 }
 function reportInfo() {
@@ -2924,6 +3040,7 @@ function route() {
   startPending = false;
   if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
+  if (view !== 'zwischenablage') ui.clip = null;
   if (view !== 'liste') ui.addTo = null;   // Einfügeziel gilt nur, solange die Setliste offen ist
   if (!['melden', 'einweisung', 'anleitung'].includes(view)) ui.reportFrom = h;   // für „Zuletzt offen“ in der Meldung
   if (view === 'song' && arg) return viewSong(arg);
@@ -2940,6 +3057,7 @@ function route() {
   if (view === 'einweisung') return viewIntro(arg);
   if (view === 'melden') return viewReport();
   if (view === 'anleitung') return viewManual();
+  if (view === 'zwischenablage') return viewClip(arg);
   if (first && wantsStart(view)) return viewStart();
   ui.importItems = view === 'import' ? ui.importItems : null;
   return viewSongs();

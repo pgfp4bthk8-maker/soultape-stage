@@ -726,6 +726,12 @@ body.phone .lrow .tgt { padding: 6px 6px; font-size: 12px; white-space: normal; 
 /* Fehler oder Wunsch melden (seit 0.1.64) */
 .report textarea { min-height: 150px; width: 100%; font-family: inherit; font-size: 16px; resize: vertical; }
 .report .rpinfo { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg3); color: var(--muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+/* Blatt aus der Zwischenablage (seit 0.1.69) */
+.clipempty { margin: 12px 0; }
+.clipsheet { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; max-height: 60vh; overflow: auto; }
+.clipedit { margin-top: 16px; }
+.clipedit summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.clipedit textarea { width: 100%; min-height: 200px; }
 /* Bedienungsanleitung (seit 0.1.68) */
 .manual h2 { margin-top: 36px; padding-top: 8px; border-top: 1px solid var(--line); }
 .manual h3 { margin: 20px 0 6px; font-size: 17px; }

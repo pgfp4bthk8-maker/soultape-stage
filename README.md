@@ -2,13 +2,13 @@
 
 Bühnen- und Vorbereitungs-App für die Band **SoulTape**: Leadsheets, Setlisten und Song-Ablauf für die ganze Band. Sie läuft auf iPad, Handy und PC, auch ohne Internet. Für das Keyboard (Nord Electro 7 73 HP) gibt es dazu Soundvorschläge mit Schritt-für-Schritt-Anleitung.
 
-**Version:** 0.1.68 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
+**Version:** 0.1.69 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die App kann
 
 **Für alle Musiker**
 - **Profil mit Rolle** (Keyboard, Gesang, Gitarre, Bass, Schlagzeug, Mischpult, auch mehrere): Jeder sieht, was er braucht, z. B. Akkorde, Nord-Sounds, Metronom oder Wing-Snapshot.
-- **Leadsheets im ChordPro-Format**: Import (auch mehrere Songs pro Datei, z. B. aus OnSong), Akkorde über dem Text, Abschnitte farbig, Spielhinweise wie „(Lauf)“ orange. Wiederholungen wie „Chorus“ ohne Text schreibt die App aus.
+- **Leadsheets im ChordPro-Format**: Import (auch mehrere Songs pro Datei, z. B. aus OnSong) oder direkt aus der Zwischenablage, z. B. aus Tabs & Chords; Akkorde über dem Text, Abschnitte farbig, Spielhinweise wie „(Lauf)“ orange. Wiederholungen wie „Chorus“ ohne Text schreibt die App aus.
 - **Jeder hat sein eigenes Blatt**: Das importierte Original bleibt immer erhalten, Änderungen werden als neue Fassung gespeichert. Fehler lassen sich direkt im Blatt korrigieren.
 - **Transponieren**, deutsche (H) oder englische (B) Schreibweise, Kapodaster, Startton.
 - **Song-Ablauf**: wer wo singt, Solos, Effekte für den Mischer, als Schilder an den Abschnitten.
