@@ -868,3 +868,7 @@ body.phone .techtable td, body.phone .techtable th { padding: 6px 4px; }
 body.phone .plotgrid { grid-template-columns: repeat(3, 1fr); }
 body.phone .plotgrid > div:first-child, body.phone .pg-row { display: none; }
 body.phone .pg-cell { min-height: 52px; font-size: 14px; padding: 6px; }
+
+/* Zuletzt geöffneter Song in der Liste kurz hervorheben (seit 0.1.70) */
+@keyframes lastopen { from { background: color-mix(in srgb, var(--chord) 28%, transparent); } to { background: transparent; } }
+.songs li.lastopen, .lrow.lastopen { animation: lastopen 2.2s ease-out; }

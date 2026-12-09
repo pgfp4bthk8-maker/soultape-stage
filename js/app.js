@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.69';
+export const APP_VERSION = '0.1.70';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -449,6 +449,7 @@ function viewSongs() {
 function viewSong(id) {
   const s = getSong(id);
   if (!s) { location.hash = '#/'; return; }
+  lastSongId = id;   // für die Liste: zuletzt geöffneten Song beim Zurückkommen zeigen
   // Reihenfolge für ◀/▶: die gewählte Setlist, sonst alphabetisch
   const ctx = listContext(id);
   const order = sortedSongs();
@@ -3030,7 +3031,47 @@ function viewFill() {
   });
 }
 
+// ---------- Scrollposition der Listen merken (seit 0.1.70) ----------
+// Wunsch aus der Bandprobe am 09.12.2026: Wer aus der Songliste oder einer Setliste einen Song öffnet und
+// zurückgeht, soll wieder genau an der Stelle stehen, an der er die Liste verlassen hat. Nur im Speicher
+// dieser Sitzung – nichts davon landet in Sicherungen oder Paketen.
+const listScroll = new Map();   // Hash der Liste → window.scrollY beim Verlassen
+let routeHash = null;           // Hash der zuletzt gezeichneten Ansicht
+let lastSongId = null;          // zuletzt geöffneter Song (auch nach ◀/▶ im Song)
+try { history.scrollRestoration = 'manual'; } catch (e) { /* egal */ }   // der Browser soll nicht dazwischenfunken
+const routeKey = () => { const h = location.hash || '#/'; return h === '#' ? '#/' : h; };
+const isListKey = (h) => ['', 'listen', 'liste'].includes(h.split('/')[1] || '');
+
+function restoreListScroll(h) {
+  const y = listScroll.get(h);
+  window.scrollTo(0, y || 0);
+  // Zuletzt geöffneter Song: in der Setliste über die Position (Songs können doppelt vorkommen), sonst über den Link
+  const [, view, arg] = h.split('/');
+  const nav = state.settings.navList;
+  let a = null;
+  if (view === 'liste' && nav && nav.id === arg) a = app.querySelector(`[data-open="${nav.pos}"]`);
+  if (!a && lastSongId) a = app.querySelector(`a[href="#/song/${CSS.escape(lastSongId)}"]`);
+  if (!a || (y == null && !lastSongId)) return;
+  const row = a.closest('li, .lrow') || a;
+  const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--headh')) || 57;
+  const r = row.getBoundingClientRect();
+  // Liegt er außerhalb des Bildes (z. B. weil im Song weitergeblättert wurde), ins obere Drittel holen
+  if (r.top < head || r.bottom > window.innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + r.top - head - (window.innerHeight - head) / 3));
+  row.classList.remove('lastopen'); void row.offsetWidth; row.classList.add('lastopen');
+  setTimeout(() => row.classList.remove('lastopen'), 2200);
+}
+
 function route() {
+  const h = routeKey();
+  if (routeHash && routeHash !== h && isListKey(routeHash)) listScroll.set(routeHash, window.scrollY);
+  const from = routeHash;
+  routeHash = h;
+  drawRoute();
+  // Nur beim Zurückkommen aus einer anderen Ansicht – Neuzeichnen derselben Liste behält die Stelle ohnehin
+  if (from !== h && isListKey(h) && routeKey() === h) restoreListScroll(h);
+}
+
+function drawRoute() {
   // Hat ein anderes Fenster gespeichert? Beim Wechsel der Ansicht ist der sichere Moment zum Übernehmen
   checkStored();
   adoptStored();

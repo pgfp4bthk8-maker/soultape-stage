@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.70 – 09.12.2026
+- **Listen merken sich die Stelle** (Wunsch aus der Bandprobe): Öffnest du aus der Songliste oder einer Setliste einen Song und gehst wieder zurück, steht die Liste genau dort, wo du sie verlassen hast – nicht mehr oben.
+  - Hast du im Song mit ◀ ▶ weitergeblättert, holt die Liste den zuletzt geöffneten Song ins Bild und hebt ihn kurz farbig hervor.
+  - Das gilt in der Vorbereitung, auf der Bühne und am Handy. Die Stelle merkt sich die App nur, solange sie geöffnet ist.
+
 ## 0.1.69 – 07.12.2026
 - **Blatt aus der Zwischenablage**, z. B. aus der App Tabs & Chords: Neue Stücke kommen jetzt ohne Umweg über OnSong in die App.
   - In Tabs & Chords beim Stück Teilen → „Open with…“ → „Copy“ antippen. Dann in SoulTape Stage „📋 Aus Zwischenablage“ antippen. Das iPad fragt mit einer Blase „Einsetzen“.
