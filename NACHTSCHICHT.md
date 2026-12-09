@@ -22,7 +22,7 @@ erledigt die **erste offene Aufgabe** und öffnet einen Pull Request. Aufgaben p
          passt zu den Regeln? (ja / nein, weil …). Die besten Ideen mit ⭐ kennzeichnen.
       Nichts am Code ändern – nur der Bericht.
 
-- [ ] **Songliste: Scrollposition merken** (Wunsch aus der Bandprobe am 09.12.2026).
+- [x] **Songliste: Scrollposition merken** (erledigt 09.12. tagsüber, Pull Request #1) (Wunsch aus der Bandprobe am 09.12.2026).
       Wer aus einer langen Liste (Songliste `#/`, Setliste `#/liste/:id`) einen Song öffnet und wieder
       zurückgeht, landet heute oben bzw. an einer zufälligen Stelle. Gewünscht: Die Liste steht wieder
       genau dort, wo man sie verlassen hat.
