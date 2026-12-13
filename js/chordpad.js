@@ -76,9 +76,13 @@ export function chordTarget(ta) {
 export function insertChord(ta, chord) {
   const v = ta.value;
   let a = ta.selectionStart ?? v.length, b = ta.selectionEnd ?? a;
-  if (a === b) { const t = chordTarget(ta); if (t) ({ a, b } = t); }
+  let replace = a !== b;
+  if (!replace) { const t = chordTarget(ta); if (t) { ({ a, b } = t); replace = true; } }
   ta.setRangeText(`[${chord}]`, a, b, 'end');
-  ta._stIns = { pos: ta.selectionEnd, val: ta.value };   // nächster Knopf hängt an, statt diesen zu ersetzen
+  // Ersetzt: Der neue Akkord bleibt gewählt (Cursor direkt dahinter = Ziel, seit 0.1.78 – Wunsch des Nutzers:
+  // gleich noch einmal tauschen können). Eingefügt: Der nächste Knopf hängt an, statt diesen zu ersetzen.
+  // Bewusst keine echte Markierung im Feld: Tippen auf der Tastatur würde den Akkord sonst überschreiben.
+  ta._stIns = replace ? null : { pos: ta.selectionEnd, val: ta.value };
   ta.dispatchEvent(new Event('input', { bubbles: true }));
 }
 

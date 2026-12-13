@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.78 – 13.12.2026
+- **Akkord bleibt nach dem Tausch gewählt:** Hast du bei „Akkorde:“ einen Akkord gelb gewählt und mit einem Akkord-Knopf ausgetauscht, bleibt der neue Akkord gelb. Ein weiterer Knopf tauscht ihn gleich noch einmal aus, statt einen zusätzlichen Akkord dahinter einzufügen. Zum Einfügen eines neuen Akkords den gelben einmal antippen (Wahl aufheben) oder den Cursor woandershin setzen.
+
 ## 0.1.77 – 13.12.2026
 - **Akkorde austauschen ohne Fummeln** (beim Ändern im Blatt): Oben im Feld, neben „Zeilen ändern“, stehen jetzt unter „Akkorde:“ die Akkorde der Zeile, in der der Cursor ist, als große Knöpfe.
   - Alten Akkord antippen – er wird gelb hervorgehoben –, dann den neuen Akkord-Knopf antippen: ausgetauscht. Kein Löschen und Neu-Einfügen mehr, und du musst die eckigen Klammern nicht mehr treffen.
