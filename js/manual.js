@@ -62,6 +62,7 @@ export const MANUAL = [
   <li><b>„📝 Schnell eintragen“</b> zeigt alle Songs als Tabelle: Stimmung, Lead-Gesang, Chor, Tempo, Dauer und Tonart. Jedes Feld wird sofort gespeichert. Enter springt ins gleiche Feld der nächsten Zeile. Mit „nur Songs mit Lücken“ siehst du nur Songs, bei denen noch etwas fehlt.</li>
   <li><b>„📤 Songs teilen“</b> und <b>„📥 Leadsheets importieren“</b> – siehe die Kapitel dazu.</li>
 </ul>
+<p><b>Zurück zur Liste:</b> Song- und Setliste merken sich, wo du warst. Gehst du aus einem Song zurück, steht die Liste wieder an derselben Stelle. Hast du im Song mit ◀ ▶ weitergeblättert, holt sie den zuletzt geöffneten Song ins Bild und hebt ihn kurz farbig hervor. Die Stelle gilt, solange die App offen ist.</p>
 <p>Steht über der Liste ein gelber oder roter Hinweis „Sicherung fällig“, tippe darauf, um gleich eine Sicherung zu speichern.</p>
 <p>Eine <b>Dauer in grau-kursiv</b> oder mit „ca.“ ist ein Schätzwert der App (Länge der Originalaufnahme). Sobald du die echte Dauer einträgst, verschwindet der Hinweis.</p>`,
   },
