@@ -83,8 +83,8 @@ body.phone .top .brand img { width: 24px; height: 24px; border-radius: 6px; }   
 .songtop .stitle .st1 { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; max-width: 100%; }
 .songtop .stitle .sctx { display: flex; max-width: 100%; min-width: 0; white-space: nowrap;
   font-size: 13px; line-height: 1.25; font-weight: 600; color: var(--section); }
-.songtop .stitle .sctx .cn { flex: 0 1 auto; min-width: 4.6em; overflow: hidden; text-overflow: ellipsis; }
-.songtop .stitle .sctx .cp, .songtop .stitle .sctx .cp > span { flex: none; white-space: pre; }
+.songtop .stitle .sctx .cn { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
+.songtop .stitle .sctx .cp { flex: none; white-space: pre; font-variant-numeric: tabular-nums; }
 /* Modus-Umschalter mit zwei Seiten (seit 0.1.71): die aktive Seite ist hinterlegt, Bühne rot */
 .modesw { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg2); }
 .modesw .seg { border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 14px; line-height: 1.5; cursor: pointer; white-space: nowrap; }
