@@ -14,7 +14,7 @@ export const MANUAL = [
   <li><b>Vorbereitung</b> – zu Hause und in der Probe: Songs anlegen, Blätter importieren und korrigieren, Setlisten bauen, Pakete austauschen, Einstellungen.</li>
   <li><b>Bühne</b> – beim Auftritt: nur lesen, blättern und durch die Setliste gehen. Bearbeiten, Einstellungen und Hinweise sind ausgeblendet, damit nichts aus Versehen passiert. Es erscheinen keine Pop-ups.</li>
 </ul>
-<p>Umgeschaltet wird mit dem Knopf <b>oben rechts</b> („Vorbereitung“ bzw. „Bühne“).</p>
+<p>Umgeschaltet wird mit dem <b>Schalter oben rechts</b>. Er hat zwei Seiten, „Vorbereitung“ (am Handy „Vorb.“) und „Bühne“: Die farbig hinterlegte Seite ist der Modus, in dem du gerade bist – auf der Bühne rot. Ein Tipp auf die andere Seite wechselt, ein Tipp auf die hinterlegte Seite bewirkt nichts. Im Bühnenmodus steht über Song- und Setlisten zusätzlich eine Zeile „Bühnenmodus – Bearbeiten nur in der Vorbereitung“. Kannst du etwas nicht bearbeiten, schau zuerst auf diesen Schalter.</p>
 <h3>Wo liegen meine Daten?</h3>
 <p>Alles, was du einträgst, liegt <b>nur auf deinem Gerät</b>. Es gibt keinen Server und kein Konto. Deshalb gilt:</p>
 <ul>
@@ -266,7 +266,7 @@ export const MANUAL = [
     id: 'buehne', title: 'Auf der Bühne und im Proberaum',
     html: `
 <ul>
-  <li>Vor dem Auftritt auf <b>„Bühne“</b> umschalten (Knopf oben rechts). Im Song stehen oben dann nur ◀ Titel ▶ und der Modus-Knopf.</li>
+  <li>Vor dem Auftritt auf <b>„Bühne“</b> umschalten (rechte Seite des Schalters oben rechts). Im Song stehen oben dann nur ◀ Titel ▶ und der Schalter.</li>
   <li>Setliste öffnen → „▶ Ab dem ersten Song“. Mit ▶ oben geht es weiter, auch über Pausen.</li>
   <li>Am Gerät <b>„Nicht stören“</b> einschalten, damit keine Nachrichten aufpoppen. Die App selbst zeigt auf der Bühne keine Hinweise.</li>
   <li>Der Bildschirm bleibt an, solange ein Song offen ist.</li>

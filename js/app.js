@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.70';
+export const APP_VERSION = '0.1.71';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -326,6 +326,21 @@ window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); ti
 //  Bühne: ersetzt Marke und Menü (seit 0.1.36).
 //  Vorbereitung: zweite Zeile unter dem Menü (seit 0.1.44 – in 0.1.43 ersetzte sie auch hier das Menü, dann
 //  fehlten Songs/Setlisten/Einstellungen samt Sicherungs-Ampel; das wollte der Nutzer nicht).
+//  Der Modus-Umschalter (modeSwitch) steht in beiden Fällen rechts.
+
+// Modus-Umschalter mit zwei Seiten (seit 0.1.71, #6): Vorher zeigte ein einzelner Knopf den aktuellen Modus –
+// „Bühne“ las sich wie „hier zur Bühne wechseln“, und wer nichts bearbeiten konnte, merkte nicht, warum.
+// Nur die inaktive Seite schaltet um; ein Tipp auf die aktive Seite bewirkt nichts.
+function modeSwitch(short) {
+  const st = isStage();
+  const prep = short ? 'Vorb.' : '<span class="lbl-long">Vorbereitung</span><span class="lbl-short">Vorb.</span>';
+  return `<div class="modesw" role="group" aria-label="Modus">` +
+    `<button class="seg prep${st ? '' : ' on'}" data-mode="prep" aria-pressed="${!st}" title="Vorbereitung: bearbeiten, importieren, Einstellungen">${prep}</button>` +
+    `<button class="seg stage${st ? ' on' : ''}" data-mode="stage" aria-pressed="${st}" title="Bühne: nur spielen, nichts lässt sich aus Versehen ändern">Bühne</button></div>`;
+}
+/** Hinweis über Song- und Setlisten im Bühnenmodus (nie in der Song-Ansicht, also nicht beim Spielen). */
+const STAGE_NOTE = '<p class="stagenote">🎤 Bühnenmodus – Bearbeiten nur in der Vorbereitung (Schalter oben rechts).</p>';
+
 function shell(active, body, { songTop = '' } = {}) {
   const bk = backupStatus();
   document.body.classList.toggle('stage', isStage());
@@ -335,7 +350,7 @@ function shell(active, body, { songTop = '' } = {}) {
   const top = songTop && isStage() ? `
     <header class="top songtop">
       ${songTop}
-      <button class="mode stage" id="modeBtn">Bühne</button>
+      ${modeSwitch(true)}
     </header>` : '';
   const songRow = songTop && !isStage() ? `<div class="songtop songrow">${songTop}</div>` : '';
   app.innerHTML = top ? `${top}<main>${body}</main>` : `
@@ -344,23 +359,26 @@ function shell(active, body, { songTop = '' } = {}) {
       <nav>
         <a href="#/" class="${active === 'songs' ? 'on' : ''}">Songs</a>
         <a href="#/listen" class="${active === 'lists' ? 'on' : ''}">Setlisten</a>
-        <a href="#/lexikon" class="${active === 'lex' ? 'on' : ''} prep-only nord-only">Lexikon</a>
+        <a href="#/lexikon" class="${active === 'lex' ? 'on' : ''} prep-only nord-only lexlink">Lexikon</a>
         <a href="#/einstellungen" class="${active === 'set' ? 'on' : ''} prep-only" title="Einstellungen"><span class="lbl-long">Einstellungen</span><span class="lbl-short">⚙</span><i class="bk bk-${bk.level}" title="${esc(backupText(bk))}"></i></a>
         <a href="#/einweisung" class="help ${active === 'help' ? 'on' : ''} prep-only" title="Hilfe: Kurzeinweisung" aria-label="Hilfe: Kurzeinweisung">?</a>
       </nav>
       <span class="spacer"></span>
       <span class="ver" title="Version der App">v${APP_VERSION}</span>
-      <button class="mode ${isStage() ? 'stage' : ''}" id="modeBtn">${isStage() ? 'Bühne' : '<span class="lbl-long">Vorbereitung</span><span class="lbl-short">Vorb.</span>'}</button>
+      ${modeSwitch(false)}
       ${songRow}
     </header>
-    <main>${body}</main>`;
+    <main>${isStage() && ['songs', 'lists'].includes(active) ? STAGE_NOTE : ''}${body}</main>`;
   applyLayout();
   showProblem();
   bindClip();
-  $('#modeBtn').onclick = () => {
-    state.settings.mode = isStage() ? 'prep' : 'stage';
-    persist(); route();
-  };
+  app.querySelectorAll('.modesw [data-mode]').forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.mode === (isStage() ? 'stage' : 'prep')) return;   // aktive Seite: nichts tun
+      state.settings.mode = b.dataset.mode;
+      persist(); route();
+    };
+  });
 }
 
 /** Wing-Snapshot als kleines Schild (nur für das Mischpult sichtbar, leer ohne Eintrag). */
@@ -2390,7 +2408,7 @@ function viewIntro(arg) {
         <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „＋ hier einfügen“, landen neue Songs direkt dort. Mit ≡ ziehst du einen Song an eine andere Stelle.</li>
         <li><b>Hörbeispiel:</b> Oben im Song öffnet „▶ Spotify“, „▶ YouTube“ oder „▶ Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
         <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste (neuer Song) oder im Song „📋 Aus Zwischenablage“ antippen, Vorschau ansehen, „💾 Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „📥 Leadsheets importieren“.</li>
-        <li><b>Bühne:</b> Der Knopf oben rechts schaltet zwischen „Vorbereitung“ und „Bühne“. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert.</li>
+        <li><b>Bühne:</b> Der Schalter oben rechts zeigt, wo du bist: „Vorbereitung“ (am Handy „Vorb.“) oder „Bühne“ – die hinterlegte Seite gilt, ein Tipp auf die andere wechselt. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert. Kannst du nichts bearbeiten, steht er vermutlich auf „Bühne“.</li>
         <li><b>Wiederholungen:</b> Steht im Blatt nur „Chorus“ ohne Text, zeigt die App dort den letzten Refrain noch einmal – etwas blasser, damit man sieht, dass er so nicht im Blatt steht.</li>
         <li><b>Weitere Seiten:</b> Unter „Setlisten“ findest du die „🎒 Packliste“ (deine eigene Liste zum Einpacken) und „🎚 Technik“ (Kanalliste und Bühnenplan der Band).</li>
         <li><b>Hell oder dunkel:</b> Unter Einstellungen → Darstellung → Farben. „Hell“ ist in der Sonne besser lesbar.</li>
