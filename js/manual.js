@@ -133,13 +133,13 @@ export const MANUAL = [
 <h3>Fassungen</h3>
 <p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „✏️ Bearbeiten“ → <b>Leadsheet-Versionen</b> wählst du, welche Fassung aktiv ist, legst mit „✏️ Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „📄 Als ChordPro exportieren“. „📋 Aus Zwischenablage“ bzw. „📥 Leadsheet einfügen“ nehmen ein Blatt aus der Zwischenablage auf.</p>
 <h3>Im Blatt ändern</h3>
-<p>Für Korrekturen direkt in der Probe: Im Song <b>„✏️ Im Blatt ändern“</b> antippen, dann die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum.</p>
+<p>Für Korrekturen direkt in der Probe: Im Song <b>„✏️ Im Blatt ändern“</b> antippen, dann die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum – immer oben, direkt unter der Leiste mit Tonart und Schriftgröße. So bleibt darunter Platz für die Tastatur (am iPad am besten hochkant).</p>
 <ul>
   <li><b>Akkord-Knöpfe</b> fügen Akkorde an der Cursor-Stelle ein (die Akkorde des Blatts und die passenden der Tonart). Steht der Cursor in einem Akkord, wird er ersetzt.</li>
   <li><b>Rote Abschnitts-Knöpfe</b> (Intro, Verse, Chorus …) setzen eine Überschrift.</li>
   <li><b>Steuerkreuz</b> ◀ ▶ bewegt den Cursor, ▲ ▼ wechselt die Zeile – am Rand des Felds wandert das Feld mit.</li>
   <li>Bei Keyboard-Rolle: <b>Soundwechsel setzen</b> – ein Magenta-Balken an dieser Stelle, z. B. „M 24 Strings“ (Programmwechsel) oder „Synth an“ (Handgriff).</li>
-  <li>Tippst du auf eine <b>Abschnitts-Überschrift</b>, trägst du dort den <b>Ablauf</b> ein (wer singt, Solo, Effekt) – das gilt für die ganze Band.</li>
+  <li>Tippst du auf eine <b>Abschnitts-Überschrift</b>, trägst du dort den <b>Ablauf</b> ein (wer singt, Solo, Effekt) – das gilt für die ganze Band. Dazu oben im Feld „Ablauf: …“ antippen; eingeklappt zeigt die Zeile, was schon eingetragen ist.</li>
   <li>„💾 Speichern“ übernimmt die Änderung. Die erste Änderung legt eine Kopie <b>„Arbeitsfassung“</b> an; das Original bleibt unberührt.</li>
   <li>„✓ Fertig“ beendet den Ändern-Modus.</li>
 </ul>
