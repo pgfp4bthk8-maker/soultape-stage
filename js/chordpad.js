@@ -1,7 +1,7 @@
 // Akkord-Knöpfe zum Einfügen (seit 0.1.37): Cursor ins Textfeld setzen, Knopf tippen → „[Am]“ steht an der Stelle.
 // Oben die Akkorde aus dem Blatt (häufigste zuerst), darunter blasser die fehlenden Akkorde der Tonart.
 // Die Knöpfe nehmen dem Textfeld nie den Fokus weg (pointerdown → preventDefault): Tastatur und Cursor bleiben.
-import { chordPalette, isSectionLine } from './chordpro.js';
+import { chordPalette, isSectionLine, bracketKind } from './chordpro.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -46,20 +46,87 @@ export function insertSection(ta, name) {
 }
 
 /**
+ * Der Akkord „[…]“, den ein Akkord-Knopf gerade ersetzen würde – oder null (dann wird eingefügt).
+ * Steht der Cursor in einem Akkord („[A|m]“), ist es dieser. Seit 0.1.77 (Wunsch des Nutzers: die Klammern sind
+ * mit dem Finger kaum zu treffen) auch, wenn der Cursor direkt dahinter („[C]|Text“) oder direkt davor („|[C]“)
+ * steht oder genau ein Akkord markiert ist. Ausnahme: Direkt nach einem Knopf-Tipp wird weiter angehängt
+ * (ta._stIns), sonst ließe sich „[Am][F][C][G]“ nicht mehr Knopf für Knopf eingeben.
+ */
+const CHORD_TOKEN = /^\[[^[\]\n]*\]$/;
+// Hinweise in Klammern („[guitar stops]“, „[Intro]“) sind keine Akkorde: nie über die Nachbar-Regel ersetzen
+const isChordTok = (t) => CHORD_TOKEN.test(t) && bracketKind(t.slice(1, -1)).kind !== 'note';
+export function chordTarget(ta) {
+  const v = ta.value;
+  const a = ta.selectionStart ?? v.length, b = ta.selectionEnd ?? a;
+  if (a !== b) return isChordTok(v.slice(a, b)) ? { a, b } : null;
+  const open = v.lastIndexOf('[', a - 1), shut = v.lastIndexOf(']', a - 1);
+  const end = v.indexOf(']', a), next = v.indexOf('[', a);
+  if (open > shut && end !== -1 && (next === -1 || end < next) && CHORD_TOKEN.test(v.slice(open, end + 1))) return { a: open, b: end + 1 };
+  if (ta._stIns && ta._stIns.pos === a && ta._stIns.val === v) return null;
+  if (v[a - 1] === ']') { const o = v.lastIndexOf('[', a - 2); if (o >= 0 && isChordTok(v.slice(o, a))) return { a: o, b: a }; }
+  if (v[a] === '[') { const e = v.indexOf(']', a); if (e > a && isChordTok(v.slice(a, e + 1))) return { a, b: e + 1 }; }
+  return null;
+}
+
+/**
  * Fügt „[Akkord]“ an der Cursorstelle ein (ersetzt eine Markierung) und meldet die Änderung wie eine Eingabe.
- * Steht der Cursor in einem vorhandenen Akkord („[A|m]“), wird dieser ersetzt – so korrigiert ein Tipp einen
- * falschen Akkord, und es entsteht nie „[Am[Dm]]“.
+ * Gibt es einen Ziel-Akkord (chordTarget), wird er ersetzt – so korrigiert ein Tipp einen falschen Akkord,
+ * und es entsteht nie „[Am[Dm]]“.
  */
 export function insertChord(ta, chord) {
   const v = ta.value;
   let a = ta.selectionStart ?? v.length, b = ta.selectionEnd ?? a;
-  if (a === b) {
-    const open = v.lastIndexOf('[', a - 1), shut = v.lastIndexOf(']', a - 1);
-    const end = v.indexOf(']', a), next = v.indexOf('[', a);
-    if (open > shut && end !== -1 && (next === -1 || end < next)) { a = open; b = end + 1; }
-  }
+  if (a === b) { const t = chordTarget(ta); if (t) ({ a, b } = t); }
   ta.setRangeText(`[${chord}]`, a, b, 'end');
+  ta._stIns = { pos: ta.selectionEnd, val: ta.value };   // nächster Knopf hängt an, statt diesen zu ersetzen
   ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/**
+ * Leiste „Akkorde der Zeile“ (seit 0.1.77): Die Akkorde der Zeile mit dem Cursor als große Knöpfe. Ein Tipp wählt
+ * den Akkord (er wird markiert), der nächste Akkord-Knopf ersetzt ihn, 🗑 löscht ihn. Der Akkord, den ein Knopf
+ * gerade ersetzen würde, ist hervorgehoben; ein zweiter Tipp darauf hebt die Wahl auf (dann wird eingefügt).
+ * Gibt { refresh } zurück – aufrufen, wenn sich Text oder Cursor ohne Ereignis geändert haben.
+ */
+export function mountLineChords(el, ta) {
+  let chips = [];
+  const draw = () => {
+    if (!ta.isConnected) { document.removeEventListener('selectionchange', onSel); return; }
+    const v = ta.value, p = ta.selectionStart ?? 0;
+    const ls = lineStart(v, p);
+    let le = v.indexOf('\n', p); if (le === -1) le = v.length;
+    const line = v.slice(ls, le), t = chordTarget(ta);
+    chips = [];
+    const re = /\[([^[\]\n]*)\]/g; let m;
+    while ((m = re.exec(line))) if (isChordTok(m[0])) chips.push({ a: ls + m.index, b: ls + m.index + m[0].length, c: m[1] });
+    const on = (c) => t && t.a === c.a && t.b === c.b;
+    const cur = chips.find(on);
+    // Kurze Hinweise und 🗑 immer an seinem Platz: Die Leiste soll beim Wählen nicht springen
+    el.innerHTML = chips.length
+      ? `<span class="lclbl">Akkorde:</span>${chips.map((c, i) => `<button type="button" class="lcchip${on(c) ? ' on' : ''}" data-lc="${i}" title="${on(c) ? 'Gewählt – Akkord-Knopf ersetzt ihn. Nochmal tippen: Wahl aufheben' : 'Antippen: diesen Akkord ersetzen oder löschen'}">${esc(c.c || '–')}</button>`).join('')}`
+        + `<button type="button" class="lcdel" data-lcdel${cur ? ' title="Gewählten Akkord löschen"' : ' disabled title="Erst einen Akkord antippen"'}>🗑</button>`
+        + `<span class="lchint">${cur ? `Knopf ersetzt „${esc(cur.c)}“` : 'Knopf fügt ein'}</span>`
+      : '<span class="lchint">Keine Akkorde in der Zeile – Knopf fügt ein</span>';
+  };
+  const onSel = () => { if (document.activeElement === ta) draw(); };
+  document.addEventListener('selectionchange', onSel);
+  ['input', 'click', 'keyup', 'select', 'focus'].forEach((ev) => ta.addEventListener(ev, draw));
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); });   // Fokus bleibt im Feld
+  el.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+  el.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-lcdel]'), b = e.target.closest('[data-lc]');
+    if (del) {
+      const t = chordTarget(ta);
+      if (t) { ta.setRangeText('', t.a, t.b, 'end'); ta._stIns = null; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    } else if (b) {
+      const c = chips[+b.dataset.lc], t = chordTarget(ta);
+      if (t && t.a === c.a && t.b === c.b) { ta.setSelectionRange(c.b, c.b); ta._stIns = { pos: c.b, val: ta.value }; }   // Wahl aufheben
+      else { ta.setSelectionRange(c.a, c.b); ta._stIns = null; }
+    }
+    draw();
+  });
+  draw();
+  return { refresh: draw };
 }
 
 /** Knöpfe in box zeichnen und an das Textfeld ta binden. text()/key() liefern den aktuellen Stand fürs Neuberechnen. */
