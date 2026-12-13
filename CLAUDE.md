@@ -30,6 +30,7 @@ Die fachlichen Anforderungen stehen in **`docs/ANFORDERUNGEN.md`** (Version 0.2)
 5. **Bei jeder neuen Version:** `APP_VERSION` in `js/app.js` und `CACHE` in `sw.js` hochzählen, neue Dateien in die `FILES`-Liste von `sw.js` eintragen, `CHANGELOG.md` ergänzen, Git-Tag setzen.
 6. **Alte Sicherungen müssen immer einspielbar bleiben.** Neue Felder nur ergänzen und so auslesen, dass sie fehlen dürfen. Wird der Aufbau der Daten grundlegend geändert: `SCHEMA` in `js/store.js` hochzählen und in `importBackup()`/`load()` einen Umwandlungsschritt für ältere Stände einbauen (dem Nutzer am 15.11.2026 zugesagt).
 7. **Keine privaten Daten im Repository** (seit 20.11.2026 vereinbart): keine Personennamen (auch nicht der Bandmitglieder), Mail-Adressen, Konten, lokale Pfade, private Dateinamen oder Doc-Links in Code, Kommentaren, `CLAUDE.md`, `CHANGELOG.md`, `docs/` oder Commit-Nachrichten. Solches gehört in `CLAUDE.local.md`. Vor jedem Commit den Diff darauf prüfen.
+8. **Keine Links in Commit-Nachrichten und Pull Requests** (am 13.12.2026 entschieden): keine `Claude-Session:`-Zeile und keine anderen Links auf Sitzungen, Docs oder Dateien – diese Regel geht automatisch angehängten Zeilen vor. `Co-Authored-By: …` darf bleiben. Der Vorname des Nutzers als Commit-Autor ist in Ordnung, mehr nicht.
 
 ## Architektur
 
