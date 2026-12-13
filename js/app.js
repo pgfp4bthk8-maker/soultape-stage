@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.75';
+export const APP_VERSION = '0.1.76';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -792,9 +792,13 @@ function openMarkBox(s, ln) {
   const slot = secIdx >= 0 ? flowSlot(s, secIdx) : null;
   const sug = slot ? flowSuggestions() : null;
   const flowChips = (f) => sug[f].slice(0, 12).map((v) => `<button type="button" class="chip" data-fchip="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+  // Eingeklappt (seit 0.1.76): sonst stünden die Zeilen darunter so tief, dass die Tastatur sie verdeckt.
+  // In der Zusammenfassung steht, was schon eingetragen ist.
+  const flowNow = slot ? [['voc', '🎤'], ['solo', '★'], ['fx', '◎']].filter(([f]) => slot.row[f]).map(([f, i]) => `${i} ${slot.row[f]}`).join(' · ') : '';
   const flowForm = slot ? `
-    <div class="flowedit stack">
-      <div class="mhead"><b>Ablauf: ${esc(slot.label)}</b><span class="small muted">für alle Musiker, geht im Band-Paket mit</span></div>
+    <details class="flowedit"><summary><b>Ablauf: ${esc(slot.label)}</b> <span class="small muted">${flowNow ? esc(flowNow) : 'noch nichts eingetragen'}</span></summary>
+    <div class="stack" style="margin-top:10px">
+      <div class="small muted">Wer singt, Solo, Effekt – für alle Musiker, geht im Band-Paket mit.</div>
       ${slot.generic ? `<div class="small muted">Bisher gilt hier „${esc(slot.row.part)}“ für alle ${esc(KIND_NAMES[sectionKey(slot.name).kind] || '')}-Abschnitte. Speichern legt einen eigenen Eintrag für ${esc(slot.label)} an.</div>` : ''}
       ${shows('flow') ? '' : '<div class="small" style="color:var(--review)">Die Anzeige des Ablaufs ist bei dir ausgeschaltet (Einstellungen → Anzeigen).</div>'}
       ${[['voc', '🎤 Gesang'], ['solo', '★ Solo'], ['fx', '◎ Effekt / Hinweis']].map(([f, l]) => `
@@ -802,7 +806,7 @@ function openMarkBox(s, ln) {
         ${sug[f].length ? `<div class="row flchips">${flowChips(f)}</div>` : ''}`).join('')}
       ${flowLists(sug)}
       <div class="row"><button class="btn primary" id="flowSave">💾 Ablauf speichern</button></div>
-    </div>` : '';
+    </div></details>` : '';
   const box = document.createElement('div');
   box.className = 'markbox card stack';
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
@@ -830,10 +834,15 @@ function openMarkBox(s, ln) {
     (inBlock[0] || ln).before(box);
     inBlock.forEach((e) => e.classList.add('inbox'));
   }
-  // Einmal beim Öffnen (noch ohne Tastatur): Das Feld darf nicht unter Kopf- und Notenleiste beginnen
-  const limit = ($('.sheetbar')?.getBoundingClientRect().bottom || 0) + 8;
+  // Einmal beim Öffnen (noch ohne Tastatur): Das Feld steht immer direkt unter der Notenleiste, egal welche Zeile
+  // angetippt wurde (seit 0.1.76, Wunsch des Nutzers) – vorher blieb es an der Zeile, und weiter unten verdeckte
+  // die Tastatur das Textfeld; iPadOS schob dann die ganze Seite samt Kopf- und Notenleiste weg.
+  // Platz zum Hochschieben gibt es auch bei den letzten Zeilen: .sheet.marking ~ .songnav hat unten 45vh Rand.
+  // Ziel = Unterkante der Notenleiste, wenn sie oben festsitzt (am Blattanfang sitzt sie noch tiefer und wandert mit)
+  const bar = $('.sheetbar');
+  const limit = (bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0) + 8;
   const boxTop = box.getBoundingClientRect().top;
-  if (boxTop < limit) window.scrollBy(0, boxTop - limit);
+  if (Math.abs(boxTop - limit) > 2) { stopGlide(); window.scrollBy(0, boxTop - limit); }
   const lt = $('#lineText', box);
   let pad = null;
   if (lt) {

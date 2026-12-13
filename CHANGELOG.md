@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.76 – 13.12.2026
+- **Ändern im Blatt: Das Feld steht immer oben.** Tippst du nach „✏️ Ändern“ auf eine Zeile, öffnet sich das Feld jetzt immer direkt unter der Leiste mit Tonart und Schriftgröße – egal, ob die Zeile oben, in der Mitte oder ganz unten stand. Vorher blieb es an der Stelle der Zeile, und weiter unten verdeckte die Tastatur das Textfeld. Auf dem iPad hochkant bleiben Textfeld und „💾 Speichern“ jetzt über der Tastatur.
+- Tippst du dabei auf eine Abschnitts-Überschrift, ist der **Ablauf** (wer singt, Solo, Effekt) oben im Feld eingeklappt: „Ablauf: Chorus 2“ mit dem, was schon eingetragen ist. Ein Tipp darauf klappt ihn auf. So stehen die Zeilen zum Ändern gleich darunter.
+- Quer ist über der Tastatur weiterhin wenig Platz – zum Ändern im Blatt am besten hochkant halten.
+
 ## 0.1.75 – 13.12.2026
 - **Setlisten-Zeile unter dem Songtitel kürzer:** statt „Setliste: Sommerfest · Set 2 · Song 14 von 30“ steht dort jetzt nur „Sommerfest · Set 2 · 14/30“ – überall gleich, auch am Handy. Wird es zu eng, wird nur der Name der Setliste gekürzt; Set und Position bleiben immer stehen.
 
