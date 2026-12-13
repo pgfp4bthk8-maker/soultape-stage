@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.71';
+export const APP_VERSION = '0.1.72';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -355,7 +355,7 @@ function shell(active, body, { songTop = '' } = {}) {
   const songRow = songTop && !isStage() ? `<div class="songtop songrow">${songTop}</div>` : '';
   app.innerHTML = top ? `${top}<main>${body}</main>` : `
     <header class="top${songRow ? ' withsong' : ''}">
-      <a class="brand" href="#/"><i></i><span class="lbl-long">SoulTape Stage</span></a>
+      <a class="brand" href="#/" title="SoulTape Stage" aria-label="SoulTape Stage"><i></i><span class="lbl-long lbl-wide">SoulTape Stage</span></a>
       <nav>
         <a href="#/" class="${active === 'songs' ? 'on' : ''}">Songs</a>
         <a href="#/listen" class="${active === 'lists' ? 'on' : ''}">Setlisten</a>
@@ -553,12 +553,12 @@ function viewSong(id) {
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
-      ${sheet ? `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? '✓ Fertig' : '✏️<span class="lbl-long"> Im Blatt ändern</span>'}</button>` : ''}
-      ${sheet && !ui.mark ? '<button class="btn prep-only" id="tidyBtn" title="Zeilen ordnen: wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">↵<span class="lbl-long"> Zeilen ordnen</span></button>' : ''}
+      ${sheet ? `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? '✓ Fertig' : '✏️<span class="lbl-long"><span class="lbl-wide"> Im Blatt ändern</span><span class="lbl-mid"> Ändern</span></span>'}</button>` : ''}
+      ${sheet && !ui.mark ? '<button class="btn prep-only" id="tidyBtn" title="Zeilen ordnen: wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">↵<span class="lbl-long"><span class="lbl-wide"> Zeilen ordnen</span><span class="lbl-mid"> Ordnen</span></span></button>' : ''}
       ${shows('metro') ? (s.bpm ? `<button class="btn metrobtn ${metroOn(s) ? 'primary' : ''}" id="metroBtn" title="Metronom ein/aus">♩ ${s.bpm}</button>`
         : `<a class="btn ghost prep-only" href="#/bearbeiten/${s.id}" title="Für das Metronom fehlt das Tempo">♩ Tempo fehlt</a>`) : ''}
       <span class="spacer" style="flex:1"></span>
-      ${sheet ? `<span class="badge prep-only sheetname">${esc(sheet.name)}</span>` : ''}
+      ${sheet ? `<span class="badge prep-only sheetname" title="Fassung: ${esc(sheet.name)}">${esc(sheet.name)}</span>` : ''}
       ${next ? `<a class="btn nextbtn phone-only" href="#/song/${next.id}"${navPos(next)} title="Nächster Song">${ctx && ctx.breakBefore ? '⏸ ' : ''}<span class="nt">${esc(next.title)}</span>${snapBadge(next)}${toInst ? instSwitchMark(toInst) : ''} ▶</a>` : ''}
       ${sheet && !ui.mark ? '<div class="secjump prep-only" id="secJump"></div>' : ''}
       ${metroOn(s) && !metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent }) : ''}

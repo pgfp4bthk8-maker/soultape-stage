@@ -84,7 +84,7 @@ export const MANUAL = [
   <li><b>A− / A+</b> – Schriftgröße des Blatts (gilt für alle Songs auf diesem Gerät).</li>
   <li><b>Scrollen − ▶ +</b> – automatisches Scrollen (siehe unten).</li>
   <li><b>♩</b> – Metronom ein/aus, wenn ein Tempo eingetragen ist. „♩ Tempo fehlt“ führt zum Eintragen.</li>
-  <li><b>✏️ Im Blatt ändern</b> und <b>↵ Zeilen ordnen</b> – nur in der Vorbereitung (Kapitel „Leadsheets“).</li>
+  <li><b>✏️ Im Blatt ändern</b> und <b>↵ Zeilen ordnen</b> – nur in der Vorbereitung (Kapitel „Leadsheets“). Auf dem iPad hochkant heißen sie kurz „✏️ Ändern“ und „↵ Ordnen“, am Handy steht nur das Zeichen.</li>
   <li><b>Sprungknöpfe</b> (Intro, Verse, Chorus …) – nur in der Vorbereitung: springen direkt zu einem Abschnitt. Gleiche Abschnitte tragen „(2)“, „(3)“.</li>
 </ul>
 <h3>Blättern</h3>
