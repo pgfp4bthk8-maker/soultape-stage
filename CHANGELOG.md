@@ -1,8 +1,11 @@
 # Änderungen
 
+## 0.1.73 – 13.12.2026
+- **Logo mit Kassette:** Oben links in der Kopfleiste steht jetzt dasselbe Symbol wie auf dem Home-Bildschirm – rot mit „ST“ und der Kassette – statt des schlichten roten Quadrats.
+
 ## 0.1.72 – 13.12.2026
 - **Mehr Platz auf dem iPad hochkant** (abgestimmt auf ein iPad mit 10,5 Zoll, z. B. iPad Air 3):
-  - Die Kopfleiste ist wieder **eine Reihe**. Seit 0.1.71 brachen dort „SoulTape Stage“ und „Einstellungen“ in zwei Zeilen um, und im Song rutschte der Schalter Vorbereitung/Bühne in eine eigene Reihe. Auf schmalen Tablets hochkant steht jetzt oben links nur noch das rote Logo, ohne Schriftzug.
+  - Die Kopfleiste ist wieder **eine Reihe**. Seit 0.1.71 brachen dort „SoulTape Stage“ und „Einstellungen“ in zwei Zeilen um, und im Song rutschte der Schalter Vorbereitung/Bühne in eine eigene Reihe. Auf schmalen Tablets hochkant steht jetzt oben links nur noch das Logo, ohne Schriftzug.
   - Die Leiste über dem Blatt hat in der Vorbereitung **zwei statt drei Reihen**: Die Knöpfe heißen dort kurz „✏️ Ändern“ und „↵ Ordnen“, und ein langer Name der Blattfassung wird mit „…“ gekürzt (ganz steht er unter „✏️ Bearbeiten“).
   - Zusammen bleiben beim Scrollen oben gut 90 Pixel weniger stehen – das sind etwa 3 bis 4 Blattzeilen mehr im Bild. Quer und auf großen Bildschirmen bleibt alles wie bisher.
   - Auch auf schmalen Handys (360 Pixel breit, viele Android-Geräte) passt der Schalter Vorbereitung/Bühne im Song wieder in die Kopfleiste.
