@@ -167,13 +167,30 @@ Die erste Probedatei des Nutzers (10 Einträge, Dateiname in `CLAUDE.local.md`, 
 
 ## Veröffentlichen (Ablauf für den Nutzer)
 
+**Seit 13.12.2026 ist `main` geschützt** (GitHub-Ruleset „main schützen“, ohne Ausnahme): Ein direktes `git push` auf `main` wird abgewiesen. Jede Änderung läuft über einen eigenen Branch und einen Pull Request; der Tag kommt erst nach dem Übernehmen auf den Commit in `main` (beim Übernehmen mit `--rebase` ändert sich die Commit-Kennung). Ein Befehl pro Zeile, `0.x.y` durch die neue Versionsnummer ersetzen.
+
 ```
 cd ~/Projekte/soultape-stage
+git switch -c version-0.x.y
 git add .
-git commit -m "Kurze Beschreibung"
+git commit -m "Version 0.x.y: Kurze Beschreibung"
+git push -u origin version-0.x.y
+gh pr create --fill
+gh pr merge --rebase --delete-branch
+git switch main
+git pull
 git tag v0.x.y
-git push
-git push --tags
+git push origin v0.x.y
 ```
 
 Vor `git add .` sicherstellen, dass `CLAUDE.local.md` in `.gitignore` steht (seit 0.1.25). GitHub Pages aktualisiert sich danach automatisch nach 1–2 Minuten. Auf dem iPad lädt die App die neue Version still im Hintergrund; beim nächsten Start ist sie aktiv.
+
+## Nachtschicht (seit 13.12.2026)
+
+Eine geplante Cloud-Sitzung arbeitet nachts reihum an dieser und vier weiteren Apps. Anweisung und Plan: `docs/nachtschicht.md` und `docs/plan-nachtschicht.md` im Repo `soultape-stage`. Sie legt Vorschläge als Issues an (Etiketten `nachtschicht` + `fehler`/`bedienung`/`idee`) und baut nur Issues mit dem Etikett `bauen` – auf einem eigenen Branch `nacht/…` mit Pull Request. Übernehmen und Tag setzen nur nach Freigabe des Nutzers. Abgelehnte Vorschläge werden als „not planned“ geschlossen und nicht wieder vorgeschlagen.
+
+**Bewusst zurückgestellt – nicht vorschlagen:**
+- Bluetooth-Fußschalter (am 01.12.2026 zurückgestellt).
+- MIDI mit dem Nord: Programmwechsel und Speicherplätze per MIDI (am 13.12.2026 auf später verschoben).
+- Auftrittsuhr und Druck-Setliste (am 05.12.2026 aus dem App-Vergleich bewusst nicht gewählt).
+- Cloud-Synchronisation oder eigener Server (Grundsatz „kein Server“; nur nach einer Grundsatzentscheidung des Nutzers).
