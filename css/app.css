@@ -77,10 +77,14 @@ a { color: inherit; }
 .songhead h1 { display: none; }
 .songhead .titles { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .songhead .listctx { margin-top: 0; }
-.mode {
-  border: 1px solid var(--line); background: var(--bg2); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer;
-}
-.mode.stage { background: var(--red); border-color: var(--red); }
+/* Modus-Umschalter mit zwei Seiten (seit 0.1.71): die aktive Seite ist hinterlegt, Bühne rot */
+.modesw { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg2); }
+.modesw .seg { border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 14px; line-height: 1.5; cursor: pointer; white-space: nowrap; }
+.modesw .seg.on { color: var(--text); font-weight: 700; cursor: default; }
+.modesw .seg.prep.on { background: var(--bg3); box-shadow: inset 0 0 0 1px var(--muted); }
+.modesw .seg.stage.on { background: var(--red); color: #fff; }
+/* Hinweis über Song- und Setlisten im Bühnenmodus */
+.stagenote { margin: 0 0 12px; padding: 6px 12px; border-left: 3px solid var(--red); border-radius: 6px; background: var(--bg2); color: var(--muted); font-size: 14px; }
 
 main { max-width: 980px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 26px; margin: 8px 0 4px; }
@@ -468,8 +472,10 @@ body.phone .songtop { gap: 6px; }
 body.phone .songtop .sbtn { flex: 0 0 auto; min-width: 44px; padding: 6px 10px; justify-content: center; }
 body.phone .songtop .sbtn .nt { display: none; }
 body.phone .songtop .stitle { font-size: 18px; padding: 4px 2px; }
-body.phone .songtop .mode { padding-left: 10px; padding-right: 10px; }
-body.phone .mode { padding: 8px 10px; flex: none; }
+body.phone .modesw .seg { padding: 6px 8px; }
+/* Seit 0.1.71 ist der Umschalter breiter: Am Handy fehlt „Lexikon“ oben (sonst 56 px zu breit auf 360-px-Handys
+   mit Nord-Anzeige); erreichbar über „📖 Was ist das für ein Klang?“ im Song. */
+body.phone .top nav a.lexlink { display: none; }
 body.phone main { padding: 10px 12px; }
 body.phone h1 { font-size: 22px; }
 body.phone .songhead .titles { min-width: 0; }

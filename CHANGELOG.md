@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.71 – 13.12.2026
+- **Bühne oder Vorbereitung – jetzt auf einen Blick** (Rückmeldung aus der Band: „Ich kann ja gar nichts bearbeiten“ – die App stand auf Bühne, und man sah es nicht):
+  - Oben rechts steht statt eines einzelnen Knopfs ein **Schalter mit zwei Seiten**: „Vorbereitung“ (am Handy „Vorb.“) und „Bühne“. Die hinterlegte Seite ist der Modus, in dem du gerade bist – auf der Bühne rot. Ein Tipp auf die andere Seite wechselt; ein Tipp auf die hinterlegte Seite bewirkt nichts, ein Fehlgriff beim Spielen schaltet also nicht mehr um.
+  - Im Bühnenmodus steht über Song- und Setlisten eine blasse Zeile „Bühnenmodus – Bearbeiten nur in der Vorbereitung“. Im Song selbst, also beim Spielen, erscheint sie nicht.
+  - Am Handy steht „Lexikon“ nicht mehr oben im Menü, damit der Schalter Platz hat. Du erreichst es weiter im Song über „📖 Was ist das für ein Klang?“; auf dem iPad bleibt es oben.
+
 ## 0.1.70 – 13.12.2026
 - **Listen merken sich die Stelle** (Wunsch aus der Bandprobe): Öffnest du aus der Songliste oder einer Setliste einen Song und gehst wieder zurück, steht die Liste genau dort, wo du sie verlassen hast – nicht mehr oben.
   - Hast du im Song mit ◀ ▶ weitergeblättert, holt die Liste den zuletzt geöffneten Song ins Bild und hebt ihn kurz farbig hervor. Das passiert nur, wenn du direkt aus einem Song zurückkommst; nach einem Abstecher z. B. ins Lexikon oder in die Einstellungen bleibt die Liste einfach, wo sie war.
