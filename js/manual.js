@@ -72,7 +72,8 @@ export const MANUAL = [
 <p>Antippen eines Songs öffnet ihn. Solange ein Song offen ist, <b>bleibt der Bildschirm an</b>.</p>
 <h3>Oben</h3>
 <ul>
-  <li><b>◀ Titel ▶</b> – zum vorigen und nächsten Song (in Reihenfolge der Setliste, wenn du aus einer Setliste kommst). ⏸ am Weiter-Knopf heißt: danach kommt eine Pause.</li>
+  <li><b>◀ Titel ▶</b> – zum vorigen und nächsten Song (in Reihenfolge der Setliste, wenn du aus einer Setliste kommst). ⏸ am Weiter-Knopf heißt: danach kommt eine Pause.
+    Kommst du aus einer Setliste, steht unter dem Titel in Rot z. B. „Setliste: Sommerfest · Song 4 von 18“, und oben im Menü ist „Setlisten“ hinterlegt. Fehlt diese Zeile, blätterst du durch die Songliste (alphabetisch). Ein Tipp auf den Titel führt zurück zur Liste.</li>
   <li>Interpret, Dauer, Songnummer; je nach Rolle der Nord-Sound, „Mein Sound“ oder der Wing-Snapshot.</li>
   <li><b>Hörbeispiel</b> (nur Vorbereitung): „▶ Spotify“, „▶ YouTube“ oder „▶ Apple Music“ öffnet die Aufnahme, nach der ihr spielt. Ohne Link bietet die App eine Suche an.</li>
   <li>Hinweise auf <b>Umbau</b> oder <b>Besetzung</b>, wenn sich gegenüber dem vorigen Song etwas ändert.</li>

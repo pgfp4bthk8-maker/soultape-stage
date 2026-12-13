@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.74 – 13.12.2026
+- **Sichtbar, dass du in einer Setliste bist:** Öffnest du einen Song aus einer Setliste, steht direkt unter dem großen Titel in Rot z. B. „Setliste: Sommerfest · Set 2 · Song 14 von 30“ – auch auf der Bühne und am Handy (dort kurz „· 14/30“). Die Zeile bleibt beim Scrollen stehen; ein Tipp darauf führt zurück zur Setliste. Oben im Menü ist dann „Setlisten“ hinterlegt, nicht mehr „Songs“.
+  - Fehlt die Zeile, hast du den Song aus der Songliste geöffnet: ◀ ▶ blättern dann alphabetisch.
+  - Der kleine Hinweis neben dem Interpreten entfällt dafür.
+- Am Handy (360 Pixel breit) ragte die Titelzeile im Song bei einer folgenden Pause ein paar Pixel über den Rand – behoben.
+
 ## 0.1.73 – 13.12.2026
 - **Logo mit Kassette:** Oben links in der Kopfleiste steht jetzt dasselbe Symbol wie auf dem Home-Bildschirm – rot mit „ST“ und der Kassette – statt des schlichten roten Quadrats.
 

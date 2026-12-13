@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.73';
+export const APP_VERSION = '0.1.74';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -509,17 +509,19 @@ function viewSong(id) {
     return `<a class="sbtn ${dir}" href="#/song/${x.id}"${navPos(x)} title="${esc(tip)}">${dir === 'prev' ? `◀ ${t}` : `${pause}${sw}${t} ▶`}</a>`;
   };
   const songTop = `${navBtn(prev, 'prev')}
-    <a class="stitle" href="${ctx ? `#/liste/${ctx.list.id}` : '#/'}" title="Zurück zur ${ctx ? 'Setliste' : 'Songliste'}">${noTag(s)}<b>${esc(s.title)}</b></a>
+    <a class="stitle${ctx ? ' withctx' : ''}" href="${ctx ? `#/liste/${ctx.list.id}` : '#/'}" title="Zurück zur ${ctx ? 'Setliste' : 'Songliste'}">${ctx ? `<span class="st1">${noTag(s)}<b>${esc(s.title)}</b></span>` +
+      // Aus einer Setliste geöffnet (seit 0.1.74): Zeile unter dem Titel, bleibt beim Scrollen stehen – ◀ ▶ folgen der Setliste
+      // Zu lang: nur der Listenname wird gekürzt – die Position bleibt immer stehen (Handy: kurz „2/12“)
+      `<span class="sctx"><span class="cn">Setliste: ${esc(ctx.list.name)}</span><span class="cp"><span class="lbl-long">${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</span><span class="lbl-short"> · ${ctx.songNo}/${ctx.songCount}</span></span></span>` : `${noTag(s)}<b>${esc(s.title)}</b>`}</a>
     ${navBtn(next, 'next')}`;
 
-  shell('songs', `
+  // Aus einer Setliste geöffnet: oben ist „Setlisten“ hinterlegt, nicht „Songs“ (seit 0.1.74)
+  shell(ctx ? 'lists' : 'songs', `
     <div class="songhead">
       <div class="titles">
         <h1>${noTag(s)}${esc(s.title)}</h1>
         <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + songDur(s) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}</div>
-        ${s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}
-        ${ctx ? `<a class="listctx" href="#/liste/${ctx.list.id}">${esc(ctx.list.name)}${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''}${ctx.block ? ` · ${esc(blockName(ctx.block))}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</a>` : ''}
-      </div>
+        ${s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}      </div>
       <a class="btn prep-only" href="#/bearbeiten/${s.id}">✏️ Bearbeiten</a>
     </div>
     ${listenHtml(s)}
