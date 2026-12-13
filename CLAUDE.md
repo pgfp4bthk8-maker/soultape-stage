@@ -164,7 +164,7 @@ Die erste Probedatei des Nutzers (10 Einträge, Dateiname in `CLAUDE.local.md`, 
 - Achtung Service Worker: Er liefert auch lokal zuerst aus dem Cache. Nach Code-Änderungen im Test-Browser Registrierung und Caches löschen (`navigator.serviceWorker.getRegistrations()` → `unregister()`, `caches.keys()` → `caches.delete()`).
 - Tests, die den Speicher verändern: auf `http://127.0.0.1:8000` statt `localhost` (eigener, getrennter Speicher), mit erfundenen Daten, danach `localStorage.clear()`. Zwei Fenster lassen sich dort mit zwei Iframes nachstellen.
 - Echte ChordPro-Dateien des Nutzers: Namen und Ablageorte in `CLAUDE.local.md`. Eine davon liegt git-ignoriert im Projektordner. Inhalte nie committen.
-- Oberfläche in iPad-Größe (820 × 1180) und Handy-Größe (375 × 812) prüfen; Bühnenmodus über den Knopf oben rechts.
+- Oberfläche in iPad-Größe und Handy-Größe prüfen; Bühnenmodus über den Schalter oben rechts. **iPad = das Gerät des Nutzers, ein iPad Air 3. Generation (10,5″): 834 × 1112 hochkant, 1112 × 834 quer** (seit 13.12.2026; vorher wurde mit 820 × 1180 getestet – 68 px höher als sein Gerät). Gemessen in 0.1.71: sichtbares Blatt im Song hochkant 988 px (Bühne) / 802 px (Vorbereitung), quer 710 / 617 px. Handy: 375 × 812, für die Kopfleiste zusätzlich 360 px Breite. Als Web-App vom Home-Bildschirm liegt die Statusleiste über der App (`black-translucent`, Abstand über `env(safe-area-inset-top)`) – das zeigt der Vorschau-Browser nicht.
 
 ## Veröffentlichen (Ablauf für den Nutzer)
 
