@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.72';
+export const APP_VERSION = '0.1.73';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -355,7 +355,7 @@ function shell(active, body, { songTop = '' } = {}) {
   const songRow = songTop && !isStage() ? `<div class="songtop songrow">${songTop}</div>` : '';
   app.innerHTML = top ? `${top}<main>${body}</main>` : `
     <header class="top${songRow ? ' withsong' : ''}">
-      <a class="brand" href="#/" title="SoulTape Stage" aria-label="SoulTape Stage"><i></i><span class="lbl-long lbl-wide">SoulTape Stage</span></a>
+      <a class="brand" href="#/" title="SoulTape Stage" aria-label="SoulTape Stage"><img src="icons/icon-192.png" alt="" width="30" height="30"><span class="lbl-long lbl-wide">SoulTape Stage</span></a>
       <nav>
         <a href="#/" class="${active === 'songs' ? 'on' : ''}">Songs</a>
         <a href="#/listen" class="${active === 'lists' ? 'on' : ''}">Setlisten</a>
