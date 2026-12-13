@@ -249,6 +249,8 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 .sheetbar .grp { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .sheetbar .grp button { min-width: 44px; min-height: 44px; border: 0; background: var(--bg2); cursor: pointer; font-weight: 700; }
 .sheetbar .grp span { padding: 0 10px; min-width: 58px; text-align: center; font-size: 14px; }
+/* Name der Fassung (seit 0.1.72): wird gekürzt (…), statt eine eigene Reihe aufzumachen; nimmt den freien Platz vor dem Platzhalter */
+.sheetbar .sheetname { flex: 1000 1 0; min-width: 4.5em; max-width: max-content; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet { font-size: var(--font); padding: 12px 0 0; user-select: none; -webkit-user-select: none; }
 /* Liedende (seit 0.1.42, statt 60 % leerer Bildschirmhöhe): zwei Zeilen Abstand nach der letzten Zeile, dann Linie mit „■ Ende“ */
 .sheetend {
@@ -457,6 +459,13 @@ body.stage .prep-only { display: none !important; }
    Für Handys hochkant in der Halterung am Mikrofonständer: schmale Leisten, großer Text,
    nächster Song immer oben in der mitlaufenden Leiste. Umschalten unter Einstellungen → Ansicht. */
 .lbl-short { display: none; }
+/* Schmale Tablets hochkant (seit 0.1.72, iPad Air 3 = 834 px): Schriftzug im Kopf weg (Logo bleibt),
+   kurze Wörter in der Notenleiste – sonst bricht der Kopf um und die Notenleiste hat drei Reihen */
+.lbl-mid { display: none; }
+@media (max-width: 960px) {
+  .lbl-wide { display: none; }
+  .lbl-mid { display: inline; }
+}
 body:not(.phone) .phone-only { display: none !important; }
 body.phone .lbl-long { display: none; }
 body.phone .lbl-short { display: inline; }
@@ -472,7 +481,7 @@ body.phone .songtop { gap: 6px; }
 body.phone .songtop .sbtn { flex: 0 0 auto; min-width: 44px; padding: 6px 10px; justify-content: center; }
 body.phone .songtop .sbtn .nt { display: none; }
 body.phone .songtop .stitle { font-size: 18px; padding: 4px 2px; }
-body.phone .modesw .seg { padding: 6px 8px; }
+body.phone .modesw .seg { padding: 6px 6px; }   /* 6 px seit 0.1.72: mit 8 px brach der Kopf auf 360-px-Handys um */
 /* Seit 0.1.71 ist der Umschalter breiter: Am Handy fehlt „Lexikon“ oben (sonst 56 px zu breit auf 360-px-Handys
    mit Nord-Anzeige); erreichbar über „📖 Was ist das für ein Klang?“ im Song. */
 body.phone .top nav a.lexlink { display: none; }
