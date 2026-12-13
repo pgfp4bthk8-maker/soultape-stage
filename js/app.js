@@ -22,9 +22,9 @@ import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze,
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
-import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
+import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.76';
+export const APP_VERSION = '0.1.77';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -811,8 +811,8 @@ function openMarkBox(s, ln) {
   box.className = 'markbox card stack';
   box.innerHTML = isSwitch ? `<b>Soundwechsel ändern</b>${switchForm}
     <div class="row"><button class="btn ghost" id="markCancel">Abbrechen</button></div>` : `${flowForm}
-    <div class="mhead"><b>Zeilen ändern</b>
-      <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen – steht der Cursor in einem Akkord, wird er ersetzt. Die roten Knöpfe (Intro, Verse, Chorus …) setzen einheitliche Abschnitts-Überschriften: Sie füllen eine leere Zeile, ersetzen eine vorhandene Überschrift oder kommen als neue Zeile über die Zeile mit dem Cursor. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
+    <div class="mhead"><b>Zeilen ändern</b><div class="linechords" id="lineChords"></div>
+      <details class="mhelp"><summary>So geht's</summary><div class="small muted">Das Feld zeigt die angetippte Zeile mit ihren Nachbarn. Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Text [F]weiter</code>. Schneller: Cursor an die Stelle setzen und einen Akkord-Knopf antippen. <b>Akkord austauschen:</b> in der Leiste „Akkorde der Zeile“ den alten Akkord antippen (er wird gelb), dann den neuen Akkord-Knopf – oder 🗑 zum Löschen. Steht der Cursor in einem Akkord oder direkt davor oder dahinter, ersetzt der Knopf ihn ebenfalls; was gerade passiert, steht in der Leiste. Die roten Knöpfe (Intro, Verse, Chorus …) setzen einheitliche Abschnitts-Überschriften: Sie füllen eine leere Zeile, ersetzen eine vorhandene Überschrift oder kommen als neue Zeile über die Zeile mit dem Cursor. ◀ ▶ ▲ ▼ bewegen den Cursor; am oberen oder unteren Rand übernehmen ▲ ▼ die Änderung und schieben den Ausschnitt weiter. Eine Zeile im Feld löschen = Zeile löschen, eine zusätzliche Zeile = neue Zeile.</div></details></div>
     <div class="padrow"><div class="chordpad" id="linePad"></div>${cursorPadHtml()}</div>
     <textarea id="lineText" rows="${Math.max(BLOCK_LINES, blk.end - blk.start)}" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(blk.raw)}</textarea>
     <div class="row"><button class="btn primary" id="lineSave">💾 Speichern</button><button class="btn ghost" id="markCancel">Abbrechen</button></div>
@@ -844,7 +844,7 @@ function openMarkBox(s, ln) {
   const boxTop = box.getBoundingClientRect().top;
   if (Math.abs(boxTop - limit) > 2) { stopGlide(); window.scrollBy(0, boxTop - limit); }
   const lt = $('#lineText', box);
-  let pad = null;
+  let pad = null, lineChords = null;
   if (lt) {
     // Inhalt per value setzen: Im HTML verschluckt <textarea> einen Zeilenumbruch ganz am Anfang – eine Leerzeile
     // oben im Feld galt sonst als gelöscht und verschwand beim ersten ▲ ▼ aus dem Blatt (Fehler bis 0.1.45)
@@ -852,6 +852,8 @@ function openMarkBox(s, ln) {
     // Akkord-Knöpfe: Cursor in die Zeile setzen, Knopf tippen → [Akkord] steht an der Stelle
     pad = mountChordPad($('#linePad', box), lt, { text: () => activeSheet(s).text, key: () => s.key || '' });
     lt.setSelectionRange(caretAt, caretAt);   // Cursor am Anfang der angetippten Zeile
+    lt._stIns = { pos: caretAt, val: lt.value };   // beim Öffnen nichts vorwählen: erst ein Tipp wählt einen Akkord
+    lineChords = mountLineChords($('#lineChords', box), lt);   // Akkorde der Zeile zum Antippen (seit 0.1.77)
   }
   // Was im Feld steht, ersetzt den Ausschnitt; ein leeres Feld löscht ihn
   const blockText = () => lt.value.replace(/\r\n?/g, '\n');
@@ -897,6 +899,7 @@ function openMarkBox(s, ln) {
     const q = ls + Math.min(col, L[focus].length);
     lt.focus();
     lt.setSelectionRange(q, q);
+    if (lineChords) lineChords.refresh();
   };
   if (lt) mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
   // Schließen: Wurde unterwegs schon etwas übernommen, das Blatt neu zeichnen, sonst nur das Feld entfernen

@@ -327,6 +327,17 @@ svg.panel { width: 100%; height: auto; display: block; border-radius: 10px; }
 .cursorpad .cp-down { grid-column: 2; grid-row: 2; }
 .cursorpad .cp-right { grid-column: 3; grid-row: 2; }
 /* Ablauf an einer Überschrift setzen (seit 0.1.43) */
+/* Akkorde der Zeile mit dem Cursor (seit 0.1.77): antippen = wählen, Akkord-Knopf ersetzt, 🗑 löscht */
+.linechords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 40px; }
+.linechords .lclbl { font-size: 14px; color: var(--muted); }
+.linechords .lcchip { min-width: 46px; min-height: 40px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--line); background: var(--bg2);
+  color: var(--chord); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.linechords .lcchip.on { background: var(--chord); border-color: var(--chord); color: var(--bg); }
+.linechords .lcdel { min-width: 44px; min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); font-size: 17px; cursor: pointer; }
+.linechords .lcdel:disabled { opacity: .3; cursor: default; }
+.linechords .lchint { font-size: 13px; color: var(--muted); }
+.markbox .mhead:has(.linechords) { align-items: center; }
+.markbox .mhead .linechords { flex: 1 1 360px; }
 .markbox .flowedit { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .markbox .flowedit > summary { padding: 4px 0; color: var(--text); }
 .markbox .flowedit > summary .small { margin-left: 6px; }

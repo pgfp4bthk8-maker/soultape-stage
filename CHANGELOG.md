@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.77 – 13.12.2026
+- **Akkorde austauschen ohne Fummeln** (beim Ändern im Blatt): Oben im Feld, neben „Zeilen ändern“, stehen jetzt unter „Akkorde:“ die Akkorde der Zeile, in der der Cursor ist, als große Knöpfe.
+  - Alten Akkord antippen – er wird gelb hervorgehoben –, dann den neuen Akkord-Knopf antippen: ausgetauscht. Kein Löschen und Neu-Einfügen mehr, und du musst die eckigen Klammern nicht mehr treffen.
+  - 🗑 daneben löscht den gewählten Akkord. Ein zweiter Tipp auf den gelben Akkord hebt die Wahl auf.
+  - Daneben steht immer, was der nächste Akkord-Knopf tut: „Knopf ersetzt „F““ oder „Knopf fügt ein“.
+- Steht der Cursor **direkt vor oder hinter** einem Akkord, ersetzt ein Akkord-Knopf ihn jetzt ebenfalls (vorher nur, wenn der Cursor genau zwischen den Klammern stand). Mehrere Akkorde nacheinander antippen hängt sie weiter aneinander, z. B. für „[Am][F][C][G]“. Hinweise in Klammern wie „[guitar stops]“ werden nie ersetzt. Das gilt auch für die Akkord-Leiste unter „✏️ Bearbeiten“.
+
 ## 0.1.76 – 13.12.2026
 - **Ändern im Blatt: Das Feld steht immer oben.** Tippst du nach „✏️ Ändern“ auf eine Zeile, öffnet sich das Feld jetzt immer direkt unter der Leiste mit Tonart und Schriftgröße – egal, ob die Zeile oben, in der Mitte oder ganz unten stand. Vorher blieb es an der Stelle der Zeile, und weiter unten verdeckte die Tastatur das Textfeld. Auf dem iPad hochkant bleiben Textfeld und „💾 Speichern“ jetzt über der Tastatur.
 - Tippst du dabei auf eine Abschnitts-Überschrift, ist der **Ablauf** (wer singt, Solo, Effekt) oben im Feld eingeklappt: „Ablauf: Chorus 2“ mit dem, was schon eingetragen ist. Ein Tipp darauf klappt ihn auf. So stehen die Zeilen zum Ändern gleich darunter.
