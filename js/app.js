@@ -24,7 +24,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.74';
+export const APP_VERSION = '0.1.75';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -511,8 +511,8 @@ function viewSong(id) {
   const songTop = `${navBtn(prev, 'prev')}
     <a class="stitle${ctx ? ' withctx' : ''}" href="${ctx ? `#/liste/${ctx.list.id}` : '#/'}" title="Zurück zur ${ctx ? 'Setliste' : 'Songliste'}">${ctx ? `<span class="st1">${noTag(s)}<b>${esc(s.title)}</b></span>` +
       // Aus einer Setliste geöffnet (seit 0.1.74): Zeile unter dem Titel, bleibt beim Scrollen stehen – ◀ ▶ folgen der Setliste
-      // Zu lang: nur der Listenname wird gekürzt – die Position bleibt immer stehen (Handy: kurz „2/12“)
-      `<span class="sctx"><span class="cn">Setliste: ${esc(ctx.list.name)}</span><span class="cp"><span class="lbl-long">${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · Song ${ctx.songNo} von ${ctx.songCount}</span><span class="lbl-short"> · ${ctx.songNo}/${ctx.songCount}</span></span></span>` : `${noTag(s)}<b>${esc(s.title)}</b>`}</a>
+      // Kurz (seit 0.1.75, Wunsch des Nutzers): „Name · Set 2 · 4/16“ – zu lang: nur der Name wird gekürzt, die Position bleibt
+      `<span class="sctx"><span class="cn">${esc(ctx.list.name)}</span><span class="cp">${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · ${ctx.songNo}/${ctx.songCount}</span></span>` : `${noTag(s)}<b>${esc(s.title)}</b>`}</a>
     ${navBtn(next, 'next')}`;
 
   // Aus einer Setliste geöffnet: oben ist „Setlisten“ hinterlegt, nicht „Songs“ (seit 0.1.74)

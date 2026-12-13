@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.75 – 13.12.2026
+- **Setlisten-Zeile unter dem Songtitel kürzer:** statt „Setliste: Sommerfest · Set 2 · Song 14 von 30“ steht dort jetzt nur „Sommerfest · Set 2 · 14/30“ – überall gleich, auch am Handy. Wird es zu eng, wird nur der Name der Setliste gekürzt; Set und Position bleiben immer stehen.
+
 ## 0.1.74 – 13.12.2026
 - **Sichtbar, dass du in einer Setliste bist:** Öffnest du einen Song aus einer Setliste, steht direkt unter dem großen Titel in Rot z. B. „Setliste: Sommerfest · Set 2 · Song 14 von 30“ – auch auf der Bühne und am Handy (dort kurz „· 14/30“). Die Zeile bleibt beim Scrollen stehen; ein Tipp darauf führt zurück zur Setliste. Oben im Menü ist dann „Setlisten“ hinterlegt, nicht mehr „Songs“.
   - Fehlt die Zeile, hast du den Song aus der Songliste geöffnet: ◀ ▶ blättern dann alphabetisch.
