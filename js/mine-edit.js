@@ -75,7 +75,7 @@ export function mountRig(box) {
     on('[data-idel]', 'onclick', (el) => {
       const id = instId(el), used = state.songs.filter((s) => s.mine && s.mine.inst === id);
       const x = rig().insts.find((y) => y.id === id);
-      if (!confirm(`„${(x && x.name) || 'Instrument'}“ entfernen?${used.length ? ` Es ist in ${used.length} Song(s) eingetragen und wird dort auch entfernt.` : ''}`)) return;
+      if (!confirm(`„${(x && x.name) || 'Instrument'}“ entfernen?${used.length ? ` Es ist in ${used.length === 1 ? "1 Song" : used.length + " Songs"} eingetragen und wird dort auch entfernt.` : ''}`)) return;
       used.forEach((s) => { s.mine.inst = ''; });
       changeRig((r) => { r.insts = r.insts.filter((y) => y.id !== id); });
       draw();

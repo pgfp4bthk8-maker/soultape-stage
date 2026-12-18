@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.79 – 18.12.2026
+- **Einzahl und Mehrzahl stimmen jetzt überall:** Bei genau einem Eintrag steht „1 Song“, „1 Setliste“, „1 Soundvorschlag“ statt „1 Songs“ oder „Song(s)“. Das betrifft das Band-Paket, die Vorschau beim Einspielen eines Pakets, die Stände-Liste, „Songs nummerieren“ sowie die Meldungen nach „Startdaten ergänzen“ und „zurücksetzen“. Sonst ändert sich nichts.
+
 ## 0.1.78 – 13.12.2026
 - **Akkord bleibt nach dem Tausch gewählt:** Hast du bei „Akkorde:“ einen Akkord gelb gewählt und mit einem Akkord-Knopf ausgetauscht, bleibt der neue Akkord gelb. Ein weiterer Knopf tauscht ihn gleich noch einmal aus, statt einen zusätzlichen Akkord dahinter einzufügen. Zum Einfügen eines neuen Akkords den gelben einmal antippen (Wahl aufheben) oder den Cursor woandershin setzen.
 

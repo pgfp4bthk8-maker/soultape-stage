@@ -24,10 +24,12 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.78';
+export const APP_VERSION = '0.1.79';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
+// Menge mit Einzahl/Mehrzahl: plural(1, 'Song', 'Songs') → „1 Song“
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Seit 0.1.52 ohne Ballade/Langsam/Schnell/Party – das sagt jetzt die Stimmung (1–5). Schon gesetzte
 // Schlagworte bleiben am Song und erscheinen weiter (als eigene Schlagworte).
@@ -1568,7 +1570,7 @@ function viewShare() {
 
     <h2>Band-Paket</h2>
     <div class="card stack">
-      <p style="margin:0">Die ganze Songliste (${songs.length} Songs)${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''}${hasTech(state.settings.tech) ? ' und Technik (Kanalliste, Bühnenplan)' : ''} in einer Datei – für die ganze Band.</p>
+      <p style="margin:0">Die ganze Songliste (${plural(songs.length, 'Song', 'Songs')})${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''}${hasTech(state.settings.tech) ? ' und Technik (Kanalliste, Bühnenplan)' : ''} in einer Datei – für die ganze Band.</p>
       <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ bleibt immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
       <p class="small muted" style="margin:0">Die Kollegen sehen beim Einspielen, was sich bei ihnen ändert, und können einzelne Werte behalten.
         Blätter gehen nur mit, wenn du sie unten anhakst: <b id="shBandSheets"></b>.</p>
@@ -1580,7 +1582,7 @@ function viewShare() {
       ${state.lists.length ? `<div><b>Setlisten mitgeben</b> <span class="muted small">(nur die Reihenfolge mit Pausen – jeder behält seine eigenen Blätter)</span>
         <div class="picklist" style="margin-top:8px;max-height:none">${state.lists.map((l) => `
           <label><input type="checkbox" data-picklist="${l.id}" ${sh.lists.has(l.id) ? 'checked' : ''}>
-            <span class="t">${esc(l.name)}</span><span class="muted small">${KIND[l.kind] || ''} · ${songItems(l).length} Songs</span>
+            <span class="t">${esc(l.name)}</span><span class="muted small">${KIND[l.kind] || ''} · ${plural(songItems(l).length, 'Song', 'Songs')}</span>
             <span style="flex:1"></span><button class="btn" data-listsongs="${l.id}" style="padding:6px 10px;font-size:14px">Blätter dieser Liste anhaken</button></label>`).join('')}
         </div></div>` : ''}
       <div><b>Blätter mitgeben</b> <span class="muted small">(für Kollegen, die dein Blatt zu einem Song haben möchten)</span></div>
@@ -1697,7 +1699,7 @@ function viewPackage() {
   const nSheets = pkg.items.filter((it) => it.song.sheet && it.song.sheet.text).length;
   const listPlanText = (pl) => {
     const p = listPlan(pkg, pl);
-    const out = [`<span class="badge">${p.songs} Songs${p.breaks ? `, ${p.breaks} ${p.breaks === 1 ? 'Pause' : 'Pausen'}` : ''}</span>`];
+    const out = [`<span class="badge">${plural(p.songs, 'Song', 'Songs')}${p.breaks ? `, ${p.breaks} ${p.breaks === 1 ? 'Pause' : 'Pausen'}` : ''}</span>`];
     if (p.same) out.push('<span class="badge warn">Reihenfolge ist schon gleich – nichts zu tun</span>');
     else if (p.update) out.push('<span class="badge ok">Reihenfolge wird aktualisiert – dein bisheriger Stand wird festgehalten</span>');
     else out.push('<span class="badge ok">Neue Liste</span>');
@@ -2030,7 +2032,7 @@ function viewList(id) {
         <div class="row"><input type="text" id="snapName" placeholder="Stand ${esc(fmtDate(new Date().toISOString()))}" style="flex:1;min-width:200px">
           <button class="btn primary" id="snapBtn">📌 Stand festhalten</button></div>
         ${(l.snapshots || []).map((x) => `
-          <div class="snap"><div style="flex:1"><b>${esc(x.name)}</b><div class="small muted">${fmtDate(x.created)} · ${x.items.filter((it) => it.type === 'song' && getSong(it.id)).length} Songs</div>
+          <div class="snap"><div style="flex:1"><b>${esc(x.name)}</b><div class="small muted">${fmtDate(x.created)} · ${plural(x.items.filter((it) => it.type === 'song' && getSong(it.id)).length, 'Song', 'Songs')}</div>
             ${ui.snapOpen === x.id ? `<ol class="small">${x.items.map((it) => (it.type === 'break' ? `<li class="muted" style="list-style:none">⏸ ${esc(it.name || 'Pause')}</li>`
               : it.type === 'block' ? `<li class="muted" style="list-style:none">▦ ${esc(blockName(it))}</li>` : (getSong(it.id) ? `<li>${esc(getSong(it.id).title)}</li>` : ''))).join('')}</ol>` : ''}</div>
             <button class="btn ghost" data-snapshow="${x.id}">${ui.snapOpen === x.id ? '▴ Zuklappen' : '👁 Ansehen'}</button>
@@ -2351,7 +2353,7 @@ async function fillStaende(all = false) {
   box.querySelectorAll('[data-standback]').forEach((b) => b.onclick = async () => {
     const x = list.find((y) => y.id === b.dataset.standback);
     if (!x || !readyToSave()) return;
-    if (!confirm(`${label(x)} zurückholen (${x.songs} Songs, ${x.lists} Setlisten)?\n\nDer jetzige Stand wird vorher selbst als Stand abgelegt – du kannst also wieder zurück. Die Sicherungs-Ampel ändert sich dadurch nicht.`)) return;
+    if (!confirm(`${label(x)} zurückholen (${plural(x.songs, 'Song', 'Songs')}, ${plural(x.lists, 'Setliste', 'Setlisten')})?\n\nDer jetzige Stand wird vorher selbst als Stand abgelegt – du kannst also wieder zurück. Die Sicherungs-Ampel ändert sich dadurch nicht.`)) return;
     try {
       const rec = await getStand(x.id);
       if (!rec) { toast('Dieser Stand ist nicht mehr da.', 4000, true); return; }
@@ -2785,13 +2787,13 @@ function viewSettings() {
       <div><b>Position der Leiste</b><div class="row" style="margin-top:6px">
         <span class="chip ${!metroCfg().bottom ? 'on' : ''}" data-mpos="top">Oben (unter den Knöpfen)</span>
         <span class="chip ${metroCfg().bottom ? 'on' : ''}" data-mpos="bottom">Unten am Bildschirm</span></div></div>
-      <div class="small muted">${state.songs.filter((x) => x.bpm).length} von ${state.songs.length} Songs haben ein Tempo.</div>
+      <div class="small muted">${state.songs.filter((x) => x.bpm).length} von ${state.songs.length} ${state.songs.length === 1 ? 'Song hat' : 'Songs haben'} ein Tempo.</div>
     </div>
 
     <h2>Songnummern</h2>
     <div class="card stack">
       <p class="small muted" style="margin:0">Jeder Song kann eine feste Nummer bekommen, die ihr euch in der Probe zurufen könnt („die 12“). Damit keine Nummer doppelt vergeben wird, sollte <b>nur eine Person</b> in der Band Nummern vergeben – alle anderen bekommen sie über „Songs teilen“ mit dem Paket. Eine vergebene Nummer bleibt bei ihrem Song und wird nicht neu vergeben.</p>
-      <div class="small muted">${state.songs.filter((x) => x.no).length} von ${state.songs.length} Songs haben eine Nummer${st.numbering ? ' · neue Songs bekommen auf diesem Gerät automatisch die nächste freie Nummer' : ''}</div>
+      <div class="small muted">${state.songs.filter((x) => x.no).length} von ${state.songs.length} ${state.songs.length === 1 ? 'Song hat' : 'Songs haben'} eine Nummer${st.numbering ? ' · neue Songs bekommen auf diesem Gerät automatisch die nächste freie Nummer' : ''}</div>
       <div class="row"><button class="btn" id="numAll">Allen Songs ohne Nummer eine Nummer geben</button></div>
     </div>
 
@@ -2819,7 +2821,7 @@ function viewSettings() {
       <div class="row"><button class="btn primary" id="exp"${['broken', 'access'].includes(storageProblem()) ? ' disabled title="Erst die unlesbaren Daten retten"' : ''}>💾 Sicherung speichern</button>${['broken', 'access'].includes(storageProblem()) ? '' : shareBtn('expShare', 'x.json', 'application/json')}
         <label class="btn">📥 Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
         <button class="btn" id="expCho">📄 Alle Leadsheets als ChordPro</button></div>
-      ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${prev.songs} Songs, ${prev.lists} ${prev.lists === 1 ? 'Liste' : 'Listen'} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">↩ Diesen Stand zurückholen</button></div>` : ''}
+      ${prev ? `<div class="prevbox"><div><b>Beiseitegelegter Stand vom ${fmtDate(prev.saved)}</b><div class="small muted">${plural(prev.songs, 'Song', 'Songs')}, ${plural(prev.lists, 'Liste', 'Listen')} – so sah dieses Gerät aus, bevor zuletzt eine Sicherung eingespielt oder ein Stand zurückgeholt wurde.</div></div><button class="btn" id="undoImp">↩ Diesen Stand zurückholen</button></div>` : ''}
     </div>
 
     <h2>Automatische Stände</h2>
@@ -2869,9 +2871,9 @@ function viewSettings() {
   $('#numAll').onclick = () => {
     const open = state.songs.filter((x) => !x.no).length;
     if (!open) { toast('Alle Songs haben schon eine Nummer'); return; }
-    if (!confirm(`${open} Songs bekommen eine Nummer (alphabetisch, ab ${nextNo()}). Neue Songs werden auf diesem Gerät künftig automatisch nummeriert. Nur fortfahren, wenn du die Nummern für die Band vergibst.`)) return;
+    if (!confirm(`${plural(open, 'Song bekommt', 'Songs bekommen')} eine Nummer (alphabetisch, ab ${nextNo()}). Neue Songs werden auf diesem Gerät künftig automatisch nummeriert. Nur fortfahren, wenn du die Nummern für die Band vergibst.`)) return;
     const n = numberAllSongs();
-    if (lastSaveOk()) toast(`${n} Songs nummeriert`);
+    if (lastSaveOk()) toast(`${plural(n, 'Song', 'Songs')} nummeriert`);
     viewSettings();
   };
   $('#set-master').onchange = (e) => { st.nordMaster = e.target.value.trim(); persist(); };
@@ -2931,8 +2933,8 @@ function viewSettings() {
     if (!parts.length) { toast('Noch keine Leadsheets vorhanden'); return; }
     download(`soultape-leadsheets-${new Date().toISOString().slice(0, 10)}.chopro`, parts.join('\n{new_song}\n'));
   };
-  $('#seedAdd').onclick = () => { const r = refreshSeeds(); toast(`${r.added} Song(s) ergänzt, ${r.filled} Soundvorschlag/-vorschläge nachgetragen`); };
-  $('#seedReset').onclick = () => { if (confirm('Soundvorschläge der Start-Songs zurücksetzen? Eigene Änderungen an diesen Sounds gehen verloren.')) { const r = refreshSeeds({ overwriteSounds: true }); toast(`${r.updated} Song(s) zurückgesetzt`); } };
+  $('#seedAdd').onclick = () => { const r = refreshSeeds(); toast(`${plural(r.added, 'Song', 'Songs')} ergänzt, ${plural(r.filled, 'Soundvorschlag', 'Soundvorschläge')} nachgetragen`); };
+  $('#seedReset').onclick = () => { if (confirm('Soundvorschläge der Start-Songs zurücksetzen? Eigene Änderungen an diesen Sounds gehen verloren.')) { const r = refreshSeeds({ overwriteSounds: true }); toast(`${plural(r.updated, 'Song', 'Songs')} zurückgesetzt`); } };
 }
 
 /** Karte zum Retten unlesbarer Daten (Einstellungen). */
