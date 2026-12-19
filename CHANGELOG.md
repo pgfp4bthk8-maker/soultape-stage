@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.79 – 19.12.2026
+- **Kreuz oder b selbst festlegen:** Unter Einstellungen → Darstellung → „Kreuz oder b“ kannst du für jede schwarze Taste wählen, wie sie heißen soll – z. B. Fis statt Ges, Cis statt Des, aber Es statt Dis. (Fis und Ges sind derselbe Ton, nur anders geschrieben – „enharmonische Verwechslung“.)
+  - „Eigene Auswahl“ antippen, dann pro Paar den gewünschten Namen. Vorgewählt sind Cis, Es, Fis, Gis und B.
+  - Gilt überall im Blatt: beim Transponieren, bei Moll-Akkorden, bei Bassnoten (D/Fis), bei der Tonart und bei den Akkord-Knöpfen im Editor.
+  - Die Blätter selbst bleiben unverändert – es ändert sich nur die Anzeige. Mit „Automatisch nach Tonart“ ist alles wie bisher.
+
 ## 0.1.78 – 13.12.2026
 - **Akkord bleibt nach dem Tausch gewählt:** Hast du bei „Akkorde:“ einen Akkord gelb gewählt und mit einem Akkord-Knopf ausgetauscht, bleibt der neue Akkord gelb. Ein weiterer Knopf tauscht ihn gleich noch einmal aus, statt einen zusätzlichen Akkord dahinter einzufügen. Zum Einfügen eines neuen Akkords den gelben einmal antippen (Wahl aufheben) oder den Cursor woandershin setzen.
 
