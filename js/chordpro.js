@@ -98,8 +98,24 @@ export function bracketKind(raw) {
   return { kind: 'odd' };
 }
 
+// Eigene Schreibweise der schwarzen Tasten (seit 0.1.79, Wunsch des Nutzers: „Fis statt Ges, aber B statt Ais“).
+// settings.spell = ['C#'|'Db', 'D#'|'Eb', 'F#'|'Gb', 'G#'|'Ab', 'A#'|'Bb'] oder fehlt = automatisch nach Tonart.
+// Gilt nur für die Anzeige (auch ohne Transponieren, auch Bassnoten); der Rohtext des Blatts bleibt unverändert.
+export const BLACK_KEYS = [1, 3, 6, 8, 10];
+export const SPELL_DEFAULT = ['C#', 'Eb', 'F#', 'G#', 'Bb'];
+let SPELL = null;   // Halbton → Name, null = automatisch
+export function cleanSpell(x) {
+  if (!Array.isArray(x) || x.length !== BLACK_KEYS.length) return null;
+  return BLACK_KEYS.map((semi, i) => (x[i] === FLAT[semi] || x[i] === SHARP[semi] ? x[i] : SPELL_DEFAULT[i]));
+}
+export function setSpelling(x) {
+  const c = cleanSpell(x);
+  SPELL = c ? new Map(BLACK_KEYS.map((semi, i) => [semi, c[i]])) : null;
+}
+
 function noteName(semi, useFlats, notation) {
-  let n = (useFlats ? FLAT : SHARP)[((semi % 12) + 12) % 12];
+  const s12 = ((semi % 12) + 12) % 12;
+  let n = (SPELL && SPELL.get(s12)) || (useFlats ? FLAT : SHARP)[s12];
   if (notation === 'de') {
     if (n === 'B') n = 'H';
     else if (n === 'Bb' || n === 'A#') n = 'B';

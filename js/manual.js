@@ -324,7 +324,7 @@ export const MANUAL = [
   <li><b>Mein Profil</b> – Name, Rollen, Anzeigen; Kurzeinweisung, Bedienungsanleitung, Fehler oder Wunsch melden.</li>
   <li><b>Mein Sound</b> – nur bei Gitarre/Bass: Instrumente und Effekte.</li>
   <li><b>Stamm-Besetzung der Band</b> – wer spielt normalerweise was (Namen oder Rollen wie „Gitarre 1“). Geht im Band-Paket mit.</li>
-  <li><b>Darstellung</b> – Farben (Dunkel, Hell, Wie das Gerät), Akkord-Schreibweise (Deutsch H/B oder Englisch B/Bb), Ansicht (Automatisch, Handy, Tablet), Zwei Spalten, Blättern beim Tippen, Schriftgröße.</li>
+  <li><b>Darstellung</b> – Farben (Dunkel, Hell, Wie das Gerät), Akkord-Schreibweise (Deutsch H/B oder Englisch B/Bb), Kreuz oder b (automatisch nach Tonart oder für jede schwarze Taste fest, z. B. Fis statt Ges – gilt überall im Blatt und beim Transponieren, die Blätter selbst bleiben unverändert), Ansicht (Automatisch, Handy, Tablet), Zwei Spalten, Blättern beim Tippen, Schriftgröße.</li>
   <li><b>Metronom</b> – Anzeige, Eins hervorheben, Klick, Position der Leiste.</li>
   <li><b>Songnummern</b> – nur eine Person der Band vergibt sie.</li>
   <li><b>Mein Nord – Lautstärke</b> – nur Keyboard.</li>

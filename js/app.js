@@ -18,13 +18,13 @@ import { mountRig, mountSong } from './mine-edit.js';
 import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { BLOCK_KINDS, cleanKind, blockName, blocksOf, blockCheck, changesHtml, notesHtml } from './blocks.js';
 import { cleanUrl, cleanListen, listenKind, listenLabel, listenHtml, LISTEN_MAX } from './listen.js';
-import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats, parseChord } from './chordpro.js';
+import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats, parseChord, setSpelling, cleanSpell, BLACK_KEYS, SPELL_DEFAULT } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.78';
+export const APP_VERSION = '0.1.79';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -166,7 +166,8 @@ function backupFileName(tag, d = new Date()) {
   const t = cleanTag(tag);
   return `soultape-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${t ? '-' + t : ''}.json`;
 }
-const notation = () => state.settings.notation || 'de';
+// Setzt nebenbei die eigene Schreibweise der schwarzen Tasten – notation() läuft vor jedem Zeichnen von Akkorden
+const notation = () => { setSpelling(state.settings.spell); return state.settings.notation || 'de'; };
 const isStage = () => state.settings.mode === 'stage';
 
 // ---------- Profil: wer nutzt die App auf diesem Gerät, und was wird angezeigt ----------
@@ -2729,6 +2730,26 @@ function viewReport() {
   };
 }
 
+// Schreibweise der schwarzen Tasten (seit 0.1.79): automatisch nach Tonart oder pro Taste fest gewählt
+const GER_NAME = { 'C#': 'Cis', Db: 'Des', 'D#': 'Dis', Eb: 'Es', 'F#': 'Fis', Gb: 'Ges', 'G#': 'Gis', Ab: 'As', 'A#': 'Ais', Bb: 'B' };
+const SPELL_PAIRS = [['C#', 'Db'], ['D#', 'Eb'], ['F#', 'Gb'], ['G#', 'Ab'], ['A#', 'Bb']];
+function spellHtml(st) {
+  const own = cleanSpell(st.spell);
+  const de = (st.notation || 'de') === 'de';
+  const label = (n) => de ? (n === 'Bb' ? 'B' : `${n}&nbsp;<span class="muted">(${GER_NAME[n]})</span>`) : n;
+  const pairs = !own ? '' : SPELL_PAIRS.map(([a, b], i) => {
+    // Deutsch schreibt Ais/Bb immer als B – dort gibt es nichts zu wählen
+    if (de && i === 4) return '<div class="row spellrow"><span class="chip on" aria-disabled="true">B</span><span class="small muted">im Deutschen immer B</span></div>';
+    return `<div class="row spellrow">${[a, b].map((n) => `<span class="chip ${own[i] === n ? 'on' : ''}" data-spell="${i}" data-name="${n}">${label(n)}</span>`).join('<span class="or">oder</span>')}</div>`;
+  }).join('');
+  return `<div><b>Kreuz oder b</b> <span class="muted small">(schwarze Tasten, z. B. Fis oder Ges – klingt gleich)</span><div class="row" style="margin-top:6px">
+      <span class="chip ${own ? '' : 'on'}" data-spellmode="auto">Automatisch nach Tonart</span>
+      <span class="chip ${own ? 'on' : ''}" data-spellmode="own">Eigene Auswahl</span></div>
+    ${own ? `<div class="spellgrid">${pairs}</div>
+      <div class="small muted" style="margin-top:4px">Gilt überall im Blatt, auch beim Transponieren, bei Moll-Akkorden und Bassnoten (D/F#). Die Blätter selbst bleiben unverändert.</div>`
+      : '<div class="small muted" style="margin-top:4px">Ohne Transponieren bleibt die Schreibweise des Blatts, beim Transponieren richtet sie sich nach der Tonart.</div>'}</div>`;
+}
+
 function viewSettings() {
   const st = state.settings;
   const bk = backupStatus();
@@ -2763,6 +2784,7 @@ function viewSettings() {
       <div><b>Akkord-Schreibweise</b><div class="row" style="margin-top:6px">
         <span class="chip ${st.notation === 'de' ? 'on' : ''}" data-not="de">Deutsch (H, B = Bb)</span>
         <span class="chip ${st.notation === 'en' ? 'on' : ''}" data-not="en">Englisch (B, Bb)</span></div></div>
+      ${spellHtml(st)}
       <div><b>Ansicht</b> <span class="muted small">(Handy: schmale Leisten, großer Text, nächster Song immer oben erreichbar)</span><div class="row" style="margin-top:6px">
         ${Object.entries(LAYOUTS).map(([k, name]) => `<span class="chip ${(st.layout || 'auto') === k ? 'on' : ''}" data-layout="${k}">${name}</span>`).join('')}</div>
         <div class="small muted" style="margin-top:4px">Automatisch: Auf einem Handy hochkant erscheint die Handy-Ansicht, auf Tablet und PC die volle Ansicht. Gerade aktiv: ${isPhone() ? 'Handy' : 'Tablet'}.</div></div>
@@ -2858,7 +2880,17 @@ function viewSettings() {
     st.show = { ...(st.show || {}), [c.dataset.show]: !shows(c.dataset.show) };
     persist(); viewSettings();
   });
-  app.querySelectorAll('[data-not]').forEach((c) => c.onclick = () => { st.notation = c.dataset.not; persist(); viewSettings(); });
+  app.querySelectorAll('[data-not]').forEach((c) => c.onclick = () => { st.notation = c.dataset.not; persist(); keepY(viewSettings); });
+  app.querySelectorAll('[data-spellmode]').forEach((c) => c.onclick = () => {
+    st.spell = c.dataset.spellmode === 'own' ? (cleanSpell(st.spellLast) || [...SPELL_DEFAULT]) : null;
+    if (st.spell) st.spellLast = st.spell;   // eigene Auswahl merken, falls zwischendurch „Automatisch“ gewählt wird
+    persist(); keepY(viewSettings);
+  });
+  app.querySelectorAll('[data-spell]').forEach((c) => c.onclick = () => {
+    const cur = cleanSpell(st.spell) || [...SPELL_DEFAULT];
+    cur[+c.dataset.spell] = c.dataset.name;
+    st.spell = cur; st.spellLast = cur; persist(); keepY(viewSettings);
+  });
   app.querySelectorAll('[data-page]').forEach((c) => c.onclick = () => { st.pageMs = +c.dataset.page; persist(); viewSettings(); });
   app.querySelectorAll('[data-layout]').forEach((c) => c.onclick = () => { st.layout = c.dataset.layout; persist(); keepY(viewSettings); });
   const colsChip = app.querySelector('[data-cols]');

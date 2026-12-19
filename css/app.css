@@ -907,3 +907,9 @@ body.phone .pg-cell { min-height: 52px; font-size: 14px; padding: 6px; }
 /* Zuletzt geöffneter Song in der Liste kurz hervorheben (seit 0.1.70) */
 @keyframes lastopen { from { background: rgba(255, 209, 102, .28); background: color-mix(in srgb, var(--chord) 28%, transparent); } to { background: transparent; } }   /* rgba = Ersatz für ältere iPads ohne color-mix */
 .songs li.lastopen, .lrow.lastopen { animation: lastopen 2.2s ease-out; }
+
+/* Kreuz oder b je schwarzer Taste (seit 0.1.79) */
+.spellgrid { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; }
+.spellgrid .spellrow { gap: 6px; align-items: center; flex-wrap: nowrap; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 12px; }
+.spellgrid .spellrow .or { font-size: 13px; color: var(--muted); }
+.spellgrid .chip .muted { font-weight: 400; }
