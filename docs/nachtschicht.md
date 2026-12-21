@@ -16,17 +16,19 @@ Reihenfolge (GitHub-Konto `pgfp4bthk8-maker`):
 | 0 | `soultape-stage` | Bühnen-App für eine Coverband (Leadsheets, Setlisten, Sounds am Nord Electro 7) |
 | 1 | `notenfink` | Übe-App für Kinder (Noten, Mikrofon) |
 | 2 | `kochfuchs` | Rezepte-App |
-| 3 | `sonnenfenster` | Wetter-/Sonnen-App |
-| 4 | `holzwurm` | Werkstatt-App für Kinder |
+| 3 | `holzwurm` | Werkstatt-App für Kinder |
+
+`sonnenfenster` ist seit 21.12.2026 nicht mehr dabei (Wunsch des Besitzers): dort nichts bauen, nichts vorschlagen,
+im Bericht nicht aufführen.
 
 Nummer der heutigen App (Datum in UTC):
 
 ```
-echo $(( ( $(date -u +%s) - $(date -u -d 2026-12-13 +%s) ) / 86400 % 5 ))
+echo $(( ( $(date -u +%s) - $(date -u -d 2026-12-19 +%s) ) / 86400 % 4 ))
 ```
 
-Alle fünf Repos sind als Arbeitskopie vorhanden (finden z. B. mit `find / -maxdepth 4 -type d -name .git 2>/dev/null`).
-Bearbeite **nur die App von heute**. Die anderen vier liest du nur für den Bericht (Schritt 5).
+Alle vier Repos sind als Arbeitskopie vorhanden (finden z. B. mit `find / -maxdepth 4 -type d -name .git 2>/dev/null`).
+Bearbeite **nur die App von heute**. Die anderen drei liest du nur für den Bericht (Schritt 5).
 
 Hol zuerst den neuesten Stand: `git fetch origin` und arbeite immer ab `origin/main`.
 
@@ -117,7 +119,7 @@ Nachtschicht-Bericht – Stand: Nacht zum <TT.MM.JJJJ>
 
 Wartet auf dich:
 - <App>: <n> Pull Request(s) zum Prüfen, <n> Vorschläge, <n> freigegeben
-  (für jede der fünf Apps eine Zeile; Apps ohne Offenes weglassen)
+  (für jede der vier Apps eine Zeile; Apps ohne Offenes weglassen)
 
 Die letzten Nächte:
 ### Nacht zum <TT.MM.> – <App>

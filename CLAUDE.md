@@ -195,7 +195,7 @@ Vor `git add .` sicherstellen, dass `CLAUDE.local.md` in `.gitignore` steht (sei
 
 ## Nachtschicht (seit 13.12.2026)
 
-Eine geplante Cloud-Sitzung arbeitet nachts reihum an dieser und vier weiteren Apps. Anweisung und Plan: `docs/nachtschicht.md` und `docs/plan-nachtschicht.md` im Repo `soultape-stage`. Sie legt Vorschläge als Issues an (Etiketten `nachtschicht` + `fehler`/`bedienung`/`idee`) und baut nur Issues mit dem Etikett `bauen` – auf einem eigenen Branch `nacht/…` mit Pull Request. Übernehmen und Tag setzen nur nach Freigabe des Nutzers. Abgelehnte Vorschläge werden als „not planned“ geschlossen und nicht wieder vorgeschlagen.
+Eine geplante Cloud-Sitzung arbeitet nachts reihum an dieser und drei weiteren Apps (Sonnenfenster seit 21.12.2026 nicht mehr). Anweisung und Plan: `docs/nachtschicht.md` und `docs/plan-nachtschicht.md` im Repo `soultape-stage`. Sie legt Vorschläge als Issues an (Etiketten `nachtschicht` + `fehler`/`bedienung`/`idee`) und baut nur Issues mit dem Etikett `bauen` – auf einem eigenen Branch `nacht/…` mit Pull Request. Übernehmen und Tag setzen nur nach Freigabe des Nutzers. Abgelehnte Vorschläge werden als „not planned“ geschlossen und nicht wieder vorgeschlagen.
 
 **Bewusst zurückgestellt – nicht vorschlagen:**
 - Bluetooth-Fußschalter (am 01.12.2026 zurückgestellt).

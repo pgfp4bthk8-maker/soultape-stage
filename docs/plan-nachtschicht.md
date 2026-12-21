@@ -1,4 +1,4 @@
-# Plan: Nachtschicht für fünf Apps
+# Plan: Nachtschicht für vier Apps
 
 Abgestimmt am 13.12.2026. Die Anweisung für den Lauf selbst steht in [`nachtschicht.md`](nachtschicht.md).
 
@@ -6,7 +6,7 @@ Abgestimmt am 13.12.2026. Die Anweisung für den Lauf selbst steht in [`nachtsch
 Besitzer freigegeben hat – immer auf eigenem Branch mit Pull Request zum Prüfen.
 
 **Entscheidungen:**
-- Apps: soultape-stage, notenfink, kochfuchs, sonnenfenster, holzwurm – jede Nacht eine, reihum, gegen 3 Uhr.
+- Apps: soultape-stage, notenfink, kochfuchs, holzwurm – jede Nacht eine, reihum, gegen 3 Uhr. Sonnenfenster war bis 21.12.2026 dabei und ist auf Wunsch des Besitzers herausgenommen.
 - Freigaben zuerst: Gibt es ein Issue mit Etikett `bauen`, baut die Nacht genau eines (das älteste) auf einem
   frischen Branch `nacht/…` vom neuesten `main` und öffnet einen Pull Request. Ist noch einer offen, wird für
   diese App nichts Neues gebaut.
