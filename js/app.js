@@ -25,7 +25,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.80';
+export const APP_VERSION = '0.1.81';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -386,6 +386,21 @@ function shell(active, body, { songTop = '' } = {}) {
 /** Wing-Snapshot als kleines Schild (nur für das Mischpult sichtbar, leer ohne Eintrag). */
 const snapBadge = (s) => (s && s.wingSnap ? `<span class="badge snap wing-only" title="Wing-Snapshot">${I.sliders} ${esc(s.wingSnap)}</span>` : '');
 
+/** Feste Spalten rechts in Songliste und Setliste (seit 0.1.81): Tonart · Nord-Platz · Dauer.
+ *  Platz gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. */
+function colsHtml(s) {
+  const key = esc(transposeKey(s.key, s.transpose || 0, notation()));
+  const slot = s.nordSlot ? `<span class="badge slot${s.nordStored ? '' : ' open'}" title="${s.nordStored ? 'Auf dem Nord gespeichert' : 'Noch nicht auf dem Nord gespeichert'}">${esc(s.nordSlot)}</span>`
+    : s.nordStored ? `<span class="badge ok" title="Auf dem Nord gespeichert">${I.check}</span>` : '';
+  const dur = !s.durationSec ? '' : isGuess(s) ? `<span class="dguess" title="Geschätzt (Länge der Originalaufnahme)">${fmtDur(s.durationSec)}</span>` : fmtDur(s.durationSec);
+  return `<span class="cols"><b class="ck">${key || '<i>–</i>'}</b><span class="cs nord-only">${slot}</span><span class="cd">${dur}</span></span>`;
+}
+/** Knopf „…“ mit selten gebrauchten Aktionen (seit 0.1.81), nur in der Vorbereitung. Schließt beim Tippen daneben. */
+const moreMenu = (items) => `<details class="more prep-only"><summary class="btn" title="Weitere Aktionen" aria-label="Weitere Aktionen">${I.more}</summary><div class="moremenu">${items}</div></details>`;
+document.addEventListener('pointerdown', (e) => document.querySelectorAll('details.more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('.moremenu'); if (m) m.parentElement.open = false; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.more[open]').forEach((d) => { d.open = false; }); });
+
 // ---------- Songliste ----------
 // Filter und Sortierung (seit 0.1.59, Vorbild „Smart Lists“ anderer Band-Apps): gelten nur, solange die App offen ist (ui).
 const SONG_SORTS = { title: 'Titel A–Z', no: 'Songnummer', artist: 'Interpret', key: 'Tonart', bpm: 'Tempo', mood: 'Stimmung', dur: 'Dauer' };
@@ -417,7 +432,7 @@ function sortSongs(list, by) {
   });
 }
 const sortHint = (s, by) => (by === 'bpm' && s.bpm ? `${s.bpm} BPM` : by === 'mood' && cleanMood(s.mood) ? MOODS[cleanMood(s.mood)]
-  : by === 'dur' && s.durationSec ? songDur(s) : '');
+  : '');
 
 function viewSongs() {
   const q = (ui.search || '').toLowerCase();
@@ -429,28 +444,29 @@ function viewSongs() {
   // Nach einer Nummer gesucht → der Song mit genau dieser Nummer steht oben
   if (/^\d+$/.test(q)) list.sort((a, b) => (b.no === +q) - (a.no === +q));
   const narrowed = fsel[0] || q;
+  const anyNo = all.some((s) => s.no);   // Nummern-Spalte nur, wenn es Nummern gibt
   const bk = backupStatus();
   shell('songs', `
-    ${bk.level === 'alert' && !['broken', 'access'].includes(storageProblem()) ? `<a class="notice bknote prep-only" href="#/einstellungen"><i class="bk bk-alert"></i><span><b>Sicherung fällig.</b> ${esc(backupText(bk))}. Tippen, um jetzt zu sichern.</span></a>` : ''}
-    <div class="row" style="margin-bottom:12px">
-      <input type="search" id="q" placeholder="Song oder Nummer suchen …" value="${esc(ui.search || '')}" style="flex:1;min-width:200px">
-      <a class="btn prep-only" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">${I.table} Schnell eintragen</a>
-      <a class="btn prep-only" href="#/teilen">${I.share} Songs teilen</a>
-      <a class="btn prep-only" href="#/import">${I.import} Leadsheets importieren</a>
-      ${clipBtn('clipNew', '', 'btn prep-only')}
-      <button class="btn primary prep-only" id="add">+ Song</button>
+    ${bk.level === 'alert' && !['broken', 'access'].includes(storageProblem()) ? `<a class="notice bknote prep-only" href="#/einstellungen"><i class="bk bk-alert"></i><span><b>Sicherung fällig.</b> ${esc(backupText(bk))}.</span><span class="btn">Jetzt sichern</span></a>` : ''}
+    <div class="row searchrow">
+      <label class="searchbox">${I.search}<input type="search" id="q" placeholder="Song oder Nummer" aria-label="Song oder Nummer suchen" value="${esc(ui.search || '')}"></label>
+      <button class="btn primary prep-only" id="add">${I.plus} <span class="lbl-long">Neuer Song</span><span class="lbl-short">Neu</span></button>
+      ${moreMenu(`${clipBtn('clipNew', '', 'btn ghost')}
+        <a class="btn ghost" href="#/import">${I.import} Leadsheets importieren</a>
+        <a class="btn ghost" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">${I.table} Schnell eintragen</a>
+        <a class="btn ghost" href="#/teilen">${I.share} Songs teilen</a>`)}
     </div>
     <div class="row songfilter prep-only">
-      <label><span class="muted small">Zeigen</span> <select id="sFilter">${filters.map(([k, name]) => `<option value="${esc(k)}" ${k === fsel[0] ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
-      <label><span class="muted small">Sortieren</span> <select id="sSort">${Object.entries(SONG_SORTS).map(([k, name]) => `<option value="${k}" ${k === by ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
-      ${narrowed ? `<span class="muted small">${list.length} von ${all.length} Songs</span>` : ''}
+      <select id="sFilter" aria-label="Zeigen" title="Zeigen">${filters.map(([k, name]) => `<option value="${esc(k)}" ${k === fsel[0] ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>
+      <select id="sSort" aria-label="Sortieren" title="Sortieren">${Object.entries(SONG_SORTS).map(([k, name]) => `<option value="${k}" ${k === by ? 'selected' : ''}>${k === 'title' ? name : `nach ${name}`}</option>`).join('')}</select>
       ${fsel[0] || by !== 'title' ? '<button class="btn ghost" id="sReset">' + I.reset + ' Zurücksetzen</button>' : ''}
+      <span class="muted small cnt">${narrowed ? `${list.length} von ` : ''}${all.length} ${all.length === 1 ? 'Song' : 'Songs'}</span>
     </div>
     <ul class="songs">${list.map((s) => `
       <li><a href="#/song/${s.id}">
-        ${s.no ? `<div class="sno big">${s.no}</div>` : ''}<div style="flex:1"><div class="t">${esc(s.title)}</div>
-          <div class="a">${esc(s.artist)}${s.parts?.length > 1 ? `<span class="nord-only"> · ${s.parts.length} Sounds</span>` : ''}${activeSheet(s) ? ' · Leadsheet' : ''}${sortHint(s, by) ? ` · <b>${esc(sortHint(s, by))}</b>` : ''}</div></div>
-        <div class="k"><b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot nord-only">${esc(s.nordSlot)}</span>` : ''}${s.nordStored ? '<span class="badge ok nord-only">auf dem Nord</span>' : '<span class="badge nord-only">noch nicht gespeichert</span>'}</div>
+        ${anyNo ? `<div class="sno big">${s.no || ''}</div>` : ''}<div class="tt"><div class="t">${esc(s.title)}</div>
+          <div class="a">${[esc(s.artist), s.parts?.length > 1 ? `<span class="nord-only">${s.parts.length} Sounds</span>` : '', sortHint(s, by) ? `<b>${esc(sortHint(s, by))}</b>` : ''].filter(Boolean).join(' · ')}</div></div>
+        ${snapBadge(s)}${colsHtml(s)}
       </a></li>`).join('')}
     </ul>
     ${list.length ? '' : '<p class="muted">Kein Song gefunden.</p>'}`);
@@ -1843,17 +1859,24 @@ const MISSING = [
   ['bpm', 'ohne Tempo', (s) => !s.bpm],
   ['key', 'ohne Tonart', (s) => !s.key],
 ];
-/** Karte über der Liste: was fehlt noch? Tippen klappt die Songs auf, jeder führt direkt ins Formular. */
+const MISS_NAMES = { mood: 'Stimmung', lead: 'Lead-Gesang', dur: 'Dauer', bpm: 'Tempo', key: 'Tonart' };
+/** Zeile über der Liste: was fehlt noch? Tippen klappt die Songs auf, jeder führt direkt ins Formular. */
 function missingHtml(l) {
   const songs = [...new Map(songItems(l).map((it) => [it.id, getSong(it.id)])).values()];
   if (!songs.length) return '';
   const found = MISSING.map(([k, label, test]) => ({ k, label, list: songs.filter(test) })).filter((x) => x.list.length);
+  if (!found.length) return '';   // alles da: keine Zeile (seit 0.1.81)
   const open = found.find((x) => x.k === ui.missOpen);
-  if (!found.length) return '<div class="card missing prep-only small muted">' + I.check + ' Alle Songs dieser Liste haben Stimmung, Lead-Gesang, Dauer, Tempo und Tonart.</div>';
+  // Seit 0.1.81 eine Zeile: was fehlt, „Ergänzen“ = Tabelle; „Details“ klappt die Zahlen und Songs auf
+  const gaps = songs.filter(hasGap), names = found.filter((x) => x.k !== 'guess').map((x) => MISS_NAMES[x.k]);
+  const text = gaps.length ? `Bei ${gaps.length === 1 ? '1 Song' : `${gaps.length} Songs`} fehlen noch Angaben: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}` : names[0]}.`
+    : `Bei ${songs.filter(isGuess).length === 1 ? '1 Song' : `${songs.filter(isGuess).length} Songs`} ist die Dauer nur geschätzt.`;
   return `<div class="card missing prep-only">
-    <div class="row"><b>Fehlende Angaben</b>${found.map((x) => `<span class="chip ${open === x ? 'on' : ''}" data-miss="${x.k}">${x.list.length} ${x.label}</span>`).join('')}
-      <a class="btn" href="#/eintragen" id="fillFrom" title="Alle Songs dieser Liste mit Lücken in einer Tabelle">${I.table} In Tabelle eintragen</a></div>
-    ${open ? `<div class="row misslist">${open.list.map((s) => `<a class="chip" href="#/bearbeiten/${s.id}" data-medit="${s.id}">${I.edit} ${esc(s.title)}</a>`).join('')}</div>` : ''}
+    <div class="missline"><span class="mt">${text}</span>
+      <button type="button" class="btn ghost" id="missMore" aria-expanded="${!!ui.missShow}">Details ${ui.missShow ? I.up : I.down}</button>
+      <a class="btn" href="#/eintragen" id="fillFrom" title="Die Songs dieser Liste in einer Tabelle ergänzen">Ergänzen</a></div>
+    ${ui.missShow ? `<div class="row misslist">${found.map((x) => `<span class="chip ${open === x ? 'on' : ''}" data-miss="${x.k}">${x.list.length} ${x.label}</span>`).join('')}</div>` : ''}
+    ${ui.missShow && open ? `<div class="row misslist">${open.list.map((s) => `<a class="chip" href="#/bearbeiten/${s.id}" data-medit="${s.id}">${I.edit} ${esc(s.title)}</a>`).join('')}</div>` : ''}
   </div>`;
 }
 function bindMissing(l) {
@@ -1861,10 +1884,13 @@ function bindMissing(l) {
   // Aus der Liste ins Formular: „Zurück“ und „Fertig“ führen wieder zur Liste
   app.querySelectorAll('[data-medit]').forEach((a) => a.addEventListener('click', () => { ui.backTo = { id: a.dataset.medit, hash: `#/liste/${l.id}` }; }));
   const ff = $('#fillFrom');
-  if (ff) ff.addEventListener('click', () => { ui.fill = { list: l.id, gaps: true }; });
+  // Fehlt nur die echte Dauer (geschätzt zählt nicht als Lücke), alle Songs der Liste zeigen
+  if (ff) ff.addEventListener('click', () => { ui.fill = { list: l.id, gaps: songItems(l).some((it) => hasGap(getSong(it.id))) }; });
+  const mm = $('#missMore'); if (mm) mm.onclick = () => { ui.missShow = !ui.missShow; keepY(() => viewList(l.id)); };
 }
 
 function viewLists() {
+  ui.listEdit = null;
   const lists = [...state.lists].sort((a, b) => (b.date || b.created).localeCompare(a.date || a.created));
   const card = (l) => {
     const sets = setsOf(l), n = songItems(l).length;
@@ -1886,7 +1912,7 @@ function viewLists() {
     </div>
     <ul class="songs">${lists.map(card).join('')}</ul>
     ${lists.length ? '' : `<p class="muted">Noch keine Liste. <span class="prep-only">Lege einen Auftritt oder eine Probenliste an – oder übernimm die Reihenfolge aus einer Setlisten-Datei (z. B. aus OnSong). Dabei werden nur Titel und Reihenfolge gelesen; die Songs müssen schon in der App sein.</span></p>`}`);
-  const mk = (kind, name) => { const l = newList(kind, name); location.hash = `#/liste/${l.id}`; };
+  const mk = (kind, name) => { const l = newList(kind, name); ui.listEdit = l.id; location.hash = `#/liste/${l.id}`; };
   $('#newGig').onclick = () => mk('gig', `Auftritt ${today()}`);
   $('#newProbe').onclick = () => mk('probe', `Probe ${today()}`);
   $('#listFile').onchange = async (e) => {
@@ -1913,6 +1939,9 @@ function viewList(id) {
   const l = getList(id);
   if (!l) { location.hash = '#/listen'; return; }
   const gig = l.kind === 'gig';
+  // Bearbeiten-Modus (seit 0.1.81, mit dem Nutzer entschieden): Griff, ▲ ▼ ✕, Name/Datum, „Hinzufügen“ und Stände
+  // erscheinen erst nach „Bearbeiten“ – vorher ist die Liste nur zum Lesen und Öffnen. Nie auf der Bühne.
+  const editing = !isStage() && ui.listEdit === l.id;
   const sets = setsOf(l);
   const total = sets.reduce((a, x) => a + x.sec, 0), totalNo = sets.reduce((a, x) => a + x.noDur, 0), totalGuess = sets.reduce((a, x) => a + x.guess, 0);
   const inList = new Set(songItems(l).map((it) => it.id));
@@ -1921,7 +1950,8 @@ function viewList(id) {
   // Nach einer Nummer gesucht (Zuruf in der Probe: „die 12“) → der Song mit genau dieser Nummer steht vorn
   const qNo = /^\d+$/.test(q.trim()) ? +q.trim() : 0;
   if (qNo) pick.sort((a, b) => (b.no === qNo) - (a.no === qNo));
-  const edit = `<span class="ed prep-only"><button class="btn ghost" data-up aria-label="Nach oben">${I.up}</button><button class="btn ghost" data-down aria-label="Nach unten">${I.down}</button><button class="btn ghost danger" data-rm aria-label="Aus der Liste nehmen">${I.close}</button></span>`;
+  const grip = editing ? `<span class="drag">${I.grip}</span>` : '';
+  const edit = !editing ? '' : `<span class="ed"><button class="btn ghost" data-up aria-label="Nach oben">${I.up}</button><button class="btn ghost" data-down aria-label="Nach unten">${I.down}</button><button class="btn ghost danger" data-rm aria-label="Aus der Liste nehmen">${I.close}</button></span>`;
   // Einfügeziel (seit 0.1.57): ein Block oder eine Pause, an deren Stelle neue Songs aus „Hinzufügen“ kommen; sonst Ende
   // der Liste. Gemerkt wird das Listenelement selbst (Ziehen/▲▼ behalten es), nicht die Position. Gilt nur in dieser Liste.
   if (ui.addTo && (ui.addTo.list !== l.id || !l.items.includes(ui.addTo.item))) ui.addTo = null;
@@ -1937,7 +1967,7 @@ function viewList(id) {
     while (j < l.items.length && l.items[j].type === 'song') j++;
     return j;
   };
-  const tgtBtn = (it, i) => `<button class="btn ghost tgt prep-only${it === target ? ' on' : ''}" data-tgt="${i}" title="Neue Songs aus „Hinzufügen“ kommen hierher">${it === target ? I.check + ' Einfügeziel' : I.plus + ' hier einfügen'}</button>`;
+  const tgtBtn = (it, i) => !editing ? '' : `<button class="btn ghost tgt${it === target ? ' on' : ''}" data-tgt="${i}" title="Neue Songs aus „Hinzufügen“ kommen hierher">${it === target ? I.check + ' Einfügeziel' : I.plus + ' hier einfügen'}</button>`;
   let setNo = 0, songNo = 0;
   const setHead = (name) => {
     const st = sets[setNo++];
@@ -1965,21 +1995,20 @@ function viewList(id) {
       const b = blockAt.get(i), r = b.r, kind = cleanKind(it.kind);
       const first = b.songs[0];
       if (first) hintMoved.add(first.pos);
-      return `${first ? hintsAt(first.pos) : ''}<div class="lrow blk${it === target ? ' target' : ''}" data-i="${i}"><span class="drag prep-only">${I.grip}</span><span class="bk-ic">${I.block}</span>
+      return `${first ? hintsAt(first.pos) : ''}<div class="lrow blk${it === target ? ' target' : ''}" data-i="${i}">${grip}<span class="bk-ic">${I.block}</span>
         <div class="bmain">
-          <div class="bedit prep-only">
+          ${editing ? `<div class="bedit">
             <input type="text" data-bname="${i}" value="${esc(it.name || '')}" placeholder="${esc(blockName(it))}" aria-label="Name des Blocks">
             <select data-bkind="${i}" aria-label="Charakter des Blocks">${Object.entries(BLOCK_KINDS).map(([k, v]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${k ? v : 'frei (nur Wechsel zählen)'}</option>`).join('')}</select>
             ${kind === 'stimme' ? `<input type="text" data-bwho="${i}" list="bwho-list" value="${esc(it.who || '')}" placeholder="Wer singt?" aria-label="Wer singt in diesem Block">` : ''}
-          </div>
-          <b class="stage-only">${esc(blockName(it))}</b>
+          </div>` : `<b class="bname">${esc(blockName(it))}</b>`}
           <div class="binfo">${kind ? `<span class="badge bkind">${kind === 'stimme' ? `${I.mic} ${esc(it.who || 'Lead')}` : esc(BLOCK_KINDS[kind])}</span>` : ''}<span>${b.songs.length} ${b.songs.length === 1 ? 'Song' : 'Songs'} · ${durText(r.sec, r.noDur, r.guess)}</span>${moodCurve(b.songs.map((x) => x.song))}${b.songs.length > 1 ? `<span class="prep-only">${changesHtml(r)}</span>` : ''}</div>
           <div class="prep-only">${notesHtml(r.notes)}</div>
         </div>${tgtBtn(it, i)}${edit}</div>`;
     }
     if (it.type === 'break') {
-      return `<div class="lrow brk${it === target ? ' target' : ''}" data-i="${i}"><span class="drag prep-only">${I.grip}</span><span class="pz">${I.pause}</span>
-        <input type="text" class="prep-only" data-brk="${i}" value="${esc(it.name)}" placeholder="Pause"><b class="stage-only">${esc(it.name || 'Pause')}</b>${tgtBtn(it, i)}${edit}</div>${isSongAt(i + 1) ? setHead(!it.name || /pause/i.test(it.name) ? '' : it.name) : ''}`;
+      return `<div class="lrow brk${it === target ? ' target' : ''}" data-i="${i}">${grip}<span class="pz">${I.pause}</span>
+        ${editing ? `<input type="text" data-brk="${i}" value="${esc(it.name)}" placeholder="Pause">` : `<b>${esc(it.name || 'Pause')}</b>`}${tgtBtn(it, i)}${edit}</div>${isSongAt(i + 1) ? setHead(!it.name || /pause/i.test(it.name) ? '' : it.name) : ''}`;
     }
     const s = getSong(it.id);
     if (!s) return '';
@@ -1987,34 +2016,40 @@ function viewList(id) {
     const gi = insts.get(i), cp = casts.get(i);
     const sub = [s.artist ? esc(s.artist) : '', vocHtml(s, vocChanged.has(i))].filter(Boolean).join(' · ');
     // Die Hinweise sind keine .lrow: Ziehen und ▲/▼ zählen nur Songs und Pausen
-    return `${hintMoved.has(i) ? '' : hintsAt(i)}<div class="lrow" data-i="${i}"><span class="drag prep-only">${I.grip}</span><span class="no">${songNo}</span>
+    return `${hintMoved.has(i) ? '' : hintsAt(i)}<div class="lrow" data-i="${i}">${grip}<span class="no">${songNo}</span>
       <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${sub}</span>${cp && cp.dev.length ? `<span class="cdev">${esc(castText(cp.dev))}</span>` : ''}</a>
-      <span class="meta">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}<b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b>${snapBadge(s)}${s.nordSlot ? `<span class="badge slot">${esc(s.nordSlot)}</span>` : ''}${s.durationSec ? (isGuess(s) ? `<span class="dguess" title="Geschätzt (Länge der Originalaufnahme)">${fmtDur(s.durationSec)}</span>` : fmtDur(s.durationSec)) : ''}</span>${edit}</div>`;
+      <span class="meta"><span class="ext">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}${snapBadge(s)}</span>${colsHtml(s)}</span>${edit}</div>`;
   }).join('');
 
+  const n = songItems(l).length;
+  const info = [KIND[l.kind] || 'Liste', l.date ? new Date(l.date).toLocaleDateString('de-DE') : '', `${n} ${n === 1 ? 'Song' : 'Songs'}`, durText(total, totalNo, totalGuess)].filter(Boolean).join(' · ');
   shell('lists', `
-    <div class="row"><a class="btn ghost" href="#/listen">${I.left} Setlisten</a><span style="flex:1"></span>
-      <button class="btn prep-only" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">${I.copy} Kopie anlegen</button>
-      <button class="btn danger prep-only" id="delList">${I.trash} Liste löschen</button></div>
-    <div class="prep-only card stack" style="margin-top:12px">
+    <a class="btn ghost backlink" href="#/listen">${I.left} Alle Setlisten</a>
+    <div class="lhead">
+      <div class="ltitles"><h1 id="lTitle">${esc(l.name)}</h1><div class="muted">${info}</div></div>
+      <div class="row">
+        <button class="btn prep-only${editing ? ' primary' : ''}" id="editList">${editing ? I.check + ' Fertig' : I.edit + ' Bearbeiten'}</button>
+        ${moreMenu(`<button class="btn ghost" id="toSnap">${I.pin} Stand festhalten / zurückholen</button>
+          <button class="btn ghost" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">${I.copy} Kopie anlegen</button>
+          <button class="btn ghost danger" id="delList">${I.trash} Liste löschen</button>`)}
+        ${n && !editing ? '<button class="btn live" id="startList">' + I.play + ' <span class="lbl-long">Ab dem ersten Song</span><span class="lbl-short">Start</span></button>' : ''}
+      </div>
+    </div>
+    ${editing ? `<div class="card stack">
       <div class="grid2">
         <label class="f"><span>Name</span><input type="text" id="l-name" value="${esc(l.name)}"></label>
         <label class="f"><span>Datum (optional)</span><input type="date" id="l-date" value="${esc(l.date || '')}"></label>
       </div>
       <div class="row"><span class="chip ${gig ? 'on' : ''}" data-kind="gig">Auftritt (mit Sets und Pausen)</span><span class="chip ${gig ? '' : 'on'}" data-kind="probe">Probe</span></div>
-    </div>
-    <h1 class="stage-only">${esc(l.name)}</h1>
-    <div class="row" style="margin:14px 0 6px">
-      <b>${songItems(l).length} ${songItems(l).length === 1 ? 'Song' : 'Songs'} · ${durText(total, totalNo, totalGuess)}</b><span style="flex:1"></span>
-      ${songItems(l).length ? '<button class="btn live" id="startList">' + I.play + ' Ab dem ersten Song</button>' : ''}
-    </div>
+    </div>` : ''}
     ${l.missing && l.missing.length ? `<div class="notice small prep-only">Nicht in der App gefunden und deshalb ausgelassen: ${esc(l.missing.join(', '))}. <button class="btn ghost" id="missOk">Hinweis ausblenden</button></div>` : ''}
-    ${missingHtml(l)}
+    ${editing ? '' : missingHtml(l)}
     <datalist id="bwho-list">${singerNames().map((v) => `<option value="${esc(v)}">`).join('')}</datalist>
-    <div class="listrows" id="rows">${head0}${rows}</div>
-    ${l.items.length ? '' : '<p class="muted">Die Liste ist noch leer. Füge unten Songs hinzu.</p>'}
+    <div class="listrows${editing ? ' editing' : ''}" id="rows">${head0}${rows}</div>
+    ${l.items.length ? '' : '<p class="muted">Die Liste ist noch leer.</p>'}
+    ${editing ? '' : `<button class="btn prep-only addmore" id="addMore">${I.plus} Songs hinzufügen</button>`}
 
-    <div class="prep-only">
+    ${!editing ? '' : `<div>
       <h2 id="addHead">Hinzufügen</h2>
       <div class="card stack">
         <div class="addto${target ? ' on' : ''}">→ Neue Songs kommen <b>${esc(targetText)}</b>.
@@ -2026,7 +2061,7 @@ function viewList(id) {
         <div class="row">${pick.map((s) => `<span class="chip" data-add="${s.id}">+ ${esc(s.title)}</span>`).join('') || '<span class="muted small">Kein weiterer Song gefunden.</span>'}</div>
       </div>
 
-      <h2>Stand festhalten</h2>
+      <h2 id="snapHead">Stand festhalten</h2>
       <div class="card stack">
         <p class="small muted" style="margin:0">Speichert die Reihenfolge von jetzt als Kopie, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. Du arbeitest danach normal weiter und kannst jeden Stand zurückholen.</p>
         <div class="row"><input type="text" id="snapName" placeholder="Stand ${esc(fmtDate(new Date().toISOString()))}" style="flex:1;min-width:200px">
@@ -2039,7 +2074,8 @@ function viewList(id) {
             <button class="btn" data-snapback="${x.id}">${I.undo} Zurückholen</button>
             <button class="btn ghost danger" data-snapdel="${x.id}">${I.close}</button></div>`).join('')}
       </div>
-    </div>`);
+      <div class="row" style="margin-top:18px"><button class="btn primary" id="editDone">${I.check} Fertig</button></div>
+    </div>`}`);
 
   const redraw = () => keepY(() => viewList(id));
   const change = (fn) => { fn(); persist(); redraw(); };
@@ -2047,6 +2083,18 @@ function viewList(id) {
   // Song aus der Liste öffnen → ◀/▶ folgt ab jetzt dieser Liste
   const openAt = (pos) => { state.settings.navList = { id: l.id, pos }; persist(); };
   app.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', () => openAt(+a.dataset.open)));
+  // Bearbeiten an/aus; „Songs hinzufügen“ und „Stand festhalten“ schalten ein und springen gleich an die Stelle
+  const setEdit = (on, to) => {
+    ui.listEdit = on ? l.id : null;
+    if (!on) { ui.addTo = null; ui.listSearch = ''; }
+    viewList(id);
+    const h = to && $(to);
+    if (h) h.scrollIntoView({ block: 'start' });
+  };
+  $('#editList').onclick = () => { setEdit(!editing); window.scrollTo(0, 0); };
+  const ed = $('#editDone'); if (ed) ed.onclick = () => { setEdit(false); window.scrollTo(0, 0); };
+  const am = $('#addMore'); if (am) am.onclick = () => { setEdit(true, '#addHead'); $('#l-q').focus({ preventScroll: true }); };
+  const ts = $('#toSnap'); if (ts) ts.onclick = () => setEdit(true, '#snapHead');
   const start = $('#startList');
   if (start) start.onclick = () => { const pos = l.items.findIndex((it) => it.type === 'song' && getSong(it.id)); openAt(pos); location.hash = `#/song/${l.items[pos].id}`; };
 
@@ -2064,22 +2112,23 @@ function viewList(id) {
   const abk = $('#addBlock');
   if (abk) abk.onclick = () => { change(() => l.items.push({ type: 'block', name: '', kind: '' })); toast('Block steht am Ende – am Griff links an die richtige Stelle ziehen', 3500); };
   bindMissing(l);
-  enableDrag($('#rows'), (from, to) => change(() => move(from, to)));
-
-  $('#l-name').onchange = (e) => { l.name = e.target.value.trim() || l.name; persist(); };
-  $('#l-date').onchange = (e) => { l.date = e.target.value; persist(); };
-  app.querySelectorAll('[data-kind]').forEach((c) => c.onclick = () => change(() => { l.kind = c.dataset.kind; }));
   // Kopie (seit 0.1.59): gleiche Reihenfolge mit Pausen und Blöcken, ohne Datum und ohne festgehaltene Stände
   $('#copyList').onclick = () => {
     if (!readyToSave()) return;
     const items = JSON.parse(JSON.stringify(l.items.filter((it) => it.type !== 'song' || getSong(it.id))));
     const c = newList(l.kind, `${l.name} (Kopie)`, items);
+    ui.listEdit = c.id;
     toast(`Kopie angelegt: „${c.name}“ – Name und Datum oben ändern`, 3500);
     location.hash = `#/liste/${c.id}`;
   };
   $('#delList').onclick = () => { if (confirm(`Liste „${l.name}“ mit allen festgehaltenen Ständen löschen? Die Songs selbst bleiben erhalten.`)) { deleteList(id); location.hash = '#/listen'; } };
   const mo = $('#missOk'); if (mo) mo.onclick = () => change(() => { l.missing = []; });
 
+  if (!editing) return;   // ab hier nur Felder des Bearbeiten-Modus
+  enableDrag($('#rows'), (from, to) => change(() => move(from, to)));
+  $('#l-name').onchange = (e) => { l.name = e.target.value.trim() || l.name; persist(); $('#lTitle').textContent = l.name; };
+  $('#l-date').onchange = (e) => { l.date = e.target.value; persist(); redraw(); };
+  app.querySelectorAll('[data-kind]').forEach((c) => c.onclick = () => change(() => { l.kind = c.dataset.kind; }));
   const qi = $('#l-q');
   qi.oninput = () => { ui.listSearch = qi.value; const pos = qi.selectionStart; redraw(); const n = $('#l-q'); n.focus(); n.setSelectionRange(pos, pos); };
   // Hinzufügen leert die Suche, damit das Feld frei für den nächsten Zuruf ist; kurze Bestätigung, weil die Liste oben steht
@@ -2416,14 +2465,14 @@ function viewIntro(arg) {
       </div>`,
     2: `<h1>So bedienst du die App</h1>
       <ul class="introtips">
-        <li><b>Song öffnen:</b> in der Songliste oder in einer Setliste antippen. Oben suchst du nach Titel oder Songnummer. Mit „Zeigen“ und „Sortieren“ grenzt du die Songliste ein, z. B. nur Songs ohne Blatt oder nach Tempo sortiert. Solange ein Song offen ist, bleibt der Bildschirm an.</li>
+        <li><b>Song öffnen:</b> in der Songliste oder in einer Setliste antippen. Oben suchst du nach Titel oder Songnummer. Mit den zwei Auswahlfeldern unter der Suche grenzt du die Songliste ein und sortierst sie, z. B. nur Songs ohne Blatt oder nach Tempo. Seltenes wie Importieren und Teilen steckt hinter „${I.more}“. Solange ein Song offen ist, bleibt der Bildschirm an.</li>
         <li><b>Blättern:</b> rechts ins Blatt tippen = weiter, links tippen = zurück. Normal wischen geht natürlich auch. In der Vorbereitung springen die Knöpfe über dem Blatt (Intro, Verse, Chorus …) direkt zu einem Abschnitt; auf der Bühne sind sie ausgeblendet.</li>
         <li><b>Startton:</b> ${I.note} neben der Tonart spielt den Grundton der Tonart – zum Einsingen oder Einstimmen. Der Knopf erscheint, sobald beim Song eine Tonart eingetragen ist.</li>
         <li><b>Automatisch scrollen:</b> „Scrollen ${I.play}“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
-        <li><b>Setliste spielen:</b> Liste öffnen → „${I.play} Ab dem ersten Song“. Danach führen ${I.left} und ${I.right} oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
-        <li><b>Setliste bauen:</b> unter „Hinzufügen“ die Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „${I.plus} hier einfügen“, landen neue Songs direkt dort. Mit ${I.grip} ziehst du einen Song an eine andere Stelle.</li>
+        <li><b>Setliste spielen:</b> Liste öffnen → „${I.play} ${phone ? 'Start' : 'Ab dem ersten Song'}“. Danach führen ${I.left} und ${I.right} oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
+        <li><b>Setliste bauen:</b> Liste öffnen → „${I.plus} Songs hinzufügen“ oder oben „${I.edit} Bearbeiten“. Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „${I.plus} hier einfügen“, landen neue Songs direkt dort. Mit ${I.grip} ziehst du einen Song an eine andere Stelle. „${I.check} Fertig“ schließt das Bearbeiten, dann verschiebst du nichts aus Versehen.</li>
         <li><b>Hörbeispiel:</b> Oben im Song öffnet „${I.play} Spotify“, „${I.play} YouTube“ oder „${I.play} Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
-        <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste (neuer Song) oder im Song „${I.clip} Aus Zwischenablage“ antippen, Vorschau ansehen, „${I.save} Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „${I.import} Leadsheets importieren“.</li>
+        <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste „${I.more}“ → „${I.clip} Aus Zwischenablage“ antippen (neuer Song) oder im Song „${I.clip} Aus Zwischenablage“, Vorschau ansehen, „${I.save} Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „${I.import} Leadsheets importieren“.</li>
         <li><b>Bühne:</b> Der Schalter oben rechts zeigt, wo du bist: „Vorbereitung“ (am Handy „Vorb.“) oder „Bühne“ – die hinterlegte Seite gilt, ein Tipp auf die andere wechselt. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert. Kannst du nichts bearbeiten, steht er vermutlich auf „Bühne“.</li>
         <li><b>Wiederholungen:</b> Steht im Blatt nur „Chorus“ ohne Text, zeigt die App dort den letzten Refrain noch einmal – etwas blasser, damit man sieht, dass er so nicht im Blatt steht.</li>
         <li><b>Weitere Seiten:</b> Unter „Setlisten“ findest du die „${I.bag} Packliste“ (deine eigene Liste zum Einpacken) und „${I.sliders} Technik“ (Kanalliste und Bühnenplan der Band).</li>
@@ -2435,7 +2484,7 @@ function viewIntro(arg) {
       <p class="muted">Die Songliste und die Setlisten bekommst du als <b>Band-Paket</b> – eine Datei, die dir jemand aus der Band schickt (z. B. per WhatsApp, Mail oder AirDrop). Speichere sie in „Dateien“ und wähle sie hier aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts.</p>
       <div class="card stack">
         <input type="file" id="introPkg" accept=".json,application/json">
-        <div class="small muted">Noch kein Paket? Kein Problem – du findest das Einspielen jederzeit unter „Songs teilen“ in der Songliste.</div>
+        <div class="small muted">Noch kein Paket? Kein Problem – du findest das Einspielen jederzeit in der Songliste unter „${I.more}“ → „Songs teilen“.</div>
       </div>
       <h2>Selbst etwas weitergeben</h2>
       <p class="muted" style="margin-top:0">Unter „Songs teilen“ machst du aus Songs, Blättern und Setlisten ein Paket für die anderen. Auf iPad und iPhone öffnet der Knopf <b>„Teilen …“</b> gleich das Teilen-Menü: AirDrop, WhatsApp, Mail oder „In Dateien sichern“. Sonst speicherst du die Datei und schickst sie selbst weiter.</p>
