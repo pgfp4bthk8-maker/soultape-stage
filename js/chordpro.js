@@ -1,6 +1,7 @@
 // ChordPro: Einlesen, Analysieren, Transponieren, Darstellen.
 // Bewusst tolerant, weil echte Dateien aus dem Proberaum selten sauber sind.
 
+import { I } from './icons.js';
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11, H: 11 };
@@ -600,7 +601,7 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
         // Programmplatz am Anfang („M 24 …“) groß hervorheben, Rest als Text
         const m = SLOT_RE.exec(r.text);
         const rest = m ? r.text.slice(m[0].length).replace(/^[\s,;:·–-]+/, '') : r.text;
-        html.push(`<div class="ln switch"><span class="sw-ico">⇄</span><span class="sw-lbl">Wechsel</span>${m ? `<span class="sw-slot">${m[1]} ${m[2]}</span>` : ''}${rest ? `<span class="sw-txt">${esc(rest)}</span>` : ''}</div>`);
+        html.push(`<div class="ln switch"><span class="sw-ico">${I.swap}</span><span class="sw-lbl">Wechsel</span>${m ? `<span class="sw-slot">${m[1]} ${m[2]}</span>` : ''}${rest ? `<span class="sw-txt">${esc(rest)}</span>` : ''}</div>`);
         break;
       }
       case 'tab': {
@@ -616,7 +617,7 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
       case 'section': {
         const extra = (markExtra ? markExtra(markNo) || '' : '') + (secExtra ? secExtra(secNo) || '' : '');
         secNo++; markNo++;
-        html.push(`<div class="ln sec${r.chorus ? ' sec-chorus' : ''}">${r.repeat || r.expanded ? '↻ ' : ''}${esc(r.text)}${r.expanded ? '<span class="rep-note">Wiederholung</span>' : ''}${extra}</div>`);
+        html.push(`<div class="ln sec${r.chorus ? ' sec-chorus' : ''}">${r.repeat || r.expanded ? I.repeat + ' ' : ''}${esc(r.text)}${r.expanded ? '<span class="rep-note">Wiederholung</span>' : ''}${extra}</div>`);
         break;
       }
       case 'medley': {

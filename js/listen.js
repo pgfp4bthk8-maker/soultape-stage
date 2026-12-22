@@ -3,6 +3,7 @@
 // Aufnahme die Band spielt. Keine Anbindung an die Dienste (kein Konto, kein Server): Ein Tipp öffnet den Link,
 // auf iPad/iPhone/Android in der jeweiligen App. song.listen = ['https://…', …] gehört zur Band → geht im Band-Paket mit.
 
+import { I } from './icons.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const LISTEN_MAX = 6;
@@ -82,10 +83,10 @@ const linkAttrs = 'target="_blank" rel="noopener noreferrer"';
 export function listenHtml(song) {
   const list = cleanListen(song.listen);
   if (list.length) {
-    return `<div class="listen prep-only"><span class="lh">🎧 Hörbeispiel</span>${list.map((u) =>
-      `<a class="btn lk lk-${listenKind(u)}" href="${esc(u)}" ${linkAttrs}>▶ ${esc(listenLabel(u))}</a>`).join('')}</div>`;
+    return `<div class="listen prep-only"><span class="lh">${I.phones} Hörbeispiel</span>${list.map((u) =>
+      `<a class="btn lk lk-${listenKind(u)}" href="${esc(u)}" ${linkAttrs}>${I.play} ${esc(listenLabel(u))}</a>`).join('')}</div>`;
   }
-  return `<div class="listen none prep-only"><span class="lh">🎧 Noch kein Hörbeispiel – suchen in</span>${searchLinks(song.title, song.artist).map((x) =>
+  return `<div class="listen none prep-only"><span class="lh">${I.phones} Noch kein Hörbeispiel – suchen in</span>${searchLinks(song.title, song.artist).map((x) =>
     `<a class="lk-search" href="${esc(x.url)}" ${linkAttrs}>${LISTEN_KINDS[x.kind]}</a>`).join('<span class="muted">·</span>')}
     <span class="muted small">Gefunden? Link unter „Bearbeiten“ eintragen.</span></div>`;
 }

@@ -8,6 +8,7 @@
 //   fx in einem Part ist immer die komplette Auswahl: [] = keine Effekte, fehlt = wie Standard.
 //   Pickups und Effekte stehen mit ihrem Namen im Song, das Instrument mit seiner id.
 
+import { I } from './icons.js';
 import { sectionKey, matchRows, KIND_NAMES } from './flow.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -197,11 +198,11 @@ const instTo = (inst) => `<span class="gto">${dot(inst)}<b>${esc(instName(inst))
 /** Schild in der Setliste: Farbe und Kürzel (ohne Kürzel der Name). */
 export const instBadge = (inst) => `<span class="badge ginst" title="${esc(instName(inst))}">${dot(inst)}<span>${esc(inst.short || instName(inst))}</span></span>`;
 /** Hinweiszeile vor einem Song mit anderem Instrument. */
-export const instSwitchHtml = (inst) => `<div class="gswitch"><span>⇄ Wechsel auf</span>${instTo(inst)}</div>`;
+export const instSwitchHtml = (inst) => `<div class="gswitch"><span>${I.swap} Wechsel auf</span>${instTo(inst)}</div>`;
 /** Im Song: vor dem nächsten Song der Liste muss gewechselt werden. */
-export const instNextHtml = (inst) => `<div class="gswitch gnext"><span>⇄ Danach wechseln auf</span>${instTo(inst)}</div>`;
+export const instNextHtml = (inst) => `<div class="gswitch gnext"><span>${I.swap} Danach wechseln auf</span>${instTo(inst)}</div>`;
 /** Kurz am Knopf „nächster Song“. */
-export const instSwitchMark = (inst) => `<span class="gmark" title="Wechsel auf ${esc(instName(inst))}">⇄${dot(inst)}</span>`;
+export const instSwitchMark = (inst) => `<span class="gmark" title="Wechsel auf ${esc(instName(inst))}">${I.swap}${dot(inst)}</span>`;
 
 const pill = (s) => `<span class="my my-${s.kind}">${esc(s.text)}</span>`;
 /** Schilder für eine Marke im Blatt. */

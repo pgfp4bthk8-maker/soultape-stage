@@ -4,6 +4,7 @@
 // off = spielt bei diesem Song nicht mit (reduzierte Besetzung, seit 0.1.49).
 // Alles gehört zur Band, nicht zur Person: Es geht im Band-Paket mit. Namen stehen nie im Code.
 
+import { I } from './icons.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const key = (w) => String(w || '').trim().toLowerCase();
 const same = (a, b) => key(a) === key(b);
@@ -95,10 +96,10 @@ function changeHtml(c) {
 const rebuild = (changes) => changes.some((c) => !c.off && !c.wasOff);
 /** Hinweiszeile vor einem Song, bei dem sich die Besetzung ändert. Keine .lrow (Ziehen zählt nur Songs und Pausen). */
 export const castSwitchHtml = (changes) => (changes && changes.length
-  ? `<div class="bswitch"><span>⇄ ${rebuild(changes) ? 'Umbau' : 'Besetzung'}</span>${changes.map(changeHtml).join('')}</div>` : '');
+  ? `<div class="bswitch"><span>${I.swap} ${rebuild(changes) ? 'Umbau' : 'Besetzung'}</span>${changes.map(changeHtml).join('')}</div>` : '');
 /** Im Song: vor dem nächsten Song der Liste ändert sich die Besetzung. */
 export const castNextHtml = (changes) => (changes && changes.length
-  ? `<div class="bswitch bnext"><span>⇄ ${rebuild(changes) ? 'Danach umbauen' : 'Danach'}</span>${changes.map(changeHtml).join('')}</div>` : '');
+  ? `<div class="bswitch bnext"><span>${I.swap} ${rebuild(changes) ? 'Danach umbauen' : 'Danach'}</span>${changes.map(changeHtml).join('')}</div>` : '');
 
 /** Stimmung als fünf kleine Balken. */
 export function moodHtml(n) {

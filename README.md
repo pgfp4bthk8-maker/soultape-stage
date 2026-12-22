@@ -2,7 +2,7 @@
 
 Bühnen- und Vorbereitungs-App für die Band **SoulTape**: Leadsheets, Setlisten und Song-Ablauf für die ganze Band. Sie läuft auf iPad, Handy und PC, auch ohne Internet. Für das Keyboard (Nord Electro 7 73 HP) gibt es dazu Soundvorschläge mit Schritt-für-Schritt-Anleitung.
 
-**Version:** 0.1.79 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
+**Version:** 0.1.80 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die App kann
 
@@ -76,6 +76,8 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne Frameworks.
 |---|---|
 | `index.html` | Einstieg |
 | `css/app.css` | Gestaltung (dunkles Bühnen-Design, Hell-Modus, Handy-Ansicht) |
+| `js/icons.js` | Symbole auf Knöpfen und Schildern |
+| `fonts/` | Titelschrift Barlow Condensed (SIL Open Font License, siehe `fonts/OFL.txt`) |
 | `js/app.js` | Oberfläche und Navigation, alle Ansichten |
 | `js/store.js` | Speichern, Fassungen, Sicherung, Pakete, Speicherschutz |
 | `js/history.js` | Automatische Stände (IndexedDB) |

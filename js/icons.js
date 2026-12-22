@@ -1,0 +1,52 @@
+// Einheitlicher Satz Symbole (seit 0.1.80, ersetzt die Emojis auf Knöpfen und Schildern).
+// Reine Linien-SVGs in der Textfarbe, keine Dateien, kein Netz – überall gleich, auch auf iPhone und Android.
+// Benutzung in HTML-Texten: `${I.save} Speichern`. Nie in title/aria-label, <option>, esc(…) oder textContent
+// (dort würde der SVG-Text sichtbar). Gleiche Funktion = gleiches Symbol, Liste in CLAUDE.md.
+const P = {
+  left: '<path d="M12.5 4.5 7 10l5.500 5.500"/>',
+  right: '<path d="M7.500 4.500 13 10l-5.500 5.500"/>',
+  up: '<path d="M4.500 12.500 10 7l5.500 5.500"/>',
+  down: '<path d="M4.500 7.500 10 13l5.500-5.500"/>',
+  close: '<path d="m5 5 10 10M15 5 5 15"/>',
+  plus: '<path d="M10 4v12M4 10h12"/>',
+  check: '<path d="m4 10.500 4 4L16 6"/>',
+  grip: '<path d="M4 6h12M4 10h12M4 14h12"/>',
+  play: '<path d="M6.500 4.500v11l9-5.500z" fill="currentColor"/>',
+  pause: '<path d="M7 5v10M13 5v10" stroke-width="2.600"/>',
+  swap: '<path d="M3.500 7h12m0 0-3-3m3 3-3 3M16.500 13h-12m0 0 3-3m-3 3 3 3"/>',
+  edit: '<path d="m4 16 .800-3.400L13 4.400a1.600 1.600 0 0 1 2.300 0l.300.300a1.600 1.600 0 0 1 0 2.300L7.400 15.200z"/>',
+  save: '<path d="M4 4h9.500L16 6.500V16H4z"/><path d="M7 4v3.500h5V4M7 16v-4.500h6V16"/>',
+  share: '<path d="M10 12V3m0 0L6.800 6.200M10 3l3.200 3.200M6 9H4.500v8h11V9H14"/>',
+  import: '<path d="M10 3v9m0 0 3.500-3.500M10 12 6.500 8.500M3.500 12.500V16.500h13v-4"/>',
+  doc: '<path d="M5 3h6.500L15 6.500V17H5z"/><path d="M11.500 3v3.500H15M7.500 10.500h5M7.500 13.500h5"/>',
+  trash: '<path d="M4 6h12M8 6V4h4v2M5.500 6l.700 11h7.600l.700-11M8.500 9v5M11.500 9v5"/>',
+  copy: '<rect x="7" y="7" width="9.500" height="9.500" rx="1.500"/><path d="M13 7V3.500H3.500V13H7"/>',
+  pin: '<path d="M7 3h6l-.800 6 2.300 2.500h-9L7.800 9zM10 11.500V17"/>',
+  undo: '<path d="M7.500 4 4 7.500 7.500 11M4 7.500h7.500a4.500 4.500 0 0 1 0 9H7"/>',
+  reset: '<path d="M4.200 8A6.300 6.300 0 1 1 3.700 11M4 4v4h4"/>',
+  repeat: '<path d="M4 9V8a2.500 2.500 0 0 1 2.500-2.500H16m0 0L13.300 2.800M16 5.500l-2.700 2.700M16 11v1a2.500 2.500 0 0 1-2.500 2.500H4m0 0 2.700-2.700M4 14.500l2.700 2.700"/>',
+  table: '<rect x="3.500" y="4" width="13" height="12" rx="1.500"/><path d="M3.500 8h13M3.500 12h13M8 8v8"/>',
+  help: '<circle cx="10" cy="10" r="7"/><path d="M7.900 8a2.100 2.100 0 1 1 3 1.900c-.600.300-.900.700-.900 1.300v.300M10 13.900v.010"/>',
+  chat: '<path d="M3.500 4.500h13v9H10L6.500 16.500v-3h-3z"/>',
+  mail: '<rect x="3" y="5" width="14" height="10.500" rx="1.500"/><path d="m3.500 6 6.500 5 6.500-5"/>',
+  eye: '<path d="M2.500 10S5 5 10 5s7.500 5 7.500 5-2.500 5-7.500 5-7.500-5-7.500-5z"/><circle cx="10" cy="10" r="2.200"/>',
+  book: '<path d="M10 5.500C8.500 4.300 6 4 3.500 4.300v11C6 15 8.500 15.300 10 16.500c1.500-1.200 4-1.500 6.500-1.200v-11C14 4 11.500 4.300 10 5.500zm0 0v11"/>',
+  box: '<path d="m10 3 6.500 3.500v7L10 17l-6.500-3.500v-7zM3.500 6.500 10 10l6.500-3.500M10 10v7"/>',
+  clip: '<rect x="4.500" y="4.500" width="11" height="12.500" rx="1.500"/><path d="M7.500 6V3h5v3zM7.500 10h5M7.500 13h5"/>',
+  bag: '<path d="M5 8.500A3.500 3.500 0 0 1 8.500 5h3A3.500 3.500 0 0 1 15 8.500V17H5zM8 5V3h4v2M5 12h10M8.500 12v2h3v-2"/>',
+  sliders: '<path d="M5 3v14M10 3v14M15 3v14"/><path d="M3 12.500h4M8 6.500h4M13 10.500h4" stroke-width="2.600"/>',
+  gear: '<circle cx="10" cy="10" r="2.500"/><path d="M10 2.800v2.400M10 14.800v2.400M2.800 10h2.400M14.800 10h2.400M4.900 4.900l1.700 1.700M13.400 13.400l1.700 1.700M15.100 4.900l-1.700 1.700M6.600 13.400l-1.700 1.700"/>',
+  mic: '<rect x="7.500" y="2.500" width="5" height="9" rx="2.500"/><path d="M4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v2.500"/>',
+  star: '<path d="m10 3 2.100 4.500 4.900.600-3.600 3.400.900 4.900L10 14l-4.300 2.400.900-4.900L3 8.100l4.900-.600z"/>',
+  fx: '<circle cx="10" cy="10" r="2"/><path d="M5.500 14.500a6.300 6.300 0 0 1 0-9M14.500 5.500a6.300 6.300 0 0 1 0 9"/>',
+  note: '<path d="M8 15V4.500l7-1.300v10"/><ellipse cx="6" cy="15" rx="2" ry="1.700"/><ellipse cx="13" cy="13.200" rx="2" ry="1.700"/>',
+  metro: '<path d="M7.500 3.500h5L15.500 16.500h-11zM10 12.500l4.500-7M5.500 12.500h9"/>',
+  order: '<path d="M16 4v6H5m0 0 3.500-3.500M5 10l3.500 3.500M9 16.500h7"/>',
+  block: '<rect x="3.500" y="4" width="13" height="4" rx="1"/><path d="M3.500 11.500h13M3.500 15h9"/>',
+  bulb: '<path d="M7.500 13.500C6 12.500 5 11 5 8.500a5 5 0 0 1 10 0c0 2.500-1 4-2.500 5zM8 16.500h4"/>',
+  phones: '<path d="M3.500 13v-3a6.500 6.500 0 0 1 13 0v3"/><rect x="3" y="11" width="3.500" height="5.500" rx="1.300"/><rect x="13.500" y="11" width="3.500" height="5.500" rx="1.300"/>',
+  alert: '<path d="M10 3 17.500 16.500h-15zM10 8v4M10 14.300v.010"/>',
+};
+/** I.name = fertiges SVG; Größe und Lage kommen aus der Klasse .ic in css/app.css. */
+export const I = Object.fromEntries(Object.entries(P).map(([k, d]) =>
+  [k, `<svg class="ic" aria-hidden="true" viewBox="0 0 20 20">${d}</svg>`]));
