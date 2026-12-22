@@ -5,6 +5,7 @@
 //
 // song.flow = [{ part: 'Strophe 1', voc: 'Sängerin A', solo: '', fx: '' }]   (seit 0.1.25, darf fehlen)
 
+import { I } from './icons.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FIELDS = ['part', 'voc', 'solo', 'fx'];
 
@@ -101,9 +102,9 @@ export function matchRows(parts, anchors) {
 /** Kleine Schilder für eine Ablauf-Zeile (ohne den Abschnittsnamen). */
 export function flowBadges(r) {
   const out = [];
-  if (r.voc) out.push(`<span class="fl fl-voc" title="Gesang">🎤 ${esc(r.voc)}</span>`);
-  if (r.solo) out.push(`<span class="fl fl-solo" title="Solo">★ ${esc(r.solo)}</span>`);
-  if (r.fx) out.push(`<span class="fl fl-fx" title="Effekt / Hinweis fürs Mischpult">◎ ${esc(r.fx)}</span>`);
+  if (r.voc) out.push(`<span class="fl fl-voc" title="Gesang">${I.mic} ${esc(r.voc)}</span>`);
+  if (r.solo) out.push(`<span class="fl fl-solo" title="Solo">${I.star} ${esc(r.solo)}</span>`);
+  if (r.fx) out.push(`<span class="fl fl-fx" title="Effekt / Hinweis fürs Mischpult">${I.fx} ${esc(r.fx)}</span>`);
   return out.join('');
 }
 

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.1.80 – 22.12.2026
+- **Neues Aussehen, erster Schritt:** Die App wirkt ruhiger und aufgeräumter. Alle Knöpfe und Felder sind noch an ihrem gewohnten Platz.
+  - **Einheitliche Symbole** statt bunter Emojis – auf iPad, iPhone, Android und PC sehen sie jetzt überall gleich aus. Die Bedeutung ist geblieben (Stift = Bearbeiten, Diskette = Speichern, Papierkorb = Löschen …).
+  - **Rot steht jetzt nur noch für Bühne, Nord-Programm, Löschen und echte Warnungen.** Der wichtigste Knopf einer Seite ist hell. „Ab dem ersten Song“ in der Setliste ist rot, weil er auf die Bühne führt. Ausgewählte Punkte haben einen hellen Rand.
+  - **Neue, schmale Schrift** für Überschriften, Songtitel, Abschnitte und Nord-Plätze. Sie steckt in der App und funktioniert auch ohne Internet. Der Songtext bleibt in der gewohnten Schrift.
+  - Weniger Linien und Rahmen, dafür einheitliche Größen und Abstände. Im Menü zeigt ein Strich, wo du gerade bist.
+  - Die Farben im Blatt bleiben, wie ihr sie kennt: Akkorde gelb, Abschnitte rötlich, Spielhinweise orange, Soundwechsel magenta. Zwischen Akkorden und der Textzeile darüber ist etwas mehr Luft.
+- Die Setlisten-Zeile unter dem Songtitel ist jetzt grau statt rot und etwas größer.
+- Der Hell-Modus und die Handy-Ansicht haben dasselbe neue Aussehen.
+- Behoben: Am Handy konnte in der Setliste ein langer Chor-Eintrag in die Tonart hineinragen. Die Felder für Hörbeispiele sehen jetzt aus wie alle anderen.
+
 ## 0.1.79 – 19.12.2026
 - **Kreuz oder b selbst festlegen:** Unter Einstellungen → Darstellung → „Kreuz oder b“ kannst du für jede schwarze Taste wählen, wie sie heißen soll – z. B. Fis statt Ges, Cis statt Des, aber Es statt Dis. (Fis und Ges sind derselbe Ton, nur anders geschrieben – „enharmonische Verwechslung“.)
   - „Eigene Auswahl“ antippen, dann pro Paar den gewünschten Namen. Vorgewählt sind Cis, Es, Fis, Gis und B.

@@ -1,6 +1,7 @@
 // Akkord-Knöpfe zum Einfügen (seit 0.1.37): Cursor ins Textfeld setzen, Knopf tippen → „[Am]“ steht an der Stelle.
 // Oben die Akkorde aus dem Blatt (häufigste zuerst), darunter blasser die fehlenden Akkorde der Tonart.
 // Die Knöpfe nehmen dem Textfeld nie den Fokus weg (pointerdown → preventDefault): Tastatur und Cursor bleiben.
+import { I } from './icons.js';
 import { chordPalette, isSectionLine, bracketKind } from './chordpro.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -108,7 +109,7 @@ export function mountLineChords(el, ta) {
     // Kurze Hinweise und 🗑 immer an seinem Platz: Die Leiste soll beim Wählen nicht springen
     el.innerHTML = chips.length
       ? `<span class="lclbl">Akkorde:</span>${chips.map((c, i) => `<button type="button" class="lcchip${on(c) ? ' on' : ''}" data-lc="${i}" title="${on(c) ? 'Gewählt – Akkord-Knopf ersetzt ihn. Nochmal tippen: Wahl aufheben' : 'Antippen: diesen Akkord ersetzen oder löschen'}">${esc(c.c || '–')}</button>`).join('')}`
-        + `<button type="button" class="lcdel" data-lcdel${cur ? ' title="Gewählten Akkord löschen"' : ' disabled title="Erst einen Akkord antippen"'}>🗑</button>`
+        + `<button type="button" class="lcdel" data-lcdel${cur ? ' title="Gewählten Akkord löschen"' : ' disabled title="Erst einen Akkord antippen"'}>${I.trash}</button>`
         + `<span class="lchint">${cur ? `Knopf ersetzt „${esc(cur.c)}“` : 'Knopf fügt ein'}</span>`
       : '<span class="lchint">Keine Akkorde in der Zeile – Knopf fügt ein</span>';
   };
@@ -158,10 +159,10 @@ export function mountChordPad(box, ta, { text, key }) {
 // am oberen/unteren Rand des Felds rufen ▲ ▼ up()/down() auf (Ausschnitt im selben Feld weiterschieben).
 // Mit dem Finger trifft man auf dem iPad selten genau die Stelle zwischen zwei Buchstaben.
 export const cursorPadHtml = () => `<div class="cursorpad">
-  <button type="button" class="cp-up" data-mv="up" title="Cursor eine Zeile hoch (am Rand: Ausschnitt weiterschieben)">▲</button>
-  <button type="button" class="cp-left" data-mv="left" title="Cursor nach links">◀</button>
-  <button type="button" class="cp-down" data-mv="down" title="Cursor eine Zeile runter (am Rand: Ausschnitt weiterschieben)">▼</button>
-  <button type="button" class="cp-right" data-mv="right" title="Cursor nach rechts">▶</button></div>`;
+  <button type="button" class="cp-up" data-mv="up" title="Cursor eine Zeile hoch (am Rand: Ausschnitt weiterschieben)">${I.up}</button>
+  <button type="button" class="cp-left" data-mv="left" title="Cursor nach links">${I.left}</button>
+  <button type="button" class="cp-down" data-mv="down" title="Cursor eine Zeile runter (am Rand: Ausschnitt weiterschieben)">${I.down}</button>
+  <button type="button" class="cp-right" data-mv="right" title="Cursor nach rechts">${I.right}</button></div>`;
 
 /** Cursor um d Zeichen verschieben; eine Markierung klappt zuerst an ihrem Rand zusammen. */
 export function moveCaret(ta, d) {

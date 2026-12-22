@@ -1,6 +1,7 @@
 // Formulare für „Mein Sound“: einrichten (Einstellungen) und pro Song eintragen (Bearbeiten).
 // Beide zeichnen nur ihren eigenen Kasten neu, damit Eingaben im Rest der Seite stehen bleiben.
 
+import { I } from './icons.js';
 import { state, save, uid } from './store.js';
 import { cleanRig, cleanMine, hasMine, resolvePart, partOptions, sameSet, sortFx, COLORS, PICKUP_SETS, SCENES } from './mine.js';
 import { sectionKey, matchRows } from './flow.js';
@@ -32,7 +33,7 @@ function rigHtml() {
           <div class="rigrow">
             <label class="f"><span>Name</span><input type="text" data-if="name" value="${esc(x.name)}" placeholder="z. B. rote E-Gitarre"></label>
             <label class="f"><span>Kürzel</span><input type="text" data-if="short" value="${esc(x.short)}" maxlength="6"></label>
-            <button class="btn ghost danger" data-idel title="Instrument entfernen">✕</button>
+            <button class="btn ghost danger" data-idel title="Instrument entfernen">${I.close}</button>
           </div>
           <div class="row swatches">${COLORS.map((c, i) => `<button class="swatch ${c === x.color ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="Farbe ${i + 1}" aria-pressed="${c === x.color}"></button>`).join('')}</div>
           <label class="f"><span>Pickup-Stellungen, mit Komma getrennt (leer = kein Schalter)</span><input type="text" data-if="pickups" value="${esc(x.pickups.join(', '))}"></label>
@@ -40,7 +41,7 @@ function rigHtml() {
         </div>`).join('') || '<p class="small muted">Noch keine angelegt.</p>'}
       <div class="row" style="margin-top:10px"><button class="btn" id="instAdd">+ Gitarre / Instrument</button></div></div>
     <div><b>Meine Effekte</b> <span class="small muted">(zum Antippen im Song)</span>
-      <div class="row" style="margin-top:6px">${r.fx.map((x) => `<button class="chip" data-fxdel="${esc(x)}" title="Aus der Liste nehmen">${esc(x)}&nbsp;<span class="muted">✕</span></button>`).join('')}</div>
+      <div class="row" style="margin-top:6px">${r.fx.map((x) => `<button class="chip" data-fxdel="${esc(x)}" title="Aus der Liste nehmen">${esc(x)}&nbsp;<span class="muted">${I.close}</span></button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><input type="text" id="fxNew" placeholder="eigener Effekt" style="flex:1;min-width:0"><button class="btn" id="fxAdd">+ Effekt</button></div></div>`;
 }
 
@@ -116,7 +117,7 @@ function songHtml(m, r, anchors) {
       <label class="f"><span>Scene</span><select data-mf="scene" data-i="${i}">${option('', part ? like(std.scene) : '–', v.scene || '')}${SCENES.map((n) => option(n, n, v.scene || '')).join('')}</select></label>
     </div>`;
   };
-  const chips = (i, fx) => allFx.map((x) => `<button class="chip ${fx.includes(x) ? 'on' : ''}" data-mfx="${esc(x)}" data-i="${i}" aria-pressed="${fx.includes(x)}">${fx.includes(x) ? '✓ ' : ''}${esc(x)}</button>`).join('');
+  const chips = (i, fx) => allFx.map((x) => `<button class="chip ${fx.includes(x) ? 'on' : ''}" data-mfx="${esc(x)}" data-i="${i}" aria-pressed="${fx.includes(x)}">${fx.includes(x) ? I.check + ' ' : ''}${esc(x)}</button>`).join('');
   const note = (i, v) => `<label class="f"><span>Notiz</span><input type="text" data-mf="note" data-i="${i}" value="${esc(v || '')}" placeholder="${i < 0 ? '' : 'z. B. erst ab Takt 5'}"></label>`;
   const options = partOptions(anchors).filter((o) => !m.parts.some((p) => p.part === o.value));
   const placed = new Set(matchRows(m.parts.map((p) => p.part), anchors).values());
@@ -135,10 +136,10 @@ function songHtml(m, r, anchors) {
     ${m.parts.map((p, i) => `
       <div class="card stack mycard part">
         <div class="row"><b class="mypart">${esc(p.part)}</b>${anchors.length && !placed.has(i) ? '<span class="badge warn">steht als Leiste über dem Blatt</span>' : ''}<span style="flex:1"></span>
-          <button class="btn ghost danger" data-mdel="${i}" title="Part entfernen">✕</button></div>
+          <button class="btn ghost danger" data-mdel="${i}" title="Part entfernen">${I.close}</button></div>
         ${fields(i, p)}
         <div><div class="row myfxhead"><span class="small muted">${p.fx ? (p.fx.length ? 'Effekte: eigene Auswahl' : 'Effekte: keine') : 'Effekte: wie Standard'}</span>
-          ${p.fx ? `<button class="chip" data-mreset="${i}">↺ wie Standard</button>` : ''}</div>
+          ${p.fx ? `<button class="chip" data-mreset="${i}">${I.reset} wie Standard</button>` : ''}</div>
           <div class="row">${chips(i, p.fx || m.fx)}</div></div>
         ${note(i, p.note)}
       </div>`).join('')}
