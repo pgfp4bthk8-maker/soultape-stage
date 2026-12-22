@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.83 – 22.12.2026
+**Neues Aussehen, vierter und letzter Schritt: die Bühne.** Das Blatt beginnt auch auf der Bühne viel weiter oben.
+- **Nord-Programm in der Leiste:** Speicherplatz und Programmname stehen groß links neben der Tonart und bleiben beim Scrollen sichtbar. Der rote Kasten entfällt. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. Am Handy steht der Platz unter der Leiste.
+- **Alle Sounds eines Songs auf einen Blick:** Strophe, Refrain und weitere Sound-Teile stehen mit ihren Tipps als kurze Zeilen über dem Blatt. Antippen ist nicht mehr nötig.
+- **Fortschritt im Auftritt:** Kommst du aus einer Setliste, zeigt eine Reihe Striche unter dem Titel, wo ihr seid – ein Strich pro Song, der helle ist der aktuelle, eine Lücke ist eine Pause. Das gibt es auch in der Vorbereitung.
+- **Der Refrain ist hinterlegt** und springt so schneller ins Auge. Sein Text steht jetzt bündig mit den Strophen. Das gilt überall, wo ein Blatt gezeigt wird.
+
 ## 0.1.82 – 22.12.2026
 **Neues Aussehen, dritter Schritt: der Song in der Vorbereitung.** Das Blatt beginnt viel weiter oben. An der Bühne ändert sich nichts.
 - **Nord-Programm in der Leiste:** Speicherplatz und Programmname stehen links neben der Tonart und bleiben beim Scrollen sichtbar. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. Ein Tipp darauf klappt Sounds, Anleitung und den alten Kawai-Sound auf. Am Handy steht der Platz unter der Leiste.
