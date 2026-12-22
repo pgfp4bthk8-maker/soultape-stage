@@ -80,8 +80,10 @@ export const MANUAL = [
 <ul>
   <li><b>${I.left} Titel ${I.right}</b> – zum vorigen und nächsten Song (in Reihenfolge der Setliste, wenn du aus einer Setliste kommst). ${I.pause} am Weiter-Knopf heißt: danach kommt eine Pause.
     Kommst du aus einer Setliste, steht unter dem Titel z. B. „Sommerfest · Set 1 · 4/18“ (Name der Setliste, Set, Song 4 von 18), und oben im Menü ist „Setlisten“ hinterlegt. Fehlt diese Zeile, blätterst du durch die Songliste (alphabetisch). Ein Tipp auf den Titel führt zurück zur Liste.</li>
-  <li>Interpret, Dauer, Songnummer; je nach Rolle der Nord-Sound, „Mein Sound“ oder der Wing-Snapshot.</li>
-  <li><b>Hörbeispiel</b> (nur Vorbereitung): „${I.play} Spotify“, „${I.play} YouTube“ oder „${I.play} Apple Music“ öffnet die Aufnahme, nach der ihr spielt. Ohne Link bietet die App eine Suche an.</li>
+  <li><b>In der Vorbereitung</b> stehen unter der Leiste in einer Zeile Interpret, Dauer, Tempo, Stimmung und wer singt. Rechts führt <b>„Song bearbeiten ${I.right}“</b> (am Handy „Bearbeiten“) zum Formular mit allen Angaben. <b>Auf der Bühne</b> stehen diese Angaben oben.</li>
+  <li>Je nach Rolle siehst du außerdem „Mein Sound“ oder den Wing-Snapshot.</li>
+  <li><b>Nord-Programm</b> (nur mit Nord-Anzeige): In der Vorbereitung stehen Speicherplatz und Programmname links in der Leiste und bleiben beim Scrollen sichtbar, am Handy stehen sie unter der Leiste. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. Ein <b>Tipp darauf</b> klappt die Sounds und die Anleitung auf.</li>
+  <li><b>Hörbeispiel</b> (nur Vorbereitung): Hinter „${I.more}“ öffnet z. B. „${I.phones} Spotify“ die Aufnahme, nach der ihr spielt. Ohne Link bietet die App dort eine Suche an.</li>
   <li>Hinweise auf <b>Umbau</b> oder <b>Besetzung</b>, wenn sich gegenüber dem vorigen Song etwas ändert.</li>
 </ul>
 <h3>Die Leiste über dem Blatt</h3>
@@ -91,7 +93,8 @@ export const MANUAL = [
   <li><b>A− / A+</b> – Schriftgröße des Blatts (gilt für alle Songs auf diesem Gerät).</li>
   <li><b>Scrollen − ${I.play} +</b> – automatisches Scrollen (siehe unten).</li>
   <li><b>${I.metro}</b> – Metronom ein/aus, wenn ein Tempo eingetragen ist. „${I.metro} Tempo fehlt“ führt zum Eintragen.</li>
-  <li><b>${I.edit} Im Blatt ändern</b> und <b>${I.order} Zeilen ordnen</b> – nur in der Vorbereitung (Kapitel „Leadsheets“). Auf dem iPad hochkant heißen sie kurz „${I.edit} Ändern“ und „${I.order} Ordnen“, am Handy steht nur das Zeichen.</li>
+  <li><b>${I.edit} Im Blatt ändern</b> – nur in der Vorbereitung (Kapitel „Leadsheets“). Am Handy steht nur das Zeichen.</li>
+  <li><b>${I.more}</b> – nur in der Vorbereitung: Hörbeispiel, „${I.order} Zeilen ordnen“, „${I.clip} Aus Zwischenablage“ und die <b>Fassungen</b> des Blatts. Ein Tipp auf eine Fassung zeigt sie an; der Haken steht bei der aktiven.</li>
   <li><b>Sprungknöpfe</b> (Intro, Verse, Chorus …) – nur in der Vorbereitung: springen direkt zu einem Abschnitt. Gleiche Abschnitte tragen „(2)“, „(3)“.</li>
 </ul>
 <h3>Blättern</h3>
@@ -131,13 +134,13 @@ export const MANUAL = [
 <p>Der schnellste Weg für ein neues Stück aus der App <b>Tabs &amp; Chords</b> (Ultimate Guitar):</p>
 <ol>
   <li>In Tabs &amp; Chords beim Stück <b>Teilen</b> antippen → <b>„Open with…“</b> → <b>„Copy“</b> (bzw. „Kopieren“). Damit liegt der Songtext mit Akkorden in der Zwischenablage.</li>
-  <li>In SoulTape Stage <b>„${I.clip} Aus Zwischenablage“</b> antippen – in der Songliste hinter „${I.more}“ für einen <b>neuen Song</b>, im Song oder unter „${I.edit} Bearbeiten“ für ein weiteres Blatt zu <b>diesem Song</b>. Das iPad fragt kurz mit einer Blase <b>„Einsetzen“</b> – antippen.</li>
+  <li>In SoulTape Stage <b>„${I.clip} Aus Zwischenablage“</b> antippen – in der Songliste hinter „${I.more}“ für einen <b>neuen Song</b>, im Song hinter „${I.more}“ oder unter „Song bearbeiten“ für ein weiteres Blatt zu <b>diesem Song</b>. Das iPad fragt kurz mit einer Blase <b>„Einsetzen“</b> – antippen.</li>
   <li>Die App zeigt eine <b>Vorschau</b>: Abschnitte, Akkorde, die geschätzte Tonart. Bei einem neuen Song trägst du <b>Titel und Interpret</b> ein – Tabs &amp; Chords liefert sie nicht mit. Gibt es schon einen Song mit ähnlichem Titel, bietet die App an, das Blatt dort anzuhängen.</li>
   <li><b>„${I.save} Als Fassung speichern“</b>. Das Blatt wird die aktive Fassung; vorhandene Blätter bleiben erhalten. Ist beim Song noch keine Tonart eingetragen, übernimmt die App die geschätzte.</li>
 </ol>
 <p>„Copy to clipboard“ direkt in Tabs &amp; Chords kopiert <b>nur einen Link</b> – daraus kann die App das Blatt nicht holen und sagt das auch. Darf die App die Zwischenablage nicht lesen, fügst du den Text unten auf der Seite von Hand ein (gedrückt halten → Einsetzen). Das klappt auch mit Text aus anderen Apps oder Webseiten.</p>
 <h3>Fassungen</h3>
-<p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „${I.edit} Bearbeiten“ → <b>Leadsheet-Versionen</b> wählst du, welche Fassung aktiv ist, legst mit „${I.edit} Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „${I.doc} Als ChordPro exportieren“. „${I.clip} Aus Zwischenablage“ bzw. „${I.import} Leadsheet einfügen“ nehmen ein Blatt aus der Zwischenablage auf.</p>
+<p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „${I.edit} Bearbeiten“ → <b>Leadsheet-Versionen</b> (oder schneller im Song hinter „${I.more}“) wählst du, welche Fassung aktiv ist, legst mit „${I.edit} Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „${I.doc} Als ChordPro exportieren“. „${I.clip} Aus Zwischenablage“ bzw. „${I.import} Leadsheet einfügen“ nehmen ein Blatt aus der Zwischenablage auf.</p>
 <h3>Im Blatt ändern</h3>
 <p>Für Korrekturen direkt in der Probe: Im Song <b>„${I.edit} Im Blatt ändern“</b> antippen, dann die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum – immer oben, direkt unter der Leiste mit Tonart und Schriftgröße. So bleibt darunter Platz für die Tastatur (am iPad am besten hochkant).</p>
 <ul>
@@ -151,7 +154,7 @@ export const MANUAL = [
   <li>„${I.check} Fertig“ beendet den Ändern-Modus.</li>
 </ul>
 <h3>Zeilen ordnen</h3>
-<p><b>„${I.order} Zeilen ordnen“</b> bringt unübersichtliche Blätter in Form: wiederholte Akkordfolgen in eigene Zeilen, lange Textzeilen geteilt, Leerzeile vor jedem Abschnitt. Du siehst vorher und nachher nebeneinander (geänderte Zeilen markiert) und speicherst als neue Fassung.</p>
+<p><b>„${I.order} Zeilen ordnen“</b> (im Song hinter „${I.more}“) bringt unübersichtliche Blätter in Form: wiederholte Akkordfolgen in eigene Zeilen, lange Textzeilen geteilt, Leerzeile vor jedem Abschnitt. Du siehst vorher und nachher nebeneinander (geänderte Zeilen markiert) und speicherst als neue Fassung.</p>
 <h3>Eigene Akkord-Kürzel</h3>
 <ul>
   <li><b>Zahl nach dem Akkord = Umkehrung:</b> „C-2“ oder „C 2“ = 2. Umkehrung, angezeigt als <b>C/G</b>; „D1“ = 1. Umkehrung = <b>D/F#</b>; „G0“ = Grundstellung.</li>

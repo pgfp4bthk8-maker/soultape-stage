@@ -18,14 +18,14 @@ import { soundPlan, soundBadges, soundBarHtml, soundBoxHtml, hasMine, cleanMine,
 import { mountRig, mountSong } from './mine-edit.js';
 import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { BLOCK_KINDS, cleanKind, blockName, blocksOf, blockCheck, changesHtml, notesHtml } from './blocks.js';
-import { cleanUrl, cleanListen, listenKind, listenLabel, listenHtml, LISTEN_MAX } from './listen.js';
+import { cleanUrl, cleanListen, listenKind, listenLabel, listenMenuHtml, LISTEN_MAX } from './listen.js';
 import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats, parseChord, setSpelling, cleanSpell, BLACK_KEYS, SPELL_DEFAULT } from './chordpro.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.81';
+export const APP_VERSION = '0.1.82';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -496,6 +496,7 @@ function viewSong(id) {
   if (isStage()) ui.mark = false;
   const part = s.parts?.[ui.part];
   const sheet = activeSheet(s);
+  if (!sheet) ui.mark = false;
   const tr = s.transpose || 0;
   // Kapodaster (seit 0.1.59, aus „Mein Sound“): das Blatt zeigt die Griffe (tr − capo), die Tonart-Anzeige bleibt klingend
   const capo = shows('mine') ? cleanMine(s.mine).capo : 0;
@@ -533,56 +534,84 @@ function viewSong(id) {
       `<span class="sctx"><span class="cn">${esc(ctx.list.name)}</span><span class="cp">${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · ${ctx.songNo}/${ctx.songCount}</span></span>` : `${noTag(s)}<b>${esc(s.title)}</b>`}</a>
     ${navBtn(next, 'next')}`;
 
-  // Aus einer Setliste geöffnet: oben ist „Setlisten“ hinterlegt, nicht „Songs“ (seit 0.1.74)
-  shell(ctx ? 'lists' : 'songs', `
-    <div class="songhead">
-      <div class="titles">
-        <h1>${noTag(s)}${esc(s.title)}</h1>
-        <div class="muted">${esc(s.artist)}${s.durationSec ? ' · ' + songDur(s) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}</div>
-        ${s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : ''}      </div>
-      <a class="btn prep-only" href="#/bearbeiten/${s.id}">${I.edit} Bearbeiten</a>
-    </div>
-    ${listenHtml(s)}
-    ${shows('wing') ? `<div class="wingbox">
-      <div><div class="lbl">Wing-Snapshot</div><div class="snapval">${s.wingSnap ? esc(s.wingSnap) : '<span class="muted small">nicht eingetragen</span>'}</div></div>
-      ${next ? `<div class="snapnext"><div class="lbl">${ctx && ctx.breakBefore ? 'Nach der Pause' : 'Danach'}</div><div><b>${next.wingSnap ? esc(next.wingSnap) : '–'}</b> <span class="muted">${esc(next.title)}</span></div></div>` : ''}
-    </div>` : ''}
-    ${myOn ? soundBoxHtml(s.mine, state.settings.rig, s.id) : ''}
-    ${toInst ? instNextHtml(toInst) : ''}
-    ${castNext}
-    <div class="nord-only">
-    <div class="nordbox">
-      <div><div class="lbl">Nord-Programm</div><div class="prog">${s.nordSlot ? `<span class="slot">${esc(s.nordSlot)}</span>` : ''}${esc(s.nordProgram || s.title)}</div>
-        ${s.nordStored ? '' : '<div class="small nostore">Noch nicht auf dem Nord gespeichert</div>'}
-        ${s.levelOk ? '' : '<div class="small muted prep-only">Lautstärke noch nicht abgeglichen</div>'}</div>
-      ${s.kawai ? `<div class="kawai">Alter Kawai-Sound<br><b>${esc(s.kawai)}</b></div>` : ''}
-    </div>
-    ${s.parts?.length ? `
+  // Vorbereitung seit 0.1.82 (Stufe 3): Das Blatt beginnt gleich unter dem Kopf. Nord-Programm als Knopf in der
+  // Notenleiste (klappt Sounds und Anleitung auf), Seltenes hinter „…“, Angaben als eine Zeile. Bühne: wie bisher.
+  const stage = isStage();
+  const facts = `${esc(s.artist)}${s.durationSec ? ' · ' + songDur(s) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}`;
+  const traits = s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : '';
+  const nordSounds = s.parts?.length ? `
       ${s.parts.length > 1 ? `<div class="parts">${s.parts.map((p, i) => `<button data-part="${i}" class="${i === ui.part ? 'on' : ''}">${esc(p.name)}</button>`).join('')}</div>` : ''}
       <div class="summary">${esc(part?.summary || '')}</div>
       ${part?.tips ? `<div class="tips">${esc(part.tips)}</div>` : ''}
       ${part?.steps?.length ? `<div class="row prep-only" style="margin-top:10px">
         <button class="btn" id="guideBtn">${ui.guide ? 'Anleitung schließen' : `Anleitung am Nord (${part.steps.length} Schritte)`}</button>
         ${part.lex ? `<a class="btn ghost" href="#/lexikon/${part.lex}">${I.book} Was ist das für ein Klang?</a>` : ''}</div>` : ''}
-      ${ui.guide && part?.steps?.length ? guideHtml(part) : ''}` : ''}
-    </div>
+      ${ui.guide && part?.steps?.length ? guideHtml(part) : ''}` : '';
+  // Am Handy steht der Nord-Knopf nicht in der festen Leiste (zu wenig Platz), sondern darunter – deshalb zweimal, per CSS
+  const nordBtn = (cls) => `<button type="button" class="nordline nord-only ${cls}" data-nordopen aria-expanded="${!!ui.nordOpen}" title="Nord-Programm – antippen für Sounds und Anleitung">
+      ${s.nordSlot ? `<span class="slot${s.nordStored ? '' : ' open'}">${esc(s.nordSlot)}</span>` : ''}<span class="np">${esc(s.nordProgram || 'Nord-Sound')}</span>${ui.nordOpen ? I.up : I.down}</button>`;
+  const nordPanel = ui.nordOpen && !ui.mark ? `<div class="card nordpanel nord-only">
+      <div class="nstate small">${s.nordStored ? `<span>${I.check} Auf dem Nord gespeichert</span>` : '<span class="nostore">Noch nicht auf dem Nord gespeichert</span>'}
+        <span class="muted">${s.levelOk ? 'Lautstärke abgeglichen' : 'Lautstärke noch nicht abgeglichen'}</span>
+        ${s.kawai ? `<span class="muted">Alter Kawai-Sound: <b>${esc(s.kawai)}</b></span>` : ''}</div>
+      ${nordSounds || '<p class="muted" style="margin:10px 0 0">Noch kein Sound eingetragen – unter „Song bearbeiten“.</p>'}
+    </div>` : '';
+  const sheets = s.sheets || [];
+  const songMenu = moreMenu(`${listenMenuHtml(s)}
+      ${sheet ? `<button class="btn ghost" id="tidyBtn" title="Wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">${I.order} Zeilen ordnen</button>` : ''}
+      ${clipBtn('clipSheet', s.id, 'btn ghost')}
+      ${sheets.length ? `<div class="mhead">Fassung des Blatts</div>${sheets.map((v) => `<button class="btn ghost ver" data-ver="${esc(v.id)}" aria-pressed="${v === sheet}"><span class="vc">${v === sheet ? I.check : ''}</span><span class="vn">${esc(v.name)}</span></button>`).join('')}` : ''}`);
+  const markBtn = !sheet ? '' : `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? I.check + ' Fertig' : I.edit + '<span class="lbl-long"> Im Blatt ändern</span>'}</button>`;
 
-    <div class="sheetbar${shows('chords') ? '' : ' nochords'}">
+  // Kästen: Wing, Mein Sound, Umbau – Bühne über der Notenleiste, Vorbereitung darunter
+  const songBoxes = `${shows('wing') ? `<div class="wingbox">
+      <div><div class="lbl">Wing-Snapshot</div><div class="snapval">${s.wingSnap ? esc(s.wingSnap) : '<span class="muted small">nicht eingetragen</span>'}</div></div>
+      ${next ? `<div class="snapnext"><div class="lbl">${ctx && ctx.breakBefore ? 'Nach der Pause' : 'Danach'}</div><div><b>${next.wingSnap ? esc(next.wingSnap) : '–'}</b> <span class="muted">${esc(next.title)}</span></div></div>` : ''}
+    </div>` : ''}
+    ${myOn ? soundBoxHtml(s.mine, state.settings.rig, s.id) : ''}
+    ${toInst ? instNextHtml(toInst) : ''}
+    ${castNext}`;
+
+  // Aus einer Setliste geöffnet: oben ist „Setlisten“ hinterlegt, nicht „Songs“ (seit 0.1.74)
+  shell(ctx ? 'lists' : 'songs', `
+    ${stage ? `<div class="songhead">
+      <div class="titles">
+        <h1>${noTag(s)}${esc(s.title)}</h1>
+        <div class="muted">${facts}</div>
+        ${traits}
+      </div>
+    </div>` : ''}
+    ${stage ? songBoxes : ''}
+    ${stage ? `<div class="nord-only">
+    <div class="nordbox">
+      <div><div class="lbl">Nord-Programm</div><div class="prog">${s.nordSlot ? `<span class="slot">${esc(s.nordSlot)}</span>` : ''}${esc(s.nordProgram || s.title)}</div>
+        ${s.nordStored ? '' : '<div class="small nostore">Noch nicht auf dem Nord gespeichert</div>'}</div>
+      ${s.kawai ? `<div class="kawai">Alter Kawai-Sound<br><b>${esc(s.kawai)}</b></div>` : ''}
+    </div>
+    ${nordSounds}
+    </div>` : ''}
+
+    <div class="sheetbar${shows('chords') ? '' : ' nochords'}${stage ? '' : ' prep'}">
+      ${stage || ui.mark ? '' : nordBtn('inbar')}
       <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button>${keySemi !== undefined ? '<button id="toneBtn" class="tonebtn" title="Grundton der Tonart spielen – z. B. als Startton für den Gesang">' + I.note + '</button>' : ''}</div>
       ${capo ? `<span class="badge capobadge" title="Kapodaster aus „Mein Sound“ – das Blatt zeigt die Griffe">Kapo ${capo}${s.key ? ` · Griffe ${esc(transposeKey(s.key, tr - capo, notation()))}` : ''}</span>` : ''}
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
-      ${sheet ? `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? I.check + ' Fertig' : I.edit + '<span class="lbl-long"><span class="lbl-wide"> Im Blatt ändern</span><span class="lbl-mid"> Ändern</span></span>'}</button>` : ''}
-      ${sheet && !ui.mark ? '<button class="btn prep-only" id="tidyBtn" title="Zeilen ordnen: wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">' + I.order + '<span class="lbl-long"><span class="lbl-wide"> Zeilen ordnen</span><span class="lbl-mid"> Ordnen</span></span></button>' : ''}
+      ${ui.mark ? markBtn : ''}
       ${shows('metro') ? (s.bpm ? `<button class="btn metrobtn ${metroOn(s) ? 'primary' : ''}" id="metroBtn" title="Metronom ein/aus">${I.metro} ${s.bpm}</button>`
         : `<a class="btn ghost prep-only" href="#/bearbeiten/${s.id}" title="Für das Metronom fehlt das Tempo">${I.metro} Tempo fehlt</a>`) : ''}
-      <span class="spacer" style="flex:1"></span>
-      ${sheet ? `<span class="badge prep-only sheetname" title="Fassung: ${esc(sheet.name)}">${esc(sheet.name)}</span>` : ''}
+      ${stage || ui.mark ? '<span class="spacer" style="flex:1"></span>' : ''}
+      ${ui.mark ? `<span class="badge prep-only sheetname" title="Fassung: ${esc(sheet.name)}">${esc(sheet.name)}</span>` : ''}
       ${next ? `<a class="btn nextbtn phone-only" href="#/song/${next.id}"${navPos(next)} title="Nächster Song">${ctx && ctx.breakBefore ? I.pause + ' ' : ''}<span class="nt">${esc(next.title)}</span>${snapBadge(next)}${toInst ? instSwitchMark(toInst) : ''} ${I.right}</a>` : ''}
-      ${sheet && !ui.mark ? '<div class="secjump prep-only" id="secJump"></div>' : ''}
+      ${stage || ui.mark ? '' : `<div class="barrow">${sheet ? '<div class="secjump" id="secJump"></div>' : ''}<span class="barbtns">${markBtn}${songMenu}</span></div>`}
       ${metroOn(s) && !metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent }) : ''}
     </div>
+    ${stage || ui.mark ? '' : `${nordPanel}
+    <div class="infoline"><div class="facts"><span class="muted">${facts}</span>${traits}${sheets.length > 1 && sheet ? `<span class="muted small vname" title="Aktive Fassung – umschalten unter „…“">Fassung: ${esc(sheet.name)}</span>` : ''}</div>
+      <a class="btn ghost" href="#/bearbeiten/${s.id}"><span class="lbl-long">Song bearbeiten</span><span class="lbl-short">Bearbeiten</span> ${I.right}</a></div>
+    ${nordBtn('phone-only')}
+    ${songBoxes}`}
     ${ui.mark ? '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>' : ''}
     ${myPlan ? soundBarHtml(myPlan.bar) : ''}
     ${flowBar}
@@ -609,6 +638,14 @@ function viewSong(id) {
   window.scrollTo(0, 0);
 
   app.querySelectorAll('[data-part]').forEach((b) => b.onclick = () => { ui.part = +b.dataset.part; ui.step = 0; viewSongKeepScroll(id); });
+  // Nord-Knopf: auf- und zuklappen; steht das Blatt schon weiter unten, nach oben zu den Sounds gehen
+  app.querySelectorAll('[data-nordopen]').forEach((b) => b.onclick = () => { ui.nordOpen = !ui.nordOpen; if (ui.nordOpen) viewSong(id); else { ui.guide = false; viewSongKeepScroll(id); } });
+  // Andere Fassung wählen (nur umschalten, nichts wird verändert oder gelöscht)
+  app.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => {
+    if (b.dataset.ver === s.activeSheet) return;
+    s.activeSheet = b.dataset.ver; persist(); viewSong(id);
+    toast(`Fassung: ${activeSheet(s).name}`, 2000);
+  });
   const gb = $('#guideBtn'); if (gb) gb.onclick = () => { ui.guide = !ui.guide; ui.step = 0; viewSongKeepScroll(id); };
   app.querySelectorAll('[data-step]').forEach((li) => li.onclick = () => { ui.step = +li.dataset.step; updateGuide(part); });
   const sp = $('#stPrev'), sn = $('#stNext');
@@ -2471,8 +2508,8 @@ function viewIntro(arg) {
         <li><b>Automatisch scrollen:</b> „Scrollen ${I.play}“ startet, − und + machen es langsamer oder schneller. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „${I.play} ${phone ? 'Start' : 'Ab dem ersten Song'}“. Danach führen ${I.left} und ${I.right} oben durch die Liste, Pausen inklusive.${phone ? ' Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.' : ''}</li>
         <li><b>Setliste bauen:</b> Liste öffnen → „${I.plus} Songs hinzufügen“ oder oben „${I.edit} Bearbeiten“. Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „${I.plus} hier einfügen“, landen neue Songs direkt dort. Mit ${I.grip} ziehst du einen Song an eine andere Stelle. „${I.check} Fertig“ schließt das Bearbeiten, dann verschiebst du nichts aus Versehen.</li>
-        <li><b>Hörbeispiel:</b> Oben im Song öffnet „${I.play} Spotify“, „${I.play} YouTube“ oder „${I.play} Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
-        <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste „${I.more}“ → „${I.clip} Aus Zwischenablage“ antippen (neuer Song) oder im Song „${I.clip} Aus Zwischenablage“, Vorschau ansehen, „${I.save} Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „${I.import} Leadsheets importieren“.</li>
+        <li><b>Hörbeispiel:</b> Im Song hinter „${I.more}“ öffnet „${I.phones} Spotify“, „YouTube“ oder „Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Song bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
+        <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste „${I.more}“ → „${I.clip} Aus Zwischenablage“ antippen (neuer Song) oder dasselbe im Song hinter „${I.more}“, Vorschau ansehen, „${I.save} Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „${I.import} Leadsheets importieren“.</li>
         <li><b>Bühne:</b> Der Schalter oben rechts zeigt, wo du bist: „Vorbereitung“ (am Handy „Vorb.“) oder „Bühne“ – die hinterlegte Seite gilt, ein Tipp auf die andere wechselt. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert. Kannst du nichts bearbeiten, steht er vermutlich auf „Bühne“.</li>
         <li><b>Wiederholungen:</b> Steht im Blatt nur „Chorus“ ohne Text, zeigt die App dort den letzten Refrain noch einmal – etwas blasser, damit man sieht, dass er so nicht im Blatt steht.</li>
         <li><b>Weitere Seiten:</b> Unter „Setlisten“ findest du die „${I.bag} Packliste“ (deine eigene Liste zum Einpacken) und „${I.sliders} Technik“ (Kanalliste und Bühnenplan der Band).</li>

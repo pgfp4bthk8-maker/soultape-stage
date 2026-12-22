@@ -79,14 +79,12 @@ export function searchLinks(title, artist) {
 
 const linkAttrs = 'target="_blank" rel="noopener noreferrer"';
 
-/** Zeile in der Song-Ansicht (nur Vorbereitung): Knöpfe zu den Hörbeispielen oder, ohne Link, Suche. */
-export function listenHtml(song) {
+/** Einträge für das Menü „…“ in der Vorbereitung (seit 0.1.82): Hörbeispiele oder, ohne Link, die Suche. */
+export function listenMenuHtml(song) {
   const list = cleanListen(song.listen);
   if (list.length) {
-    return `<div class="listen prep-only"><span class="lh">${I.phones} Hörbeispiel</span>${list.map((u) =>
-      `<a class="btn lk lk-${listenKind(u)}" href="${esc(u)}" ${linkAttrs}>${I.play} ${esc(listenLabel(u))}</a>`).join('')}</div>`;
+    return `<div class="mhead">Hörbeispiel</div>${list.map((u) => `<a class="btn ghost" href="${esc(u)}" ${linkAttrs}>${I.phones} ${esc(listenLabel(u))}</a>`).join('')}<div class="msep"></div>`;
   }
-  return `<div class="listen none prep-only"><span class="lh">${I.phones} Noch kein Hörbeispiel – suchen in</span>${searchLinks(song.title, song.artist).map((x) =>
-    `<a class="lk-search" href="${esc(x.url)}" ${linkAttrs}>${LISTEN_KINDS[x.kind]}</a>`).join('<span class="muted">·</span>')}
-    <span class="muted small">Gefunden? Link unter „Bearbeiten“ eintragen.</span></div>`;
+  return `<div class="mhead">Hörbeispiel suchen</div><div class="msearch">${searchLinks(song.title, song.artist).map((x) =>
+    `<a class="btn" href="${esc(x.url)}" ${linkAttrs}>${LISTEN_KINDS[x.kind]}</a>`).join('')}</div><div class="msep"></div>`;
 }

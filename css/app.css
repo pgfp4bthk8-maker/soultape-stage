@@ -503,10 +503,8 @@ body.stage .prep-only { display: none !important; }
 .lbl-short { display: none; }
 /* Schmale Tablets hochkant (seit 0.1.72, iPad Air 3 = 834 px): Schriftzug im Kopf weg (Logo bleibt),
    kurze Wörter in der Notenleiste – sonst bricht der Kopf um und die Notenleiste hat drei Reihen */
-.lbl-mid { display: none; }
 @media (max-width: 960px) {
   .lbl-wide { display: none; }
-  .lbl-mid { display: inline; }
 }
 body:not(.phone) .phone-only { display: none !important; }
 body.phone .lbl-long { display: none; }
@@ -739,17 +737,10 @@ body.phone .missline .mt { flex: 1 0 100%; padding-top: 6px; }
 body.phone .lrow.blk .bk-ic { width: 1.4em; }
 
 /* Hörbeispiele (seit 0.1.58): Knöpfe in der Song-Ansicht, Farben der Dienste */
-.listen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
-.listen .lh { color: var(--muted); font-size: var(--fs2); }
-.listen .lk { padding: 6px 12px; font-size: var(--fs2); font-weight: 700; text-decoration: none; }
-.listen.none { gap: 6px; font-size: var(--fs2); }
-.listen .lk-search { color: var(--text); }
 .lk-spotify { background: #1db954; border-color: #1db954; color: #000; }
 .lk-youtube { background: #e62117; border-color: #e62117; color: #fff; }
 .lk-apple { background: #fa2d48; border-color: #fa2d48; color: #fff; }
 .badge.lk-spotify, .badge.lk-youtube, .badge.lk-apple { font-weight: 700; }
-.listenedit .badge { min-width: 6.5em; text-align: center; }
-.listenedit #f-listen { width: 100%; }
 
 /* Einfügeziel in der Setliste (seit 0.1.57): Block oder Pause, an deren Stelle neue Songs kommen */
 .lrow .tgt { font-size: var(--fs1); padding: 6px 10px; white-space: nowrap; align-self: center; }
@@ -898,6 +889,41 @@ body.phone .lhead { margin-bottom: 10px; }
 body.phone .lhead h1 { font-size: var(--fs6); }
 body.phone .lhead .ltitles { flex-basis: 100%; }
 body.phone .editing .cols .cs, body.phone .editing .ext { display: none; }
+
+/* ---------- Song in der Vorbereitung (seit 0.1.82) ---------- */
+.sheetbar.prep { margin-top: 0; }
+main > .sheetbar.prep:first-child { margin-top: -8px; }
+.nordline { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none; color: var(--text); cursor: pointer; text-align: left; }
+.nordline.inbar { flex: 1 1 150px; }
+.sheetbar.prep > .nordline.inbar ~ .grp { flex: none; }
+.nordline .slot { flex: none; font-family: var(--disp); font-weight: 600; font-size: var(--fs5); line-height: 1; padding: 9px 10px; border-radius: var(--r2); background: var(--red); border: 1px solid var(--red); color: #fff; }
+.nordline .slot.open { background: transparent; color: var(--text); }
+.nordline .np { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.nordline .ic { flex: none; color: var(--muted); }
+.nordpanel { margin: 10px 0 4px; }
+.nordpanel .nstate { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.nordpanel .parts { margin-top: 12px; }
+.barrow { flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.barrow .secjump { flex: 1 1 0; min-width: 0; padding: 0; gap: 4px; }
+.barrow .secjump button { border-color: transparent; background: transparent; min-height: 44px; padding: 5px 12px 5px 0; }
+.barrow .secjump button + button { padding-left: 10px; }
+.barbtns { flex: none; margin-left: auto; display: inline-flex; gap: 8px; }
+.infoline { display: flex; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: var(--fs2); }
+.infoline .facts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.infoline .traits { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.infoline .btn { flex: none; margin-right: -12px; padding: 8px 12px; font-size: var(--fs2); font-weight: 600; }
+.infoline .vname { overflow-wrap: anywhere; }
+.moremenu { max-height: 62vh; overflow-y: auto; }
+.moremenu .mhead { padding: 8px 16px 2px; font-size: var(--fs1); color: var(--muted); }
+.moremenu .msep { flex: none; height: 1px; margin: 6px 10px; background: var(--line); }
+.moremenu .msearch { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 10px; }
+.moremenu .msearch .btn { min-height: 44px; padding: 6px 12px; background: var(--bg2); font-size: var(--fs2); }
+.moremenu .btn { flex: none; }
+.moremenu .ver .vc { width: 20px; flex: none; display: inline-flex; }
+.moremenu .ver .vn { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+body.phone .nordline.inbar { display: none; }
+body.phone .nordline .slot { font-size: var(--fs4); padding: 7px 8px; }
+body.phone .infoline .btn { padding: 6px 12px; }
 
 /* ---------- Hell-Modus (seit 0.1.59): body.light, für Open-Air in der Sonne ----------
    Gleiche Variablen, helle Werte; dazu die wenigen Stellen mit festen dunklen Farben.
