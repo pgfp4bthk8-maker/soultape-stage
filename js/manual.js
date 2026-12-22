@@ -80,9 +80,10 @@ export const MANUAL = [
 <ul>
   <li><b>${I.left} Titel ${I.right}</b> – zum vorigen und nächsten Song (in Reihenfolge der Setliste, wenn du aus einer Setliste kommst). ${I.pause} am Weiter-Knopf heißt: danach kommt eine Pause.
     Kommst du aus einer Setliste, steht unter dem Titel z. B. „Sommerfest · Set 1 · 4/18“ (Name der Setliste, Set, Song 4 von 18), und oben im Menü ist „Setlisten“ hinterlegt. Fehlt diese Zeile, blätterst du durch die Songliste (alphabetisch). Ein Tipp auf den Titel führt zurück zur Liste.</li>
-  <li><b>In der Vorbereitung</b> stehen unter der Leiste in einer Zeile Interpret, Dauer, Tempo, Stimmung und wer singt. Rechts führt <b>„Song bearbeiten ${I.right}“</b> (am Handy „Bearbeiten“) zum Formular mit allen Angaben. <b>Auf der Bühne</b> stehen diese Angaben oben.</li>
+  <li><b>Striche unter dem Titel</b> (nur aus einer Setliste): ein Strich pro Song, der helle ist der aktuelle. Eine Lücke ist eine Pause.</li>
+  <li>Unter der Leiste stehen in einer Zeile Interpret, Dauer, Tempo, Stimmung und wer singt. In der Vorbereitung führt rechts <b>„Song bearbeiten ${I.right}“</b> (am Handy „Bearbeiten“) zum Formular mit allen Angaben.</li>
   <li>Je nach Rolle siehst du außerdem „Mein Sound“ oder den Wing-Snapshot.</li>
-  <li><b>Nord-Programm</b> (nur mit Nord-Anzeige): In der Vorbereitung stehen Speicherplatz und Programmname links in der Leiste und bleiben beim Scrollen sichtbar, am Handy stehen sie unter der Leiste. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. Ein <b>Tipp darauf</b> klappt die Sounds und die Anleitung auf.</li>
+  <li><b>Nord-Programm</b> (nur mit Nord-Anzeige): Speicherplatz und Programmname stehen links in der Leiste und bleiben beim Scrollen sichtbar, am Handy stehen sie unter der Leiste. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. In der Vorbereitung klappt ein <b>Tipp darauf</b> die Sounds und die Anleitung auf. Auf der Bühne stehen die Sounds mit ihren Tipps direkt unter der Leiste.</li>
   <li><b>Hörbeispiel</b> (nur Vorbereitung): Hinter „${I.more}“ öffnet z. B. „${I.phones} Spotify“ die Aufnahme, nach der ihr spielt. Ohne Link bietet die App dort eine Suche an.</li>
   <li>Hinweise auf <b>Umbau</b> oder <b>Besetzung</b>, wenn sich gegenüber dem vorigen Song etwas ändert.</li>
 </ul>
@@ -106,7 +107,7 @@ export const MANUAL = [
 <h3>Was im Blatt zu sehen ist</h3>
 <ul>
   <li><b>Akkorde</b> in Kästchen über der Silbe, auf der sie wechseln. Deutsche (H, B) oder englische (B, Bb) Schreibweise stellst du unter Einstellungen → Darstellung ein.</li>
-  <li><b>Abschnitte</b> (Intro, Strophe, Refrain …) farbig hervorgehoben, ggf. mit Schildern aus dem Ablauf (wer singt, Solo, Effekt).</li>
+  <li><b>Abschnitte</b> (Intro, Strophe, Refrain …) farbig hervorgehoben, ggf. mit Schildern aus dem Ablauf (wer singt, Solo, Effekt). Der <b>Refrain</b> ist hinterlegt und hat links einen roten Rand.</li>
   <li><b>Orange</b>: kurze Spielhinweise in Klammern, z. B. „(Lauf)“ oder „(nur Gitarre)“.</li>
   <li><b>Grau-kursiv</b>: längere Klammertexte – meist Backing-Vocals oder Einwürfe.</li>
   <li><b>Blau</b>: Akkorde, die die App nicht sicher lesen kann – bitte prüfen.</li>

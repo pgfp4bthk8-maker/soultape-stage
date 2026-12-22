@@ -676,7 +676,25 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
     if (r.copy) for (let k = before; k < html.length; k++) html[k] = html[k].replace(/^<(div|pre) class="ln /, '<$1 class="ln copy ');
     if (html.length > before && r.src !== undefined) html[before] = html[before].replace(/^<(div|pre) /, `<$1 data-src="${r.src}" data-n="${r.span || 1}" `);
   }
+  shadeChorus(html);
   return html.join('');
+}
+
+/** Refrain hinterlegen (seit 0.1.83): Überschrift und Zeilen eines Refrains bilden eine Fläche.
+ *  .cb = gehört dazu, .cb1/.cbz = erste/letzte Zeile (Ecken). Leerzeilen mitten im Refrain gehören dazu, am Ende nicht;
+ *  ein Soundwechsel unterbricht die Fläche nur. Nur Klassen, kein eigenes Element darum – die Zeilen bleiben direkte Kinder des Blatts. */
+function shadeChorus(html) {
+  const cls = (h) => (/^<\w+ [^>]*?class="([^"]*)"/.exec(h) || ['', ''])[1].split(' ');
+  const add = (k, c) => { html[k] = html[k].replace('class="ln', `class="ln ${c}`); };
+  const kinds = html.map((h) => { const c = cls(h); return c.includes('sec-chorus') ? 'head' : c.includes('chorus') ? 'in' : c.includes('sec') || c.includes('medley') ? 'stop' : c.includes('empty') || c.includes('switch') ? 'soft' : 'out'; });
+  for (let i = 0; i < html.length; i++) {
+    if (kinds[i] !== 'head' && kinds[i] !== 'in') continue;
+    let end = i;
+    for (let k = i + 1; k < html.length && (kinds[k] === 'in' || kinds[k] === 'soft'); k++) if (kinds[k] === 'in') end = k;
+    for (let k = i; k <= end; k++) if (!cls(html[k]).includes('switch')) add(k, 'cb');   // Soundwechsel behält seine eigene Farbe
+    add(i, 'cb1'); add(end, 'cbz');
+    i = end;
+  }
 }
 
 /** Abschnittsnamen eines Blatts in Reihenfolge – dieselbe Zählung wie secExtra in renderSheet. */

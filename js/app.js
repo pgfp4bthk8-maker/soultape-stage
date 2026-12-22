@@ -25,7 +25,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.82';
+export const APP_VERSION = '0.1.83';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -350,13 +350,13 @@ function shell(active, body, { songTop = '' } = {}) {
   document.body.classList.toggle('nowing', !shows('wing'));
   document.documentElement.style.setProperty('--font', (state.settings.fontSize || 22) + 'px');
   const top = songTop && isStage() ? `
-    <header class="top songtop">
+    <header class="top songtop${songTop.includes('setprog') ? ' withprog' : ''}">
       ${songTop}
       ${modeSwitch(true)}
     </header>` : '';
   const songRow = songTop && !isStage() ? `<div class="songtop songrow">${songTop}</div>` : '';
   app.innerHTML = top ? `${top}<main>${body}</main>` : `
-    <header class="top${songRow ? ' withsong' : ''}">
+    <header class="top${songRow ? ' withsong' : ''}${songTop.includes('setprog') ? ' withprog' : ''}">
       <a class="brand" href="#/" title="SoulTape Stage" aria-label="SoulTape Stage"><img src="icons/icon-192.png" alt="" width="30" height="30"><span class="lbl-long lbl-wide">SoulTape Stage</span></a>
       <nav>
         <a href="#/" class="${active === 'songs' ? 'on' : ''}">Songs</a>
@@ -482,6 +482,18 @@ function viewSongs() {
 }
 
 // ---------- Song-Ansicht (Bühne & Vorbereitung) ----------
+/** Fortschritt im Auftritt (seit 0.1.83): ein Strich je Song der Setliste, Lücke bei jeder Pause. Nur Anzeige. */
+function setProgress(ctx) {
+  let gap = false, out = '';
+  ctx.list.items.forEach((it, i) => {
+    if (it.type === 'break') { gap = !!out; return; }
+    if (it.type !== 'song' || !getSong(it.id)) return;
+    out += `<i class="${i < ctx.pos ? 'done' : i === ctx.pos ? 'now' : ''}${gap ? ' gap' : ''}"></i>`;
+    gap = false;
+  });
+  return `<span class="setprog" aria-hidden="true">${out}</span>`;
+}
+
 function viewSong(id) {
   const s = getSong(id);
   if (!s) { location.hash = '#/'; return; }
@@ -532,14 +544,21 @@ function viewSong(id) {
       // Aus einer Setliste geöffnet (seit 0.1.74): Zeile unter dem Titel, bleibt beim Scrollen stehen – ◀ ▶ folgen der Setliste
       // Kurz (seit 0.1.75, Wunsch des Nutzers): „Name · Set 2 · 4/16“ – zu lang: nur der Name wird gekürzt, die Position bleibt
       `<span class="sctx"><span class="cn">${esc(ctx.list.name)}</span><span class="cp">${ctx.setCount > 1 ? ` · Set ${ctx.setNo}` : ''} · ${ctx.songNo}/${ctx.songCount}</span></span>` : `${noTag(s)}<b>${esc(s.title)}</b>`}</a>
-    ${navBtn(next, 'next')}`;
+    ${navBtn(next, 'next')}${ctx ? setProgress(ctx) : ''}`;
 
-  // Vorbereitung seit 0.1.82 (Stufe 3): Das Blatt beginnt gleich unter dem Kopf. Nord-Programm als Knopf in der
-  // Notenleiste (klappt Sounds und Anleitung auf), Seltenes hinter „…“, Angaben als eine Zeile. Bühne: wie bisher.
+  // Aufbau seit 0.1.82 (Vorbereitung) und 0.1.83 (Bühne): Das Blatt beginnt gleich unter dem Kopf. Nord-Programm in der
+  // Notenleiste, Angaben als eine Zeile darunter. Vorbereitung: Nord-Knopf klappt Sounds und Anleitung auf, Seltenes hinter „…“.
+  // Bühne: Nord-Programm ist nur Anzeige (nichts zum versehentlichen Antippen), die Sounds stehen als Zeilen unter der Leiste.
   const stage = isStage();
   const facts = `${esc(s.artist)}${s.durationSec ? ' · ' + songDur(s) : ''}${s.bpm ? ` · ${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : ''}${cleanMood(s.mood) ? ` · ${MOODS[cleanMood(s.mood)]}` : ''}`;
   const traits = s.lead || s.choir || ownDev.length ? `<div class="traits">${vocHtml(s)}${ownDev.length ? `<span class="cdev">${esc(castText(ownDev))}</span>` : ''}</div>` : '';
-  const nordSounds = s.parts?.length ? `
+  const seenTips = new Set();
+  const stageSounds = !stage ? '' : `<div class="soundlines nord-only">${(s.parts || []).map((p) => {
+    const tip = p.tips && !seenTips.has(p.tips) ? p.tips : '';
+    if (tip) seenTips.add(tip);
+    return p.summary || tip ? `<div>${s.parts.length > 1 ? `<b class="pn">${esc(p.name)}</b> ` : ''}${esc(p.summary || '')}${tip ? ` <span class="muted">${esc(tip)}</span>` : ''}</div>` : '';
+  }).join('')}${s.kawai ? `<div class="muted">Alter Kawai-Sound: <b>${esc(s.kawai)}</b></div>` : ''}</div>`;
+  const nordSounds = !stage && s.parts?.length ? `
       ${s.parts.length > 1 ? `<div class="parts">${s.parts.map((p, i) => `<button data-part="${i}" class="${i === ui.part ? 'on' : ''}">${esc(p.name)}</button>`).join('')}</div>` : ''}
       <div class="summary">${esc(part?.summary || '')}</div>
       ${part?.tips ? `<div class="tips">${esc(part.tips)}</div>` : ''}
@@ -548,9 +567,11 @@ function viewSong(id) {
         ${part.lex ? `<a class="btn ghost" href="#/lexikon/${part.lex}">${I.book} Was ist das für ein Klang?</a>` : ''}</div>` : ''}
       ${ui.guide && part?.steps?.length ? guideHtml(part) : ''}` : '';
   // Am Handy steht der Nord-Knopf nicht in der festen Leiste (zu wenig Platz), sondern darunter – deshalb zweimal, per CSS
-  const nordBtn = (cls) => `<button type="button" class="nordline nord-only ${cls}" data-nordopen aria-expanded="${!!ui.nordOpen}" title="Nord-Programm – antippen für Sounds und Anleitung">
+  const nordBtn = (cls) => stage ? (s.nordSlot || s.nordProgram ? `<span class="nordline nord-only ${cls}">
+      ${s.nordSlot ? `<span class="slot${s.nordStored ? '' : ' open'}">${esc(s.nordSlot)}</span>` : ''}<span class="np">${esc(s.nordProgram || '')}</span></span>` : '')
+    : `<button type="button" class="nordline nord-only ${cls}" data-nordopen aria-expanded="${!!ui.nordOpen}" title="Nord-Programm – antippen für Sounds und Anleitung">
       ${s.nordSlot ? `<span class="slot${s.nordStored ? '' : ' open'}">${esc(s.nordSlot)}</span>` : ''}<span class="np">${esc(s.nordProgram || 'Nord-Sound')}</span>${ui.nordOpen ? I.up : I.down}</button>`;
-  const nordPanel = ui.nordOpen && !ui.mark ? `<div class="card nordpanel nord-only">
+  const nordPanel = !stage && ui.nordOpen && !ui.mark ? `<div class="card nordpanel nord-only">
       <div class="nstate small">${s.nordStored ? `<span>${I.check} Auf dem Nord gespeichert</span>` : '<span class="nostore">Noch nicht auf dem Nord gespeichert</span>'}
         <span class="muted">${s.levelOk ? 'Lautstärke abgeglichen' : 'Lautstärke noch nicht abgeglichen'}</span>
         ${s.kawai ? `<span class="muted">Alter Kawai-Sound: <b>${esc(s.kawai)}</b></span>` : ''}</div>
@@ -563,7 +584,7 @@ function viewSong(id) {
       ${sheets.length ? `<div class="mhead">Fassung des Blatts</div>${sheets.map((v) => `<button class="btn ghost ver" data-ver="${esc(v.id)}" aria-pressed="${v === sheet}"><span class="vc">${v === sheet ? I.check : ''}</span><span class="vn">${esc(v.name)}</span></button>`).join('')}` : ''}`);
   const markBtn = !sheet ? '' : `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? I.check + ' Fertig' : I.edit + '<span class="lbl-long"> Im Blatt ändern</span>'}</button>`;
 
-  // Kästen: Wing, Mein Sound, Umbau – Bühne über der Notenleiste, Vorbereitung darunter
+  // Kästen: Wing, Mein Sound, Umbau – unter der Notenleiste
   const songBoxes = `${shows('wing') ? `<div class="wingbox">
       <div><div class="lbl">Wing-Snapshot</div><div class="snapval">${s.wingSnap ? esc(s.wingSnap) : '<span class="muted small">nicht eingetragen</span>'}</div></div>
       ${next ? `<div class="snapnext"><div class="lbl">${ctx && ctx.breakBefore ? 'Nach der Pause' : 'Danach'}</div><div><b>${next.wingSnap ? esc(next.wingSnap) : '–'}</b> <span class="muted">${esc(next.title)}</span></div></div>` : ''}
@@ -574,25 +595,8 @@ function viewSong(id) {
 
   // Aus einer Setliste geöffnet: oben ist „Setlisten“ hinterlegt, nicht „Songs“ (seit 0.1.74)
   shell(ctx ? 'lists' : 'songs', `
-    ${stage ? `<div class="songhead">
-      <div class="titles">
-        <h1>${noTag(s)}${esc(s.title)}</h1>
-        <div class="muted">${facts}</div>
-        ${traits}
-      </div>
-    </div>` : ''}
-    ${stage ? songBoxes : ''}
-    ${stage ? `<div class="nord-only">
-    <div class="nordbox">
-      <div><div class="lbl">Nord-Programm</div><div class="prog">${s.nordSlot ? `<span class="slot">${esc(s.nordSlot)}</span>` : ''}${esc(s.nordProgram || s.title)}</div>
-        ${s.nordStored ? '' : '<div class="small nostore">Noch nicht auf dem Nord gespeichert</div>'}</div>
-      ${s.kawai ? `<div class="kawai">Alter Kawai-Sound<br><b>${esc(s.kawai)}</b></div>` : ''}
-    </div>
-    ${nordSounds}
-    </div>` : ''}
-
-    <div class="sheetbar${shows('chords') ? '' : ' nochords'}${stage ? '' : ' prep'}">
-      ${stage || ui.mark ? '' : nordBtn('inbar')}
+    <div class="sheetbar${shows('chords') ? '' : ' nochords'}">
+      ${ui.mark ? '' : nordBtn('inbar')}
       <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button>${keySemi !== undefined ? '<button id="toneBtn" class="tonebtn" title="Grundton der Tonart spielen – z. B. als Startton für den Gesang">' + I.note + '</button>' : ''}</div>
       ${capo ? `<span class="badge capobadge" title="Kapodaster aus „Mein Sound“ – das Blatt zeigt die Griffe">Kapo ${capo}${s.key ? ` · Griffe ${esc(transposeKey(s.key, tr - capo, notation()))}` : ''}</span>` : ''}
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
@@ -607,10 +611,11 @@ function viewSong(id) {
       ${stage || ui.mark ? '' : `<div class="barrow">${sheet ? '<div class="secjump" id="secJump"></div>' : ''}<span class="barbtns">${markBtn}${songMenu}</span></div>`}
       ${metroOn(s) && !metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent }) : ''}
     </div>
-    ${stage || ui.mark ? '' : `${nordPanel}
-    <div class="infoline"><div class="facts"><span class="muted">${facts}</span>${traits}${sheets.length > 1 && sheet ? `<span class="muted small vname" title="Aktive Fassung – umschalten unter „…“">Fassung: ${esc(sheet.name)}</span>` : ''}</div>
-      <a class="btn ghost" href="#/bearbeiten/${s.id}"><span class="lbl-long">Song bearbeiten</span><span class="lbl-short">Bearbeiten</span> ${I.right}</a></div>
+    ${ui.mark ? '' : `${nordPanel}
+    <div class="infoline"><div class="facts"><span class="muted">${facts}</span>${traits}${!stage && sheets.length > 1 && sheet ? `<span class="muted small vname" title="Aktive Fassung – umschalten unter „…“">Fassung: ${esc(sheet.name)}</span>` : ''}</div>
+      <a class="btn ghost prep-only" href="#/bearbeiten/${s.id}"><span class="lbl-long">Song bearbeiten</span><span class="lbl-short">Bearbeiten</span> ${I.right}</a></div>
     ${nordBtn('phone-only')}
+    ${stageSounds}
     ${songBoxes}`}
     ${ui.mark ? '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>' : ''}
     ${myPlan ? soundBarHtml(myPlan.bar) : ''}
