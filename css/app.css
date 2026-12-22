@@ -23,7 +23,7 @@
   --font: 22px;
   /* Sechs Schriftgrößen und drei Rundungen für die ganze Oberfläche (seit 0.1.80; das Blatt rechnet in em).
      Neue Regeln nehmen eine davon, keine eigenen Pixelwerte. */
-  --fs1: 13px; --fs2: 15px; --fs3: 17px; --fs4: 19px; --fs5: 24px; --fs6: 30px;
+  --fs1: 13px; --fs2: 15px; --fs3: 17px; --fs4: 19px; --fs5: 24px; --fs6: 30px; --fs7: 44px;
   --r1: 6px; --r2: 10px; --r3: 14px;
   /* Titelschrift: Überschriften, Songtitel im Kopf, Abschnitte, Nord-Plätze */
   --disp: "Barlow Condensed", "Arial Narrow", -apple-system, "Segoe UI", sans-serif;
@@ -176,7 +176,7 @@ body.nonord .nord-only, body.nonord .sheet .ln.kawai, body.nonord .sheet .ln.swi
 /* Songnummer */
 .sno { display: inline-block; min-width: 1.9em; padding: 1px 7px; margin: 0 8px 0 0; border: 1px solid var(--line); border-radius: var(--r1); background: var(--bg3); color: var(--text); font-size: .72em; font-weight: 700; text-align: center; vertical-align: .12em; font-variant-numeric: tabular-nums; }
 .lt .sno { margin: 0 0 0 8px; }
-.songs .sno.big { font-size: var(--fs4); min-width: 2.6em; padding: 6px 6px; margin: 0; align-self: center; flex: none; }
+.songs .sno.big { font-family: var(--disp); font-weight: 600; font-size: var(--fs5); min-width: 1.6em; padding: 0; margin: 0; align-self: center; flex: none; border: 0; background: none; color: var(--muted); text-align: left; }
 .notice { border-left: 4px solid var(--chord); background: var(--bg2); padding: 10px 14px; border-radius: var(--r2); }
 .notice.storebar { border-left-color: #ff6b6b; margin-bottom: 12px; }
 .storebar .btn { display: flex; width: fit-content; margin-top: 10px; }
@@ -186,7 +186,7 @@ button[disabled] { opacity: .45; }
 /* ---------- Songliste ---------- */
 .songs { list-style: none; margin: 0; padding: 0; }
 .songs li a {
-  display: flex; align-items: center; gap: 12px; padding: 14px 12px; text-decoration: none;
+  display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none;
   border-bottom: 1px solid var(--line); min-height: 64px;
 }
 .songs li a:active { background: var(--bg2); }
@@ -456,12 +456,12 @@ body.metro-bottom main { padding-bottom: 60px; }
 body.phone .sheetbar .autogrp #asPlay small { font-size: var(--fs1); }
 
 /* ---------- Setlisten ---------- */
-.listrows { border-top: 1px solid var(--line); }
+.listrows { margin-top: 6px; }
 .sethead { margin: 22px 0 6px; font-size: var(--fs5); }
 .sethead .muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 400; font-size: var(--fs2); }
 .lrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 56px; }
 .lrow .drag { touch-action: none; cursor: grab; font-size: var(--fs5); line-height: 1; padding: 8px 10px; color: var(--muted); user-select: none; -webkit-user-select: none; }
-.lrow .no { width: 1.8em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lrow .no { width: 1.4em; flex: none; font-family: var(--disp); font-weight: 600; font-size: var(--fs5); color: var(--muted); font-variant-numeric: tabular-nums; }
 .lrow .lt { flex: 1; min-width: 0; text-decoration: none; display: flex; flex-direction: column; padding: 4px 0; }
 .lrow .lt .t { font-weight: 650; font-size: var(--fs4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lrow .lt .a { color: var(--muted); font-size: var(--fs2); }
@@ -470,7 +470,7 @@ body.phone .sheetbar .autogrp #asPlay small { font-size: var(--fs1); }
 .lrow .ed { display: flex; gap: 2px; }
 .lrow .ed .btn { min-width: 44px; padding-left: 0; padding-right: 0; }
 .lrow.brk { background: var(--bg2); }
-.lrow.brk .pz { font-size: var(--fs4); width: 1.8em; text-align: right; }
+.lrow.brk .pz { font-size: var(--fs4); width: 1.8em; text-align: right; color: var(--chord); }
 .lrow.brk input { flex: 1; min-width: 0; }
 .lrow.brk b { flex: 1; }
 .lrow.dragging { opacity: .45; }
@@ -548,11 +548,11 @@ body.phone .songnav { flex-direction: column-reverse; }
 body.phone .songs li a { gap: 10px; }
 body.phone .songs .t { font-size: var(--fs4); }
 body.phone.stage .songs .t { font-size: var(--fs5); }
-body.phone .songs .sno.big { font-size: var(--fs3); min-width: 2.3em; }
+body.phone .songs .sno.big { font-size: var(--fs4); min-width: 1.6em; }
 /* Setliste auf dem Handy: Titel dürfen umbrechen; Sortieren über den Griff ≡ (▲/▼ fallen weg) */
 body.phone .lrow { gap: 6px; }
 body.phone .lrow .drag { padding: 8px 4px; }
-body.phone .lrow .no { width: 1.4em; }
+body.phone .lrow .no { width: 1.2em; font-size: var(--fs4); }
 body.phone .lrow .lt .t { white-space: normal; font-size: var(--fs3); line-height: 1.25; }
 body.phone.stage .lrow .lt .t { font-size: var(--fs4); }
 body.phone .lrow .meta { flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -717,7 +717,7 @@ h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
 .lrow.blk .bedit { display: flex; flex-wrap: wrap; gap: 8px; }
 .lrow.blk .bedit input[data-bname] { flex: 2 1 180px; min-width: 0; font-weight: 700; }
 .lrow.blk .bedit select, .lrow.blk .bedit input[data-bwho] { flex: 1 1 140px; min-width: 0; }
-.lrow.blk b.stage-only { font-size: var(--fs4); color: var(--blk); }
+.lrow.blk b.bname { font-size: var(--fs4); color: var(--blk); }
 .binfo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--fs1); color: var(--muted); }
 .badge.bkind { background: var(--blk-line); color: var(--text); font-weight: 700; }
 .binfo .mcurve { height: 20px; }
@@ -728,7 +728,11 @@ h2[id] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
 .lead.vchg { color: var(--bs); font-weight: 700; }
 .lead .choir { color: var(--muted); font-weight: 400; }
 /* Fehlende Angaben */
-.card.missing { margin: 8px 0 12px; padding: 10px 14px; }
+.card.missing { margin: 8px 0 12px; padding: 6px 6px 6px 14px; }
+.missline { display: flex; align-items: center; gap: 6px; }
+.missline .mt { flex: 1; min-width: 0; color: var(--muted); font-size: var(--fs2); }
+body.phone .missline { flex-wrap: wrap; justify-content: flex-end; }
+body.phone .missline .mt { flex: 1 0 100%; padding-top: 6px; }
 .card.missing .row { gap: 6px 8px; }
 .card.missing .misslist { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .card.missing a.chip { text-decoration: none; color: var(--text); }
@@ -844,9 +848,56 @@ body.phone .frow [data-ff=bpm] { grid-area: b; } body.phone .frow [data-ff=dur] 
   color: var(--section); font-weight: 700; font-size: var(--fs2); white-space: nowrap; cursor: pointer; }
 
 /* Songliste: Filter und Sortierung (seit 0.1.59) */
-.songfilter { margin: -4px 0 10px; gap: 8px 14px; }
-.songfilter label { display: inline-flex; align-items: center; gap: 6px; }
-.songfilter select { max-width: 15em; }
+.songfilter { margin: 0 0 6px; gap: 4px 10px; }
+.songfilter select { width: auto; max-width: 15em; border-color: transparent; background-color: transparent; padding-left: 0; font-weight: 600; }
+.songfilter .cnt { margin-left: auto; }
+
+/* ---------- Listen aufgeräumt (seit 0.1.81) ---------- */
+.searchrow { flex-wrap: nowrap; margin-bottom: 6px; }
+.searchbox { flex: 1; min-width: 0; position: relative; display: block; }
+.searchbox > .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.searchbox input { padding-left: 42px; background: var(--bg2); border-color: transparent; }
+.searchrow .btn { flex: none; }
+/* „…“: Seltenes. Liegt über dem Inhalt, nur Vorbereitung */
+.more { position: relative; flex: none; }
+.more > summary { list-style: none; min-width: 48px; padding-left: 12px; padding-right: 12px; }
+.more > summary::-webkit-details-marker { display: none; }
+.moremenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 270px; max-width: calc(100vw - 24px); padding: 6px; display: flex; flex-direction: column;
+  background: var(--bg3); border: 1px solid var(--line); border-radius: var(--r3); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.moremenu .btn { justify-content: flex-start; gap: 10px; min-height: 48px; }
+.moremenu .btn:hover { background: var(--bg2); }
+/* Feste Spalten: Tonart · Nord-Platz · Dauer */
+.songs .tt { flex: 1; min-width: 0; }
+.cols { display: inline-flex; align-items: center; gap: 14px; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--fs2); }
+.cols .ck { min-width: 3.2em; text-align: right; font-size: var(--fs3); color: var(--chord); }
+.cols .ck i { color: var(--muted); font-style: normal; font-weight: 400; }
+.cols .cs { min-width: 58px; text-align: right; }
+.cols .cd { min-width: 3em; text-align: right; }
+.cols .badge { margin: 0; }
+.badge.slot { border: 1px solid transparent; }
+.badge.slot.open { background: transparent; border-color: var(--muted); color: var(--muted); }
+/* Kopf der Setliste */
+.backlink { margin-left: -16px; }
+.lhead { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 14px; }
+.lhead .ltitles { flex: 1 1 260px; min-width: 0; }
+.lhead h1 { margin: 0; font-size: var(--fs7); line-height: 1.05; overflow-wrap: anywhere; }
+.lrow .meta .ext { display: inline-flex; align-items: center; gap: 8px; }
+.addmore { margin-top: 14px; }
+.bknote > span:not(.btn) { flex: 1; min-width: 0; }
+.bknote .btn { flex: none; }
+h2#snapHead { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
+body.phone .cols { display: grid; grid-template-columns: auto auto; gap: 0 8px; }
+body.phone .cols .ck { grid-column: 2; grid-row: 1; min-width: 2.6em; }
+body.phone .cols .cd { grid-column: 2; grid-row: 2; font-size: var(--fs1); }
+body.phone .cols .cs { grid-column: 1; grid-row: 1 / 3; align-self: center; min-width: 48px; }
+body.phone .bknote .btn { padding: 6px 10px; }
+body.phone .songfilter { flex-wrap: wrap; gap: 0 8px; }
+body.phone .songfilter select { flex: 1 1 40%; min-width: 0; font-size: var(--fs2); }
+body.phone .songfilter .cnt { display: none; }
+body.phone .lhead { margin-bottom: 10px; }
+body.phone .lhead h1 { font-size: var(--fs6); }
+body.phone .lhead .ltitles { flex-basis: 100%; }
+body.phone .editing .cols .cs, body.phone .editing .ext { display: none; }
 
 /* ---------- Hell-Modus (seit 0.1.59): body.light, für Open-Air in der Sonne ----------
    Gleiche Variablen, helle Werte; dazu die wenigen Stellen mit festen dunklen Farben.

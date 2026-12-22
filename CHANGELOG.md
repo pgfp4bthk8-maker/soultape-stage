@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.1.81 – 22.12.2026
+**Neues Aussehen, zweiter Schritt: Songliste und Setliste sind aufgeräumt.** Einige Knöpfe sitzen jetzt woanders.
+- **Songliste:** Oben stehen nur noch die Suche und „Neuer Song“. **Aus Zwischenablage, Leadsheets importieren, Schnell eintragen und Songs teilen** stecken hinter dem Knopf mit den drei Punkten.
+  - Tonart, Nord-Platz und Dauer stehen in festen Spalten untereinander. Die Dauer ist damit auch in der Songliste zu sehen.
+  - **Gefüllter Platz = auf dem Nord gespeichert, nur Umriss = noch nicht.** Das ersetzt die Schilder „auf dem Nord“ und „noch nicht gespeichert“ und gilt auch in der Setliste.
+  - Der Vermerk „Leadsheet“ entfällt. Welche Songs noch kein Blatt haben, zeigt weiter die Auswahl „Ohne Leadsheet“ unter der Suche.
+- **Setliste:** Der Name steht groß oben. Eine Liste öffnet sich nur zum Lesen – Griffe, Pfeile, Löschen-Kreuz, Name und Datum, „Hinzufügen“ und die Stände erscheinen erst nach **„Bearbeiten“**. So verschiebst oder löschst du nichts aus Versehen. „Fertig“ blendet alles wieder aus.
+  - **„Songs hinzufügen“** unter der Liste führt mit einem Tipp direkt ins Eingabefeld – für den schnellen Zuruf in der Probe.
+  - „Stand festhalten“, „Kopie anlegen“ und „Liste löschen“ findest du hinter den drei Punkten.
+  - Die fehlenden Angaben sind eine einzige Zeile: „Ergänzen“ öffnet die Tabelle, „Details“ zeigt die genauen Zahlen und Songs.
+- Wer die Nord-Anzeige ausgeschaltet hat, sieht in der Setliste keine Nord-Plätze mehr.
+
 ## 0.1.80 – 22.12.2026
 - **Neues Aussehen, erster Schritt:** Die App wirkt ruhiger und aufgeräumter. Alle Knöpfe und Felder sind noch an ihrem gewohnten Platz.
   - **Einheitliche Symbole** statt bunter Emojis – auf iPad, iPhone, Android und PC sehen sie jetzt überall gleich aus. Die Bedeutung ist geblieben (Stift = Bearbeiten, Diskette = Speichern, Papierkorb = Löschen …).

@@ -47,7 +47,7 @@ export const MANUAL = [
   <li><b>Anzeigen:</b> Unter Einstellungen → Mein Profil schaltest du jeden Punkt einzeln an oder aus: Akkorde im Blatt, Nord-Sounds und Anleitungen, Metronom, Ablauf, Wing-Snapshot, Mein Sound.</li>
 </ul>
 <h3>Songs von der Band holen</h3>
-<p>Die gemeinsame Songliste und die Setlisten bekommst du als <b>Band-Paket</b> (eine Datei mit der Endung <code>.json</code>). Speichere sie in „Dateien“ und wähle sie unter Songliste → „${I.share} Songs teilen“ → <b>Paket einspielen</b> aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts ohne dein Zutun. Mehr dazu im Kapitel „Austausch in der Band“.</p>
+<p>Die gemeinsame Songliste und die Setlisten bekommst du als <b>Band-Paket</b> (eine Datei mit der Endung <code>.json</code>). Speichere sie in „Dateien“ und wähle sie unter Songliste → „${I.more}“ → „${I.share} Songs teilen“ → <b>Paket einspielen</b> aus. Du siehst zuerst eine Vorschau, überschrieben wird nichts ohne dein Zutun. Mehr dazu im Kapitel „Austausch in der Band“.</p>
 <h3>Deine eigenen Blätter</h3>
 <p>Jeder Musiker hat pro Song sein <b>eigenes Blatt</b> – Akkorde und Text unterscheiden sich je nach Instrument und Stimme. Deine Blätter holst du über „${I.import} Leadsheets importieren“ in die App, z. B. als ChordPro-Export aus OnSong, oder direkt aus <b>Tabs &amp; Chords</b> über „${I.clip} Aus Zwischenablage“ (siehe Kapitel „Leadsheets“).</p>`,
   },
@@ -57,15 +57,19 @@ export const MANUAL = [
 <p>Die Songliste ist die Startseite („Songs“ oben in der Leiste).</p>
 <ul>
   <li><b>Suchen:</b> Titel, Interpret oder <b>Songnummer</b> ins Suchfeld tippen.</li>
-  <li><b>Zeigen:</b> grenzt die Liste ein, z. B. „Ohne Leadsheet“, „Ohne Hörbeispiel“, „Mit fehlenden Angaben“, nach Stimmung oder Schlagwort.</li>
-  <li><b>Sortieren:</b> nach Titel, Songnummer, Interpret, Tonart, Tempo, Stimmung oder Dauer. „${I.reset} Zurücksetzen“ stellt beides zurück. Die Auswahl gilt, solange die App offen ist.</li>
+  <li><b>Linkes Auswahlfeld („Alle Songs“):</b> grenzt die Liste ein, z. B. „Ohne Leadsheet“, „Ohne Hörbeispiel“, „Mit fehlenden Angaben“, nach Stimmung oder Schlagwort.</li>
+  <li><b>Rechtes Auswahlfeld („Titel A–Z“):</b> sortiert nach Titel, Songnummer, Interpret, Tonart, Tempo, Stimmung oder Dauer. „${I.reset} Zurücksetzen“ stellt beides zurück. Die Auswahl gilt, solange die App offen ist.</li>
+  <li><b>„${I.plus} Neuer Song“</b> (am Handy „Neu“) legt einen neuen, leeren Song an.</li>
+  <li><b>Rechts in jeder Zeile:</b> Tonart, Speicherplatz am Nord und Dauer. Ist der Platz <b>gefüllt</b>, ist der Sound auf dem Nord gespeichert; nur ein <b>Umriss</b> heißt: noch nicht. Ein Strich „–“ heißt: noch keine Tonart eingetragen.</li>
+</ul>
+<h3>Hinter dem Knopf „${I.more}“</h3>
+<ul>
   <li><b>„${I.clip} Aus Zwischenablage“</b> legt einen neuen Song mit dem kopierten Blatt an, z. B. aus Tabs &amp; Chords (Kapitel „Leadsheets“).</li>
-  <li><b>„+ Song“</b> legt einen neuen, leeren Song an.</li>
   <li><b>„${I.table} Schnell eintragen“</b> zeigt alle Songs als Tabelle: Stimmung, Lead-Gesang, Chor, Tempo, Dauer und Tonart. Jedes Feld wird sofort gespeichert. Enter springt ins gleiche Feld der nächsten Zeile. Mit „nur Songs mit Lücken“ siehst du nur Songs, bei denen noch etwas fehlt.</li>
-  <li><b>„${I.share} Songs teilen“</b> und <b>„${I.import} Leadsheets importieren“</b> – siehe die Kapitel dazu.</li>
+  <li><b>„${I.import} Leadsheets importieren“</b> und <b>„${I.share} Songs teilen“</b> – siehe die Kapitel dazu.</li>
 </ul>
 <p><b>Zurück zur Liste:</b> Song- und Setliste merken sich, wo du warst. Gehst du aus einem Song zurück, steht die Liste wieder an derselben Stelle. Hast du im Song mit ${I.left} ${I.right} weitergeblättert, holt sie den zuletzt geöffneten Song ins Bild und hebt ihn kurz farbig hervor. Die Stelle gilt, solange die App offen ist.</p>
-<p>Steht über der Liste ein gelber oder roter Hinweis „Sicherung fällig“, tippe darauf, um gleich eine Sicherung zu speichern.</p>
+<p>Steht über der Liste ein gelber oder roter Hinweis „Sicherung fällig“, tippe auf „Jetzt sichern“ – das öffnet die Einstellungen, wo du die Sicherung speicherst.</p>
 <p>Eine <b>Dauer in grau-kursiv</b> oder mit „ca.“ ist ein Schätzwert der App (Länge der Originalaufnahme). Sobald du die echte Dauer einträgst, verschwindet der Hinweis.</p>`,
   },
   {
@@ -105,7 +109,7 @@ export const MANUAL = [
   <li><b>Blau</b>: Akkorde, die die App nicht sicher lesen kann – bitte prüfen.</li>
   <li><b>Magenta-Balken</b>: Soundwechsel am Keyboard (mit Speicherplatz groß hervorgehoben).</li>
   <li><b>Blasser Text mit ${I.repeat}</b>: Wiederholung. Steht im Blatt nur „Chorus“ ohne Text, zeigt die App den letzten Refrain noch einmal. Strophen werden nie kopiert. Dein Blatt bleibt dabei unverändert.</li>
-  <li><b>■ ENDE</b> markiert das Liedende; darunter geht es zum nächsten Song.</li>
+  <li><b>„Ende“</b> markiert das Liedende; darunter geht es zum nächsten Song.</li>
 </ul>
 <h3>Metronom</h3>
 <p>Mit eingetragenem Tempo pendelt ein Ball im Takt. <b>Tippen auf die Leiste</b> setzt die Eins – so läuft er ab diesem Schlag mit der Band. Unter Einstellungen → Metronom: Eins hervorheben, Klick hörbar (erst nach einem Tippen, so verlangt es das iPad), Leiste oben oder unten am Bildschirm.</p>`,
@@ -116,7 +120,7 @@ export const MANUAL = [
 <p>Ein <b>Leadsheet</b> (Blatt) ist Text mit Akkorden. Die App liest das Format <b>ChordPro</b> – das, was z. B. OnSong exportiert –, ist dabei aber tolerant: Auch Akkordzeilen über dem Text, Abschnitte als normaler Text („Verse 1“, „(Chorus)“, „Ref.:“) und Taktstriche werden erkannt.</p>
 <h3>Importieren</h3>
 <ol>
-  <li>Songliste → <b>„${I.import} Leadsheets importieren“</b>.</li>
+  <li>Songliste → „${I.more}“ → <b>„${I.import} Leadsheets importieren“</b>.</li>
   <li>Datei wählen (.chopro, .cho, .txt) oder Text einfügen. Eine Datei darf viele Songs enthalten.</li>
   <li><b>„Analysieren“</b>: Für jeden Song siehst du Titel, Tonart (oder einen Vorschlag), Abschnitte, Hinweise und ggf. „Bitte prüfen“.</li>
   <li>Bei <b>„Zuordnen zu“</b> wählt die App einen vorhandenen Song mit ähnlichem Titel oder „${I.plus} Als neuen Song anlegen“. Leere Einträge einer Setliste (Pause, Zugabe) sind abgewählt.</li>
@@ -127,7 +131,7 @@ export const MANUAL = [
 <p>Der schnellste Weg für ein neues Stück aus der App <b>Tabs &amp; Chords</b> (Ultimate Guitar):</p>
 <ol>
   <li>In Tabs &amp; Chords beim Stück <b>Teilen</b> antippen → <b>„Open with…“</b> → <b>„Copy“</b> (bzw. „Kopieren“). Damit liegt der Songtext mit Akkorden in der Zwischenablage.</li>
-  <li>In SoulTape Stage <b>„${I.clip} Aus Zwischenablage“</b> antippen – in der Songliste für einen <b>neuen Song</b>, im Song oder unter „${I.edit} Bearbeiten“ für ein weiteres Blatt zu <b>diesem Song</b>. Das iPad fragt kurz mit einer Blase <b>„Einsetzen“</b> – antippen.</li>
+  <li>In SoulTape Stage <b>„${I.clip} Aus Zwischenablage“</b> antippen – in der Songliste hinter „${I.more}“ für einen <b>neuen Song</b>, im Song oder unter „${I.edit} Bearbeiten“ für ein weiteres Blatt zu <b>diesem Song</b>. Das iPad fragt kurz mit einer Blase <b>„Einsetzen“</b> – antippen.</li>
   <li>Die App zeigt eine <b>Vorschau</b>: Abschnitte, Akkorde, die geschätzte Tonart. Bei einem neuen Song trägst du <b>Titel und Interpret</b> ein – Tabs &amp; Chords liefert sie nicht mit. Gibt es schon einen Song mit ähnlichem Titel, bietet die App an, das Blatt dort anzuhängen.</li>
   <li><b>„${I.save} Als Fassung speichern“</b>. Das Blatt wird die aktive Fassung; vorhandene Blätter bleiben erhalten. Ist beim Song noch keine Tonart eingetragen, übernimmt die App die geschätzte.</li>
 </ol>
@@ -177,15 +181,18 @@ export const MANUAL = [
     id: 'setlisten', title: 'Setlisten',
     html: `
 <p>„Setlisten“ oben in der Leiste. Es gibt <b>Auftritte</b> („${I.plus} Auftritt“) und <b>Proben</b> („${I.plus} Probe“), jeweils mit Name und Datum.</p>
+<h3>Lesen und Bearbeiten</h3>
+<p>Eine Liste öffnet sich zuerst nur <b>zum Lesen</b>: Antippen öffnet den Song, verschieben oder löschen lässt sich nichts. Mit <b>„${I.edit} Bearbeiten“</b> oben erscheinen Name und Datum, die Griffe und Pfeile, „Hinzufügen“ und die Stände. <b>„${I.check} Fertig“</b> blendet alles wieder aus. Gespeichert wird immer sofort. Eine neue Liste ist gleich im Bearbeiten.</p>
 <h3>Songs hinzufügen</h3>
 <ul>
+  <li><b>„${I.plus} Songs hinzufügen“</b> unter der Liste springt direkt ins Eingabefeld.</li>
   <li>Unter <b>„Hinzufügen“</b> die Songnummer oder einen Teil des Titels tippen und <b>Enter</b> drücken – der Song kommt ans Ende. Bei einer Nummer steht genau dieser Song vorn. Das Feld leert sich, du kannst gleich die nächste Nummer tippen.</li>
   <li><b>„${I.plus} hier einfügen“</b> an einem Block oder einer Pause macht diese Stelle zum Einfügeziel: Neue Songs landen dann am Ende dieses Blocks bzw. direkt vor der Pause. „Stattdessen ans Ende der Liste“ hebt das auf.</li>
   <li><b>„+ Pause“</b> und <b>„+ Block“</b> kommen ans Ende.</li>
   <li><b>„${I.import} Aus Setlisten-Datei übernehmen“</b> übernimmt die Reihenfolge aus einer ChordPro-Datei (z. B. einer OnSong-Setliste).</li>
 </ul>
 <h3>Ordnen</h3>
-<p>Am Griff <b>${I.grip}</b> ziehen oder mit <b>${I.up} ${I.down}</b> verschieben, <b>${I.close}</b> entfernt einen Eintrag aus der Liste (der Song bleibt in der Songliste).</p>
+<p>Nach „${I.edit} Bearbeiten“: am Griff <b>${I.grip}</b> ziehen oder mit <b>${I.up} ${I.down}</b> verschieben, <b>${I.close}</b> entfernt einen Eintrag aus der Liste (der Song bleibt in der Songliste).</p>
 <h3>Sets, Pausen und Blöcke</h3>
 <ul>
   <li><b>Pausen</b> teilen den Auftritt in Sets. Jedes Set zeigt seine Spieldauer und eine kleine <b>Stimmungskurve</b>.</li>
@@ -196,13 +203,13 @@ export const MANUAL = [
 <ul>
   <li>Unter jedem Titel: ${I.mic} Lead-Gesang, Abweichungen der Besetzung, Tempo, Dauer.</li>
   <li><b>Umbau-Kasten</b> vor einem Song: wer wechselt das Instrument oder setzt aus. Für Gitarre und Bass: Instrumentwechsel aus „Mein Sound“.</li>
-  <li><b>„Fehlende Angaben“</b>: welche Songs der Liste noch keine Stimmung, kein Tempo, keine Dauer … haben. „${I.table} In Tabelle eintragen“ öffnet sie gesammelt.</li>
+  <li><b>„Bei … Songs fehlen noch Angaben“</b>: „Ergänzen“ öffnet diese Songs gesammelt in einer Tabelle. „Details“ zeigt, wie viele Songs keine Stimmung, kein Tempo … haben und welche das sind. Fehlt nichts, fehlt auch die Zeile.</li>
 </ul>
 <h3>Setliste spielen</h3>
-<p><b>„${I.play} Ab dem ersten Song“</b> öffnet den ersten Song. Danach führen ${I.left} und ${I.right} oben durch die Liste, Pausen inklusive. Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.</p>
+<p><b>„${I.play} Ab dem ersten Song“</b> (am Handy „Start“) öffnet den ersten Song. Danach führen ${I.left} und ${I.right} oben durch die Liste, Pausen inklusive. Auf dem Handy steht der nächste Song zusätzlich als Knopf über dem Blatt.</p>
 <h3>Stände und Kopien</h3>
 <ul>
-  <li><b>„${I.pin} Stand festhalten“</b> speichert die Reihenfolge von jetzt, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. „${I.eye} Ansehen“ zeigt einen Stand, „${I.undo} Zurückholen“ stellt ihn wieder her.</li>
+  <li><b>„${I.pin} Stand festhalten“</b> (hinter „${I.more}“ neben dem Namen oder im Bearbeiten ganz unten) speichert die Reihenfolge von jetzt, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. „${I.eye} Ansehen“ zeigt einen Stand, „${I.undo} Zurückholen“ stellt ihn wieder her.</li>
   <li><b>„${I.copy} Kopie anlegen“</b> macht eine neue Liste mit derselben Reihenfolge – praktisch als Vorlage für den nächsten Auftritt.</li>
   <li><b>„${I.trash} Liste löschen“</b> fragt vorher nach. Die Songs bleiben erhalten.</li>
 </ul>`,
