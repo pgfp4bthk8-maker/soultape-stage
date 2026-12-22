@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.82 – 22.12.2026
+**Neues Aussehen, dritter Schritt: der Song in der Vorbereitung.** Das Blatt beginnt viel weiter oben. An der Bühne ändert sich nichts.
+- **Nord-Programm in der Leiste:** Speicherplatz und Programmname stehen links neben der Tonart und bleiben beim Scrollen sichtbar. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. Ein Tipp darauf klappt Sounds, Anleitung und den alten Kawai-Sound auf. Am Handy steht der Platz unter der Leiste.
+- **Knopf mit den drei Punkten:** Dahinter stecken jetzt das Hörbeispiel, „Zeilen ordnen“ und „Aus Zwischenablage“.
+- **Neu: Fassung direkt im Song wechseln.** Hinter den drei Punkten stehen alle Fassungen des Blatts, ein Tipp schaltet um. Gibt es mehrere, steht die aktive auch unter der Leiste.
+- Interpret, Dauer, Tempo und Gesang stehen in einer Zeile. Rechts daneben führt „Song bearbeiten“ zum Formular (vorher der große Knopf „Bearbeiten“).
+- Die Sprungknöpfe zu den Abschnitten und „Im Blatt ändern“ teilen sich eine Reihe.
+
 ## 0.1.81 – 22.12.2026
 **Neues Aussehen, zweiter Schritt: Songliste und Setliste sind aufgeräumt.** Einige Knöpfe sitzen jetzt woanders.
 - **Songliste:** Oben stehen nur noch die Suche und „Neuer Song“. **Aus Zwischenablage, Leadsheets importieren, Schnell eintragen und Songs teilen** stecken hinter dem Knopf mit den drei Punkten.
