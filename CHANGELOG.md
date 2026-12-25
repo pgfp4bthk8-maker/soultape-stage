@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.84 – 25.12.2026
+- **Einzahl und Mehrzahl stimmen jetzt überall:** Bei genau einem Eintrag steht „1 Song“, „1 Setliste“, „1 Soundvorschlag“ statt „1 Songs“ oder „Song(s)“. Das betrifft das Band-Paket, die Vorschau beim Einspielen eines Pakets, die Stände-Liste, „Songs nummerieren“ sowie die Meldungen nach „Startdaten ergänzen“ und „zurücksetzen“. Sonst ändert sich nichts.
+
 ## 0.1.83 – 22.12.2026
 **Neues Aussehen, vierter und letzter Schritt: die Bühne.** Das Blatt beginnt auch auf der Bühne viel weiter oben.
 - **Nord-Programm in der Leiste:** Speicherplatz und Programmname stehen groß links neben der Tonart und bleiben beim Scrollen sichtbar. Der rote Kasten entfällt. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. Am Handy steht der Platz unter der Leiste.
