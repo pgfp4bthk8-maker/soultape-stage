@@ -100,3 +100,11 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne Frameworks.
 | `CLAUDE.md` | Übergabe-Infos für Claude Code |
 | `docs/ANFORDERUNGEN.md` | Ursprüngliches Anforderungsdokument (Version 0.2, November 2026) |
 | `docs/NORD-ELECTRO-7.md` | Fakten zum Instrument aus dem Handbuch |
+
+## Rechte und Lizenz
+
+© 2026 pgfp4bthk8-maker. **Alle Rechte vorbehalten.**
+
+Der Code von SoulTape Stage liegt öffentlich auf GitHub, damit die App über GitHub Pages kostenlos erreichbar ist. Das ist **keine Open-Source-Lizenz**. Ansehen und die App benutzen ist erlaubt. Kopieren, Verändern, Weitergeben oder Veröffentlichen – ganz oder in Teilen, auch als Grundlage für eine eigene App – nur mit schriftlicher Erlaubnis.
+
+Ausgenommen ist die mitgelieferte Schrift Barlow Condensed in `fonts/`: Für sie gilt die SIL Open Font License (siehe `fonts/OFL.txt`). Songtexte und Akkorde enthält das Repository nicht; sie bleiben auf den Geräten der Nutzer.
