@@ -361,6 +361,13 @@ body.phone .markbox .flrow { grid-template-columns: 1fr; gap: 4px; }
 .markbox .mhelp[open] { flex-basis: 100%; }
 body.phone .padrow { flex-direction: column-reverse; align-items: stretch; }
 body.phone .cursorpad { align-self: center; }
+body.phone .tapbar { padding-left: 10px; padding-right: 10px; }
+body.phone .taprow { flex-wrap: wrap; }
+body.phone .taphint { flex: 1 0 100%; }
+body.phone .taprow .btn { flex: 1 0 auto; white-space: nowrap; }
+body.phone .tapchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+body.phone .tapchips::-webkit-scrollbar { display: none; }
+body.phone .tapchips .cpchip { flex: none; }
 /* Bearbeiten: Leiste fest über der Tastatur (Position setzt chordpad.js über visualViewport) */
 .chordbar {
   position: fixed; left: 0; right: 0; top: 0; z-index: 50; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
@@ -368,6 +375,26 @@ body.phone .cursorpad { align-self: center; }
   max-height: 40vh; overflow-y: auto;
 }
 body.cbar main { padding-bottom: 160px; }
+/* Blatt-Ansicht beim Ändern (seit 0.1.86): Leiste fest unten, Auswahl direkt im Blatt */
+.tapbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 14; display: grid; gap: 8px;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); background: var(--bg2); border-top: 1px solid var(--line);
+}
+body.metro-bottom .tapbar { bottom: calc(40px + env(safe-area-inset-bottom)); padding-bottom: 8px; }
+body:has(.markbox) .tapbar { display: none; }   /* offenes Textfeld hat seine eigenen Knöpfe */
+.taprow { display: flex; align-items: center; gap: 8px; }
+.taphint { flex: 1; min-width: 0; font-size: var(--fs2); color: var(--muted); }
+.taphint b { color: var(--text); }
+.taprow .btn { min-width: 48px; min-height: 44px; }
+.taprow .btn:disabled { opacity: .35; }
+.tapchips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 24vh; overflow-y: auto; }
+.tapchips .cpchip { min-height: 44px; }
+.viewsw .seg { min-height: 38px; }
+.sheet [data-c] { cursor: pointer; }
+.sheet [data-c].tapon .ch { outline: 3px solid var(--chord); outline-offset: 1px; }
+.sheet [data-c].taparm .ch { background: var(--chord); color: var(--bg); }
+.sheet .seg[data-p].tapon .st, .sheet .lyr [data-p].tapon { box-shadow: inset 4px 0 0 var(--chord); background: color-mix(in srgb, var(--chord) 22%, transparent); }
+.sheet .tapend { box-shadow: inset -4px 0 0 var(--chord); }
 .sheet .kawai { font-size: .65em; color: var(--muted); }
 .sheet .vocal { color: var(--muted); font-style: italic; }   /* Backing-Vocals, gesprochene Einwürfe */
 .sheet .tab {                                                   /* Gitarren-Tabulatur {sot} … {eot} */

@@ -19,13 +19,14 @@ import { mountRig, mountSong } from './mine-edit.js';
 import { MOODS, PLAYS_HINTS, cleanMood, cleanCast, isOff, offText, castText, castPlan, castSwitchHtml, castNextHtml, moodHtml, moodCurve } from './cast.js';
 import { BLOCK_KINDS, cleanKind, blockName, blocksOf, blockCheck, changesHtml, notesHtml } from './blocks.js';
 import { cleanUrl, cleanListen, listenKind, listenLabel, listenMenuHtml, LISTEN_MAX } from './listen.js';
-import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats, parseChord, setSpelling, cleanSpell, BLACK_KEYS, SPELL_DEFAULT } from './chordpro.js';
+import { splitSongs, renderSheet, sectionNames, markerNames, tidyLines, analyze, guessKey, transposeKey, switchLine, switchText, readBpm, readBeats, parseChord, setSpelling, cleanSpell, BLACK_KEYS, SPELL_DEFAULT, chordPalette, prefersFlats, formatChord } from './chordpro.js';
+import { readLine, chordAt, isTapChord, replaceChord, removeChord, insertAt, moveChord, nudgeChord } from './chordtap.js';
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.85';
+export const APP_VERSION = '0.1.86';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -507,7 +508,7 @@ function viewSong(id) {
   const idx = order.findIndex((x) => x.id === id);
   const prev = ctx ? ctx.prev : order[idx - 1], next = ctx ? ctx.next : order[idx + 1];
   const navPos = (x) => (ctx && x ? ` data-pos="${x === ctx.prev ? ctx.prevPos : ctx.nextPos}"` : '');
-  if (ui.songId !== id) { ui = { ...ui, songId: id, part: 0, step: 0, guide: false, mark: false, undo: null }; }
+  if (ui.songId !== id) { ui = { ...ui, songId: id, part: 0, step: 0, guide: false, mark: false, undo: null, tap: null }; }
   if (isStage()) { ui.mark = false; ui.undo = null; }
   const part = s.parts?.[ui.part];
   const sheet = activeSheet(s);
@@ -600,17 +601,18 @@ function viewSong(id) {
   shell(ctx ? 'lists' : 'songs', `
     <div class="sheetbar${shows('chords') ? '' : ' nochords'}">
       ${ui.mark ? '' : nordBtn('inbar')}
-      <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button>${keySemi !== undefined ? '<button id="toneBtn" class="tonebtn" title="Grundton der Tonart spielen – z. B. als Startton für den Gesang">' + I.note + '</button>' : ''}</div>
-      ${capo ? `<span class="badge capobadge" title="Kapodaster aus „Mein Sound“ – das Blatt zeigt die Griffe">Kapo ${capo}${s.key ? ` · Griffe ${esc(transposeKey(s.key, tr - capo, notation()))}` : ''}</span>` : ''}
+      <div class="grp trgrp" title="Transponieren"><button id="trDown">−</button><span>${tr === 0 ? 'Tonart' : (tr > 0 ? '+' : '') + tr}<br><b style="color:var(--chord)">${esc(transposeKey(s.key, tr, notation()) || '–')}</b></span><button id="trUp">+</button>${keySemi !== undefined && !ui.mark ? '<button id="toneBtn" class="tonebtn" title="Grundton der Tonart spielen – z. B. als Startton für den Gesang">' + I.note + '</button>' : ''}</div>
+      ${capo ? `<span class="badge capobadge" title="Kapodaster aus „Mein Sound“ – das Blatt zeigt die Griffe">Kapo ${capo}${s.key ? `<span${ui.mark ? ' class="lbl-wide"' : ''}> · Griffe ${esc(transposeKey(s.key, tr - capo, notation()))}</span>` : ''}</span>` : ''}
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
-      ${ui.mark ? markBtn + undoBtn(sheet) : ''}
+      ${ui.mark ? markBtn + undoBtn(sheet) + `<div class="modesw viewsw prep-only" role="group" aria-label="Ansicht beim Ändern">${[['sheet', 'Blatt', 'Akkorde direkt im Blatt antippen'], ['text', 'Text', 'Zeilen als Text mit Akkorden in eckigen Klammern ändern']]
+    .map(([v, l, t]) => `<button type="button" class="seg prep${(v === 'sheet') === tapView() ? ' on' : ''}" data-mview="${v}" title="${t}">${l}</button>`).join('')}</div>` : ''}
       ${shows('metro') ? (s.bpm ? `<button class="btn metrobtn ${metroOn(s) ? 'primary' : ''}" id="metroBtn" title="Metronom ein/aus">${I.metro} ${s.bpm}</button>`
         : `<a class="btn ghost prep-only" href="#/bearbeiten/${s.id}" title="Für das Metronom fehlt das Tempo">${I.metro} Tempo fehlt</a>`) : ''}
       ${stage || ui.mark ? '<span class="spacer" style="flex:1"></span>' : ''}
-      ${ui.mark ? `<span class="badge prep-only sheetname" title="Fassung: ${esc(sheet.name)}">${esc(sheet.name)}</span>` : ''}
-      ${next ? `<a class="btn nextbtn phone-only" href="#/song/${next.id}"${navPos(next)} title="Nächster Song">${ctx && ctx.breakBefore ? I.pause + ' ' : ''}<span class="nt">${esc(next.title)}</span>${snapBadge(next)}${toInst ? instSwitchMark(toInst) : ''} ${I.right}</a>` : ''}
+      ${ui.mark ? `<span class="badge prep-only sheetname${capo ? ' lbl-wide' : ''}" title="Fassung: ${esc(sheet.name)}">${esc(sheet.name)}</span>` : ''}
+      ${next && !ui.mark ? `<a class="btn nextbtn phone-only" href="#/song/${next.id}"${navPos(next)} title="Nächster Song">${ctx && ctx.breakBefore ? I.pause + ' ' : ''}<span class="nt">${esc(next.title)}</span>${snapBadge(next)}${toInst ? instSwitchMark(toInst) : ''} ${I.right}</a>` : ''}
       ${stage || ui.mark ? '' : `<div class="barrow">${sheet ? '<div class="secjump" id="secJump"></div>' : ''}<span class="barbtns">${markBtn}${songMenu}</span></div>`}
       ${metroOn(s) && !metroCfg().bottom ? metroHtml(s.bpm, s.beats || 4, { accent: !!metroCfg().accent }) : ''}
     </div>
@@ -620,11 +622,11 @@ function viewSong(id) {
     ${nordBtn('phone-only')}
     ${stageSounds}
     ${songBoxes}`}
-    ${ui.mark ? '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>' : ''}
+    ${!ui.mark ? '' : tapView() ? '<div class="notice small prep-only" style="margin-top:8px"><b>Akkord antippen</b>, dann einen Knopf unten (tauschen) oder ein Wort (verschieben). <b>Wort antippen</b>, dann einen Knopf: neuer Akkord. Eine Überschrift öffnet Ablauf und Text. Alles ist sofort gespeichert, dein Original bleibt erhalten.</div>' : '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>'}
     ${myPlan ? soundBarHtml(myPlan.bar) : ''}
     ${flowBar}
     ${sheet ? '' : `<div class="card stack prep-only clipempty"><b>Noch kein Blatt für diesen Song.</b><div class="row">${clipBtn('clipSong', s.id, 'btn primary')}<a class="btn" href="#/import">${I.import} Leadsheets importieren</a></div><div class="small muted">Aus Tabs &amp; Chords: beim Stück Teilen → „Open with…“ → <b>„Copy“</b>, dann hier „${I.clip} Aus Zwischenablage“.</div></div>`}
-    <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra, expand: !ui.mark }) :
+    <div class="sheet${ui.mark ? ' marking' : (shows('chords') ? '' : ' nochords')}" id="sheet">${sheet ? renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra, expand: !ui.mark, edit: ui.mark && tapView() }) :
       '<p class="muted stage-only" style="font-size:17px">Noch kein Leadsheet.</p>'}</div>
     ${sheet ? '<div class="sheetend" aria-label="Ende des Lieds"><span>Ende</span></div>' : ''}
     ${castNext}
@@ -720,12 +722,19 @@ function viewSong(id) {
 
   // Tippen rechts = weiter, links = zurück (sanft, um ca. zwei Drittel des Bildschirms)
   const sh = $('#sheet');
-  const mb = $('#markBtn'); if (mb) mb.onclick = () => { ui.mark = !ui.mark; if (!ui.mark) ui.undo = null; viewSongKeepScroll(id); };
+  const mb = $('#markBtn'); if (mb) mb.onclick = () => { ui.mark = !ui.mark; if (!ui.mark) ui.undo = null; ui.tap = null; viewSongKeepScroll(id); };
   const ub = $('#undoBtn'); if (ub) {
     ub.onpointerdown = (e) => e.preventDefault();   // Feld behält den Fokus, die Tastatur bleibt offen
     // Offenes Feld mit ungespeichertem Text: zuerst nur diesen zurücknehmen, das Feld bleibt offen
-    ub.onclick = () => { if (markField && markField.dirty()) markField.reset(); else if (undoMarks(s)) viewSongKeepScroll(id); };
+    ub.onclick = () => { if (markField && markField.dirty()) markField.reset(); else if (undoMarks(s)) { ui.tap = null; ui.tapRun = false; viewSongKeepScroll(id); } };
   }
+  app.querySelectorAll('[data-mview]').forEach((b) => b.onclick = () => {
+    if (b.classList.contains('on')) return;
+    // Ungespeichertes im offenen Feld nie verlieren
+    if (markField && markField.dirty()) { toast('Erst im Feld speichern oder abbrechen.'); return; }
+    state.settings.markView = b.dataset.mview; ui.tap = null; persist(); viewSongKeepScroll(id);
+  });
+  if (ui.mark && tapView()) mountTapBar(s, tr - capo);
   // Zeilen ordnen: Vorschau läuft unter „Bearbeiten“, danach geht es zurück zum Song
   const tb = $('#tidyBtn');
   if (tb) tb.onclick = () => {
@@ -739,7 +748,7 @@ function viewSong(id) {
   sh.addEventListener('pointerup', (e) => {
     if (Math.abs(e.clientX - downX) > 10 || Math.abs(e.clientY - downY) > 10 || Date.now() - downT > 500) return;
     if (e.target.closest('a,button,input,.markbox')) return;
-    if (ui.mark) { const ln = e.target.closest('.ln[data-src]'); if (ln) openMarkBox(s, ln); return; }
+    if (ui.mark) { const ln = e.target.closest('.ln[data-src]'); if (tapView()) tapSheet(s, ln, e); else if (ln) openMarkBox(s, ln); return; }
     const w = window.innerWidth;
     const dy = Math.round(window.innerHeight * 0.66);
     if (e.clientX > w * 0.6) glide(dy);
@@ -805,7 +814,7 @@ function glide(dy) {
  * Ändert den Rohtext der aktiven Version. Das Original wird nie überschrieben:
  * Bei der ersten Änderung entsteht eine Kopie „Arbeitsfassung“ (sheet.marks), weitere Änderungen landen in dieser Kopie.
  */
-function editMarks(s, change) {
+function editMarks(s, change, { merge = false } = {}) {
   let v = activeSheet(s);
   if (!v) return;
   if (!v.marks) {
@@ -818,7 +827,7 @@ function editMarks(s, change) {
   if (text !== v.text) {
     // Rückgängig (seit 0.1.85): alter Text in den Verlauf, nur Sitzung, höchstens UNDO_MAX Schritte
     if (!ui.undo || ui.undo.song !== s.id || ui.undo.sheet !== v.id) ui.undo = { song: s.id, sheet: v.id, stack: [] };
-    ui.undo.stack.push(v.text);
+    if (!merge || !ui.undo.stack.length) ui.undo.stack.push(v.text);   // merge: mehrere ◀ ▶ hintereinander = ein Schritt
     if (ui.undo.stack.length > UNDO_MAX) ui.undo.stack.shift();
   }
   v.text = text;
@@ -844,6 +853,110 @@ function undoMarks(s) {
   v.text = ui.undo.stack.pop();
   persist();
   return true;
+}
+
+// ---------- Blatt-Ansicht beim Ändern (seit 0.1.86) ----------
+// Akkorde direkt im Blatt antippen; die Rechnung am Rohtext macht js/chordtap.js. settings.markView: 'sheet' | 'text'
+// (pro Gerät, fehlt = Blatt). ui.tap = Auswahl: { src, k, armed } = Akkord, { src, pos } = Stelle vor einem Wort.
+// armed: Der Akkord wurde selbst angetippt – nur dann verschiebt ihn der nächste Tipp auf ein Wort. Nach Einfügen,
+// Tauschen und Verschieben bleibt er für ◀ ▶ und den nächsten Tausch gewählt, wandert aber nicht mehr mit.
+const tapView = () => state.settings.markView !== 'text';
+const tapText = (s) => sheetLines(s).join('\n');
+
+function mountTapBar(s, steps) {
+  const bar = document.createElement('div');
+  bar.className = 'tapbar prep-only';
+  const flats = prefersFlats(s.key, steps);
+  // Beschriftung wie im Blatt (transponiert, deutsch/englisch); eingefügt wird die Schreibweise des Rohtexts
+  const pal = chordPalette(activeSheet(s).text, s.key || '');
+  const chip = (cls) => (c) => `<button type="button" class="cpchip${cls}" data-tapc="${esc(c)}">${esc(formatChord(c, steps, notation(), flats))}</button>`;
+  bar.innerHTML = `<div class="taprow"><span class="taphint" id="tapHint" aria-live="polite"></span>
+      <button type="button" class="btn" data-tapn="-1" aria-label="Akkord nach links schieben">${I.left}</button>
+      <button type="button" class="btn" data-tapn="1" aria-label="Akkord nach rechts schieben">${I.right}</button>
+      <button type="button" class="btn" id="tapDel" aria-label="Akkord löschen">${I.trash}</button>
+      <button type="button" class="btn" id="tapText" title="Diese Zeile als Text ändern, Soundwechsel setzen">${I.edit} Als Text</button></div>
+    <div class="tapchips">${pal.song.map(chip('')).join('')}${pal.key.map(chip(' key')).join('')}</div>`;
+  app.appendChild(bar);
+  bar.querySelectorAll('[data-tapc]').forEach((b) => b.onclick = () => {
+    const t = ui.tap, c = b.dataset.tapc;
+    if (!t) { toast('Erst ein Wort oder einen Akkord antippen.', 2000); return; }
+    tapApply(s, t.k === undefined ? insertAt(tapText(s), t, c) : replaceChord(tapText(s), t, c));
+  });
+  bar.querySelectorAll('[data-tapn]').forEach((b) => b.onclick = () => {
+    const r = nudgeChord(tapText(s), ui.tap, +b.dataset.tapn);
+    if (r) tapApply(s, r, { merge: !!ui.tapRun, run: true });   // null = Anfang oder Ende der Zeile
+  });
+  $('#tapDel').onclick = () => tapApply(s, removeChord(tapText(s), ui.tap));
+  $('#tapText').onclick = () => {
+    const ln = document.querySelector(`#sheet .ln[data-src="${ui.tap.src}"]:not(.sec)`);
+    ui.tap = null; paintTap(s);
+    if (ln) openMarkBox(s, ln);
+  };
+  paintTap(s);
+}
+
+/** Ergebnis aus js/chordtap.js übernehmen und neu zeichnen; null = abgelehnt, das Blatt bleibt unverändert. */
+function tapApply(s, r, { merge = false, run = false } = {}) {
+  if (!r) { toast('Das geht hier nur über „Als Text“.', 3000); return; }
+  if (r.text !== tapText(s)) editMarks(s, (l) => l.splice(0, l.length, ...r.text.split('\n')), { merge });
+  ui.tapRun = run;
+  ui.tap = r.sel ? { ...r.sel, armed: false } : null;
+  viewSongKeepScroll(s.id);
+}
+
+/** Auswahl im Blatt und in der Leiste zeigen (ohne neu zu zeichnen). */
+function paintTap(s) {
+  document.querySelectorAll('#sheet .tapon, #sheet .taparm, #sheet .tapend').forEach((e) => e.classList.remove('tapon', 'taparm', 'tapend'));
+  const t = ui.tap, hint = $('#tapHint');
+  if (!hint) return;
+  const isC = !!t && t.k !== undefined;
+  let name = '';
+  if (t) {
+    const ln = document.querySelector(`#sheet .ln[data-src="${t.src}"]:not(.sec)`);
+    const el = ln && ln.querySelector(isC ? `[data-c="${t.k}"]` : `[data-p="${t.pos}"]`);
+    if (el) { el.classList.add('tapon'); if (t.armed) el.classList.add('taparm'); if (isC) name = el.textContent; }
+    else if (ln) ln.classList.add('tapend');   // hinter dem letzten Wort
+  }
+  hint.innerHTML = !t ? 'Akkord oder Wort antippen'
+    : !isC ? '<b>Neuer Akkord:</b> Knopf antippen'
+      : t.armed ? `<b>${esc(name)}</b> Knopf tauscht, Wort verschiebt` : `<b>${esc(name)}</b> fein schieben oder tauschen`;
+  document.querySelectorAll('.tapbar [data-tapn], #tapDel').forEach((b) => { b.disabled = !isC; });
+  $('#tapText').disabled = !t;
+}
+
+/** Tipp ins Blatt: Akkord wählen, Wort wählen oder den gewählten Akkord dorthin setzen. */
+function tapSheet(s, ln, e) {
+  if (markField) {   // Textfeld offen (Überschrift, „Als Text“)
+    if (markField.dirty()) { toast('Erst im Feld speichern oder abbrechen.'); return; }
+    $('#markCancel').click();   // zeichnet neu, wenn unterwegs gespeichert wurde – der Tipp schließt dann nur
+    return;
+  }
+  ui.tapRun = false;
+  const set = (t) => { ui.tap = t; paintTap(s); };
+  if (!ln || ln.matches('.empty, .tab')) { set(null); return; }
+  const src = +ln.dataset.src, raw = tapText(s);
+  const m = ln.matches('.pair, .lyr, .chords') ? readLine(raw, src) : null;
+  if (!m) { set(null); openMarkBox(s, ln); return; }
+  const cur = ui.tap, cEl = e.target.closest('[data-c]');
+  if (cEl && isTapChord(chordAt(m, +cEl.dataset.c) || '')) {
+    const k = +cEl.dataset.c;
+    set(cur && cur.src === src && cur.k === k && cur.armed ? null : { src, k, armed: true });
+    return;
+  }
+  // Nächstes Wort (auch bei einem Tipp zwischen zwei Wörter); rechts vom letzten = Zeilenende
+  let pos = 1e9;
+  const words = m.kind === 'text' && m.text.trim() ? [...ln.querySelectorAll('[data-p]')] : [];
+  if (words.length) {
+    const dist = (r) => Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), 3 * Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    const best = words.map((w) => [dist(w.getBoundingClientRect()), w]).sort((a, b) => a[0] - b[0])[0][1];
+    pos = +best.dataset.p;
+    // Akkord mitten im Wort: beide Hälften zählen als ein Wort
+    if (/\S/.test(m.text[pos] || '')) while (pos > 0 && /\S/.test(m.text[pos - 1])) pos--;
+    if (best === words[words.length - 1] && e.clientX > best.getBoundingClientRect().right + 12) pos = 1e9;
+  }
+  if (m.kind === 'text') pos = Math.min(pos, m.text.length);
+  if (cur && cur.armed) { tapApply(s, moveChord(raw, cur, { src, pos })); return; }
+  set(cur && cur.src === src && cur.pos === pos ? null : { src, pos });
 }
 
 // „Zeilen ändern“ zeigt einen Ausschnitt des Blatts (seit 0.1.39): 2 Zeilen davor, die angetippte und die folgenden

@@ -143,7 +143,16 @@ export const MANUAL = [
 <h3>Fassungen</h3>
 <p>Das importierte <b>Original bleibt immer erhalten</b>. Jede Änderung wird als neue Fassung gespeichert. Unter „${I.edit} Bearbeiten“ → <b>Leadsheet-Versionen</b> (oder schneller im Song hinter „${I.more}“) wählst du, welche Fassung aktiv ist, legst mit „${I.edit} Als neue Version bearbeiten“ eine Kopie zum Ändern an oder exportierst sie mit „${I.doc} Als ChordPro exportieren“. „${I.clip} Aus Zwischenablage“ bzw. „${I.import} Leadsheet einfügen“ nehmen ein Blatt aus der Zwischenablage auf.</p>
 <h3>Im Blatt ändern</h3>
-<p>Für Korrekturen direkt in der Probe: Im Song <b>„${I.edit} Im Blatt ändern“</b> antippen, dann die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum – immer oben, direkt unter der Leiste mit Tonart und Schriftgröße. So bleibt darunter Platz für die Tastatur (am iPad am besten hochkant).</p>
+<p>Für Korrekturen direkt in der Probe: Im Song <b>„${I.edit} Im Blatt ändern“</b> antippen. Oben in der Leiste wählst du zwischen <b>„Blatt“</b> und <b>„Text“</b>; das Gerät merkt sich deine letzte Wahl. Die erste Änderung legt eine Kopie <b>„Arbeitsfassung“</b> an, das Original bleibt unberührt.</p>
+<p><b>Ansicht „Blatt“</b> – Akkorde direkt im Song antippen, ohne Tastatur. Die Knöpfe stehen unten am Bildschirm, und jede Änderung ist sofort gespeichert:</p>
+<ul>
+  <li><b>Tauschen:</b> Akkord antippen (er wird gelb), dann den neuen Akkord-Knopf.</li>
+  <li><b>Verschieben:</b> Akkord antippen, dann das Wort, über dem er stehen soll – auch in einer anderen Zeile. ${I.left} ${I.right} schiebt ihn danach Buchstabe für Buchstabe weiter; in einer Zeile nur aus Akkorden tauscht er den Platz mit dem Nachbarn.</li>
+  <li><b>Neu setzen:</b> Wort antippen, dann einen Akkord-Knopf. Ein Tipp rechts neben die Zeile setzt den Akkord ans Ende.</li>
+  <li><b>Löschen:</b> Akkord antippen, dann ${I.trash}. Ein zweiter Tipp auf einen gelben Akkord hebt die Wahl auf.</li>
+  <li><b>„${I.edit} Als Text“</b> öffnet die gewählte Zeile im Textfeld: für einen Akkord, den es unten nicht als Knopf gibt, für Textfehler und Soundwechsel. Überschriften, Hinweise und Wechsel-Balken öffnen das Feld gleich beim Antippen.</li>
+</ul>
+<p><b>Ansicht „Text“</b> – die Zeile antippen, die du ändern willst. Es öffnet sich ein Feld mit dieser Zeile und den Zeilen drumherum – immer oben, direkt unter der Leiste mit Tonart und Schriftgröße. So bleibt darunter Platz für die Tastatur (am iPad am besten hochkant).</p>
 <ul>
   <li><b>Akkord-Knöpfe</b> fügen Akkorde an der Cursor-Stelle ein (die Akkorde des Blatts und die passenden der Tonart). Steht der Cursor in einem Akkord oder direkt davor oder dahinter, wird er ersetzt.</li>
   <li><b>Akkord austauschen:</b> Oben im Feld stehen unter „Akkorde:“ die Akkorde der Zeile mit dem Cursor als Knöpfe. Den alten Akkord antippen (er wird gelb), dann den neuen Akkord-Knopf – fertig. Der neue Akkord bleibt gelb gewählt: Ein weiterer Knopf tauscht ihn gleich noch einmal aus. ${I.trash} löscht den gewählten Akkord, ein zweiter Tipp auf ihn hebt die Wahl auf. Daneben steht immer, was der nächste Knopf tut („Knopf ersetzt „F““ oder „Knopf fügt ein“).</li>
@@ -152,7 +161,7 @@ export const MANUAL = [
   <li><b>Steuerkreuz</b> ${I.left} ${I.right} bewegt den Cursor, ${I.up} ${I.down} wechselt die Zeile – am Rand des Felds wandert das Feld mit.</li>
   <li>Bei Keyboard-Rolle: <b>Soundwechsel setzen</b> – ein Magenta-Balken an dieser Stelle, z. B. „M 24 Strings“ (Programmwechsel) oder „Synth an“ (Handgriff).</li>
   <li>Tippst du auf eine <b>Abschnitts-Überschrift</b>, trägst du dort den <b>Ablauf</b> ein (wer singt, Solo, Effekt) – das gilt für die ganze Band. Dazu oben im Feld „Ablauf: …“ antippen; eingeklappt zeigt die Zeile, was schon eingetragen ist.</li>
-  <li>„${I.save} Speichern“ übernimmt die Änderung. Die erste Änderung legt eine Kopie <b>„Arbeitsfassung“</b> an; das Original bleibt unberührt.</li>
+  <li>„${I.save} Speichern“ übernimmt die Änderung im Feld.</li>
   <li>„${I.check} Fertig“ beendet den Ändern-Modus.</li>
 </ul>
 <h3>Zeilen ordnen</h3>

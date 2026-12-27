@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.86 – 27.12.2026
+- **Akkorde direkt im Blatt ändern:** „Im Blatt ändern“ zeigt jetzt zuerst die neue Ansicht „Blatt“. Du tippst Akkorde und Wörter im Song an, ganz ohne eckige Klammern und ohne Tastatur. Die Knöpfe dafür stehen fest unten am Bildschirm.
+  - **Tauschen:** Akkord antippen, dann den neuen Akkord-Knopf.
+  - **Verschieben:** Akkord antippen, dann das Wort, über dem er stehen soll – auch in einer anderen Zeile. Mit ◀ ▶ schiebst du ihn Buchstabe für Buchstabe weiter.
+  - **Neu setzen:** Wort antippen, dann einen Akkord-Knopf. Ein Tipp rechts neben die Zeile setzt ihn ans Ende.
+  - **Löschen:** Akkord antippen, dann den Papierkorb.
+  - Jede Änderung ist sofort gespeichert, „Rückgängig“ nimmt sie Schritt für Schritt zurück. Der Songtext kann sich dabei nicht ändern, und dein Original bleibt unberührt.
+- **Umschalter „Blatt | Text“** oben in der Leiste: „Text“ ist das gewohnte Feld mit eckigen Klammern. Das Gerät merkt sich, was du zuletzt benutzt hast. „Als Text“ unten öffnet das Feld nur für eine Zeile, z. B. für einen Akkord ohne Knopf, einen Textfehler oder einen Soundwechsel.
+- Beim Ändern sind der Startton und am Handy der Knopf zum nächsten Song in der Leiste ausgeblendet. Das schafft Platz; die Pfeile neben dem Titel bleiben.
+
 ## 0.1.85 – 27.12.2026
 - **Rückgängig beim Ändern im Blatt:** Im Ändern-Modus steht oben in der Leiste ein Knopf „Rückgängig“ (auf dem iPad hochkant und am Handy nur das Zeichen). Ein falsch ersetzter Akkord, eine gelöschte Zeile oder ein falscher Soundwechsel sind so mit einem Tipp weg.
   - Ist ein Feld offen, nimmt der erste Tipp nur zurück, was du dort noch nicht gespeichert hast. Das Feld bleibt offen.
