@@ -25,7 +25,7 @@ import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.84';
+export const APP_VERSION = '0.1.85';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -506,7 +506,7 @@ function viewSong(id) {
   const idx = order.findIndex((x) => x.id === id);
   const prev = ctx ? ctx.prev : order[idx - 1], next = ctx ? ctx.next : order[idx + 1];
   const navPos = (x) => (ctx && x ? ` data-pos="${x === ctx.prev ? ctx.prevPos : ctx.nextPos}"` : '');
-  if (ui.songId !== id) { ui = { ...ui, songId: id, part: 0, step: 0, guide: false, mark: false }; }
+  if (ui.songId !== id) { ui = { ...ui, songId: id, part: 0, step: 0, guide: false, mark: false, undo: null }; }
   if (isStage()) ui.mark = false;
   const part = s.parts?.[ui.part];
   const sheet = activeSheet(s);
@@ -604,7 +604,7 @@ function viewSong(id) {
       <div class="grp" title="Schriftgröße"><button id="fsDown">A−</button><button id="fsUp">A+</button></div>
       ${sheet && !ui.mark ? `<div class="grp autogrp" title="Automatisch scrollen${s.durationSec ? ` – Liedlänge ${fmtDur(s.durationSec)}` : ` – keine Dauer eingetragen, gerechnet mit ${fmtDur(AUTO_DEFAULT_SEC)}`}">
         <button id="asDown" title="Langsamer scrollen">−</button><button id="asPlay" title="Automatisch scrollen starten/anhalten"></button><button id="asUp" title="Schneller scrollen">+</button></div>` : ''}
-      ${ui.mark ? markBtn : ''}
+      ${ui.mark ? markBtn + undoBtn(sheet) : ''}
       ${shows('metro') ? (s.bpm ? `<button class="btn metrobtn ${metroOn(s) ? 'primary' : ''}" id="metroBtn" title="Metronom ein/aus">${I.metro} ${s.bpm}</button>`
         : `<a class="btn ghost prep-only" href="#/bearbeiten/${s.id}" title="Für das Metronom fehlt das Tempo">${I.metro} Tempo fehlt</a>`) : ''}
       ${stage || ui.mark ? '<span class="spacer" style="flex:1"></span>' : ''}
@@ -719,7 +719,8 @@ function viewSong(id) {
 
   // Tippen rechts = weiter, links = zurück (sanft, um ca. zwei Drittel des Bildschirms)
   const sh = $('#sheet');
-  const mb = $('#markBtn'); if (mb) mb.onclick = () => { ui.mark = !ui.mark; viewSongKeepScroll(id); };
+  const mb = $('#markBtn'); if (mb) mb.onclick = () => { ui.mark = !ui.mark; if (!ui.mark) ui.undo = null; viewSongKeepScroll(id); };
+  const ub = $('#undoBtn'); if (ub) ub.onclick = () => { if (undoMarks(s)) viewSongKeepScroll(id); };
   // Zeilen ordnen: Vorschau läuft unter „Bearbeiten“, danach geht es zurück zum Song
   const tb = $('#tidyBtn');
   if (tb) tb.onclick = () => {
@@ -808,8 +809,31 @@ function editMarks(s, change) {
   }
   const lines = v.text.replace(/\r\n?/g, '\n').split('\n');
   change(lines);
-  v.text = lines.join('\n');
+  const text = lines.join('\n');
+  if (text !== v.text) {
+    // Rückgängig (seit 0.1.85): alter Text in den Verlauf, nur Sitzung, höchstens UNDO_MAX Schritte
+    if (!ui.undo || ui.undo.song !== s.id || ui.undo.sheet !== v.id) ui.undo = { song: s.id, sheet: v.id, stack: [] };
+    ui.undo.stack.push(v.text);
+    if (ui.undo.stack.length > UNDO_MAX) ui.undo.stack.shift();
+  }
+  v.text = text;
   persist();
+  const ub = $('#undoBtn'); if (ub) ub.disabled = !canUndo(v);
+}
+
+// ---------- Rückgängig im Ändern-Modus (seit 0.1.85) ----------
+const UNDO_MAX = 20;
+const canUndo = (v) => !!(v && v.marks && ui.undo && ui.undo.sheet === v.id && ui.undo.stack.length);
+function undoBtn(v) {
+  return `<button class="btn prep-only" id="undoBtn" title="Letzte Änderung zurücknehmen"${canUndo(v) ? '' : ' disabled'}>${I.undo}<span class="lbl-long"> Rückgängig</span></button>`;
+}
+/** Nimmt die letzte Änderung an der Arbeitsfassung zurück; false, wenn es nichts zurückzunehmen gibt. */
+function undoMarks(s) {
+  const v = activeSheet(s);
+  if (!canUndo(v)) return false;
+  v.text = ui.undo.stack.pop();
+  persist();
+  return true;
 }
 
 // „Zeilen ändern“ zeigt einen Ausschnitt des Blatts (seit 0.1.39): 2 Zeilen davor, die angetippte und die folgenden

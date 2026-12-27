@@ -147,6 +147,7 @@ export const MANUAL = [
 <ul>
   <li><b>Akkord-Knöpfe</b> fügen Akkorde an der Cursor-Stelle ein (die Akkorde des Blatts und die passenden der Tonart). Steht der Cursor in einem Akkord oder direkt davor oder dahinter, wird er ersetzt.</li>
   <li><b>Akkord austauschen:</b> Oben im Feld stehen unter „Akkorde:“ die Akkorde der Zeile mit dem Cursor als Knöpfe. Den alten Akkord antippen (er wird gelb), dann den neuen Akkord-Knopf – fertig. Der neue Akkord bleibt gelb gewählt: Ein weiterer Knopf tauscht ihn gleich noch einmal aus. ${I.trash} löscht den gewählten Akkord, ein zweiter Tipp auf ihn hebt die Wahl auf. Daneben steht immer, was der nächste Knopf tut („Knopf ersetzt „F““ oder „Knopf fügt ein“).</li>
+  <li><b>${I.undo} Rückgängig</b> steht oben in der Leiste und nimmt die letzte Änderung an der Arbeitsfassung zurück – Schritt für Schritt, bis zu 20 Mal. Der Verlauf gilt nur, solange du im Ändern-Modus bleibst; mit „Fertig“ oder beim Wechsel zu einem anderen Song ist er weg.</li>
   <li><b>Rote Abschnitts-Knöpfe</b> (Intro, Verse, Chorus …) setzen eine Überschrift.</li>
   <li><b>Steuerkreuz</b> ${I.left} ${I.right} bewegt den Cursor, ${I.up} ${I.down} wechselt die Zeile – am Rand des Felds wandert das Feld mit.</li>
   <li>Bei Keyboard-Rolle: <b>Soundwechsel setzen</b> – ein Magenta-Balken an dieser Stelle, z. B. „M 24 Strings“ (Programmwechsel) oder „Synth an“ (Handgriff).</li>
