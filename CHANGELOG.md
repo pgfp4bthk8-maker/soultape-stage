@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.85 – 27.12.2026
+- **Rückgängig beim Ändern im Blatt:** Im Ändern-Modus steht oben in der Leiste ein Knopf „Rückgängig“. Er nimmt die letzte Änderung an der Arbeitsfassung zurück – ein falsch ersetzter Akkord, eine versehentlich gelöschte Zeile oder ein falscher Soundwechsel sind so mit einem Tipp weg. Du kannst bis zu 20 Schritte zurückgehen. Der Verlauf gilt nur für die laufende Sitzung: Mit „Fertig“ oder beim Wechsel zu einem anderen Song ist er weg. Dein Original bleibt wie bisher unberührt.
+
 ## 0.1.84 – 25.12.2026
 - **Einzahl und Mehrzahl stimmen jetzt überall:** Bei genau einem Eintrag steht „1 Song“, „1 Setliste“, „1 Soundvorschlag“ statt „1 Songs“ oder „Song(s)“. Das betrifft das Band-Paket, die Vorschau beim Einspielen eines Pakets, die Stände-Liste, „Songs nummerieren“ sowie die Meldungen nach „Startdaten ergänzen“ und „zurücksetzen“. Sonst ändert sich nichts.
 
