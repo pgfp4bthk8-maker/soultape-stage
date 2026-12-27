@@ -497,6 +497,7 @@ function setProgress(ctx) {
 }
 
 function viewSong(id) {
+  markField = null;
   const s = getSong(id);
   if (!s) { location.hash = '#/'; return; }
   lastSongId = id;   // für die Liste: zuletzt geöffneten Song beim Zurückkommen zeigen
@@ -507,7 +508,7 @@ function viewSong(id) {
   const prev = ctx ? ctx.prev : order[idx - 1], next = ctx ? ctx.next : order[idx + 1];
   const navPos = (x) => (ctx && x ? ` data-pos="${x === ctx.prev ? ctx.prevPos : ctx.nextPos}"` : '');
   if (ui.songId !== id) { ui = { ...ui, songId: id, part: 0, step: 0, guide: false, mark: false, undo: null }; }
-  if (isStage()) ui.mark = false;
+  if (isStage()) { ui.mark = false; ui.undo = null; }
   const part = s.parts?.[ui.part];
   const sheet = activeSheet(s);
   if (!sheet) ui.mark = false;
@@ -720,7 +721,11 @@ function viewSong(id) {
   // Tippen rechts = weiter, links = zurück (sanft, um ca. zwei Drittel des Bildschirms)
   const sh = $('#sheet');
   const mb = $('#markBtn'); if (mb) mb.onclick = () => { ui.mark = !ui.mark; if (!ui.mark) ui.undo = null; viewSongKeepScroll(id); };
-  const ub = $('#undoBtn'); if (ub) ub.onclick = () => { if (undoMarks(s)) viewSongKeepScroll(id); };
+  const ub = $('#undoBtn'); if (ub) {
+    ub.onpointerdown = (e) => e.preventDefault();   // Feld behält den Fokus, die Tastatur bleibt offen
+    // Offenes Feld mit ungespeichertem Text: zuerst nur diesen zurücknehmen, das Feld bleibt offen
+    ub.onclick = () => { if (markField && markField.dirty()) markField.reset(); else if (undoMarks(s)) viewSongKeepScroll(id); };
+  }
   // Zeilen ordnen: Vorschau läuft unter „Bearbeiten“, danach geht es zurück zum Song
   const tb = $('#tidyBtn');
   if (tb) tb.onclick = () => {
@@ -818,14 +823,19 @@ function editMarks(s, change) {
   }
   v.text = text;
   persist();
-  const ub = $('#undoBtn'); if (ub) ub.disabled = !canUndo(v);
+  syncUndo(s);
 }
 
 // ---------- Rückgängig im Ändern-Modus (seit 0.1.85) ----------
 const UNDO_MAX = 20;
 const canUndo = (v) => !!(v && v.marks && ui.undo && ui.undo.sheet === v.id && ui.undo.stack.length);
+// Das gerade offene Feld aus openMarkBox(): { dirty(), reset() } – ungespeicherte Eingaben erkennen und verwerfen
+let markField = null;
+function syncUndo(s) {
+  const ub = $('#undoBtn'); if (ub) ub.disabled = !(canUndo(activeSheet(s)) || (markField && markField.dirty()));
+}
 function undoBtn(v) {
-  return `<button class="btn prep-only" id="undoBtn" title="Letzte Änderung zurücknehmen"${canUndo(v) ? '' : ' disabled'}>${I.undo}<span class="lbl-long"> Rückgängig</span></button>`;
+  return `<button class="btn prep-only" id="undoBtn" title="Letzte Änderung zurücknehmen" aria-label="Rückgängig"${canUndo(v) ? '' : ' disabled'}>${I.undo}<span class="lbl-long lbl-wide"> Rückgängig</span></button>`;
 }
 /** Nimmt die letzte Änderung an der Arbeitsfassung zurück; false, wenn es nichts zurückzunehmen gibt. */
 function undoMarks(s) {
@@ -841,6 +851,7 @@ const BLOCK_BEFORE = 2, BLOCK_LINES = 6;
 const sheetLines = (s) => activeSheet(s).text.replace(/\r\n?/g, '\n').split('\n');
 // Feld schließen; die Blattzeilen, die solange im Feld standen (.inbox), wieder zeigen
 function closeMarkBox() {
+  markField = null;
   const old = $('#sheet .markbox'); if (old) old.remove();
   document.querySelectorAll('#sheet .inbox, #sheet .infield').forEach((e) => e.classList.remove('inbox', 'infield'));
 }
@@ -989,7 +1000,27 @@ function openMarkBox(s, ln) {
   };
   if (lt) mountCursorPad($('.cursorpad', box), lt, { up: () => go(-1), down: () => go(1) });
   // Schließen: Wurde unterwegs schon etwas übernommen, das Blatt neu zeichnen, sonst nur das Feld entfernen
-  const finish = () => { if (saved) viewSongKeepScroll(s.id); else closeMarkBox(); };
+  const finish = () => { if (saved) viewSongKeepScroll(s.id); else { closeMarkBox(); syncUndo(s); } };
+  // Für „Rückgängig“ (seit 0.1.85): Zeilen gegenüber blk.raw, Soundwechsel und Ablauf gegenüber dem Wert beim Öffnen
+  const inputs = [...box.querySelectorAll('input[type=text]')];
+  markField = {
+    dirty: () => (!!lt && blockText() !== blk.raw) || inputs.some((x) => x.value !== x.defaultValue),
+    reset: () => {
+      inputs.forEach((x) => { x.value = x.defaultValue; });
+      if (lt && blockText() !== blk.raw) {
+        const p = Math.min(lt.selectionStart, blk.raw.length);
+        lt.value = blk.raw;
+        lt.setSelectionRange(p, p);
+        lt._stIns = { pos: p, val: lt.value };   // nichts vorwählen, wie beim Öffnen
+        if (lineChords) lineChords.refresh();
+        if (pad) pad.redraw();
+      }
+      syncUndo(s);
+    },
+  };
+  box.addEventListener('input', () => syncUndo(s));
+  box.addEventListener('click', () => syncUndo(s));   // Vorschläge füllen Felder ohne Eingabe-Ereignis
+  syncUndo(s);
   const done = (change) => { editMarks(s, change); viewSongKeepScroll(s.id); };
   const inp = $('#markText', box);
   box.querySelectorAll('[data-chip]').forEach((c) => c.onclick = () => {
