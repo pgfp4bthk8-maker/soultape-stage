@@ -584,7 +584,10 @@ export function expandRepeats(rows) {
 }
 
 /** Rendert einen Songtext als HTML für die Bühnenansicht. expand = Wiederholungen ausschreiben (nicht im Ändern-Modus). */
-export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtra = null, markExtra = null, expand = true } = {}) {
+export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtra = null, markExtra = null, expand = true, edit = false } = {}) {
+  // edit (seit 0.1.86, Blatt-Ansicht beim Ändern): Akkorde tragen data-c (wievielter der Zeile), Wörter data-p
+  // (Stelle im Songtext ohne Klammern) – Adressen für js/chordtap.js
+  const tapC = (h, k) => (edit ? `<span data-c="${k}">${h}</span>` : h);
   const opt = { steps, notation, flats: prefersFlats(key, steps) };
   const rows = expand ? expandRepeats(parseSheet(raw)) : parseSheet(raw);
   // Leerzeilen am Blattende nicht zeigen – das Lied endet mit der letzten echten Zeile (seit 0.1.42; Rohtext bleibt)
@@ -629,31 +632,42 @@ export function renderSheet(raw, { steps = 0, notation = 'de', key = '', secExtr
       case 'trigger': html.push(`<div class="ln trig${ch}"><span>${esc(r.text)}</span></div>`); break;
       case 'vocal': html.push(`<div class="ln vocal${ch}">(${esc(r.text)})</div>`); break;
       case 'kawai': html.push(`<div class="ln kawai">Kawai: ${esc(r.text)}</div>`); break;
-      case 'chords':
+      case 'chords': {
+        let tk = -1;
         html.push(`<div class="ln chords${ch}">` + r.tokens.map((t) => {
           if (/^\s+$/.test(t)) return ' ';
-          if (/^\[.+\]$/.test(t)) return chordHtml(t.slice(1, -1), opt);
-          return isChord(t) ? chordHtml(t, opt) : `<span class="bar">${esc(t)}</span>`;
+          tk++;
+          if (/^\[.+\]$/.test(t)) return tapC(chordHtml(t.slice(1, -1), opt), tk);
+          return isChord(t) ? tapC(chordHtml(t, opt), tk) : `<span class="bar">${esc(t)}</span>`;
         }).join('') + '</div>');
         break;
+      }
       case 'lyric': {
         const hasChord = r.segs.some((s) => s.chord !== null);
-        if (!hasChord) { html.push(`<div class="ln lyr${ch}">${esc(r.segs.map((s) => s.text).join('')) || '&nbsp;'}</div>`); break; }
+        if (!hasChord) {
+          const t = r.segs.map((s) => s.text).join('');
+          let h = esc(t);
+          if (edit) { let p = 0; h = t.split(/(\s+)/).map((w) => { const x = /\S/.test(w) ? `<span data-p="${p}">${esc(w)}</span>` : esc(w); p += w.length; return x; }).join(''); }
+          html.push(`<div class="ln lyr${ch}">${h || '&nbsp;'}</div>`);
+          break;
+        }
         // Nur Akkorde, kein Text ([Am][F][C][G]): wie eine Akkordzeile zeigen – ohne leere Textzeile darunter
         if (r.segs.every((s) => !s.text.trim())) {
-          const cs = r.segs.map((s) => (s.chord || '').trim()).filter(Boolean);
-          if (cs.length) { html.push(`<div class="ln chords${ch}">${cs.map((c) => chordHtml(c, opt)).join(' ')}</div>`); break; }
+          const cs = r.segs.filter((s) => s.chord !== null).map((s, k) => (s.chord.trim() ? tapC(chordHtml(s.chord.trim(), opt), k) : '')).filter(Boolean);
+          if (cs.length) { html.push(`<div class="ln chords${ch}">${cs.join(' ')}</div>`); break; }
         }
         // Jedes Wort wird ein eigener Baustein, damit lange Zeilen auf dem iPad umbrechen
         // statt rechts aus dem Bild zu laufen. Der Akkord sitzt über dem ersten Wort seines Abschnitts.
         // Steht ein Akkord mitten im Wort („trou[D5]ble“), bleiben beide Teile zusammen (.glue).
         const units = [];
+        let ck = -1, off = 0;
         for (const s of r.segs) {
-          const c = s.chord === null ? '' : (s.chord.trim() ? chordHtml(s.chord.trim(), opt) : '');
-          (s.text.match(WORD_RE) || [s.text]).forEach((w, k) => units.push({ c: k === 0 ? c : '', t: w }));
+          if (s.chord !== null) ck++;
+          const c = s.chord === null ? '' : (s.chord.trim() ? tapC(chordHtml(s.chord.trim(), opt), ck) : '');
+          (s.text.match(WORD_RE) || [s.text]).forEach((w, k) => { units.push({ c: k === 0 ? c : '', t: w, p: off + w.search(/\S|$/) }); off += w.length; });
         }
         // .e = Akkord ohne eigenes Wort (z. B. mehrere Akkorde am Zeilenende): etwas mehr Abstand zum nächsten
-        const seg = (u) => `<span class="seg${u.t.trim() ? '' : ' e'}"><span class="sc">${u.c || '&nbsp;'}</span><span class="st">${u.t ? textHtml(u.t) : '&nbsp;'}</span></span>`;
+        const seg = (u) => `<span class="seg${u.t.trim() ? '' : ' e'}"${edit ? ` data-p="${u.p}"` : ''}><span class="sc">${u.c || '&nbsp;'}</span><span class="st">${u.t ? textHtml(u.t) : '&nbsp;'}</span></span>`;
         const out = [];
         let group = [];
         const flush = () => {
