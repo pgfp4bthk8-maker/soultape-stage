@@ -1,7 +1,7 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder neuen Version CACHE hochzählen – dann lädt das iPad die neuen Dateien
 // still im Hintergrund, ohne Pop-up. Beim nächsten Start ist die neue Version aktiv.
-const CACHE = 'soultape-stage-v0.1.86';
+const CACHE = 'soultape-stage-v0.1.87';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/store.js', './js/data.js', './js/panel.js', './js/chordpro.js', './js/chordtap.js', './js/metronome.js', './js/autoscroll.js', './js/chordpad.js', './js/flow.js', './js/mine.js', './js/mine-edit.js', './js/cast.js', './js/blocks.js', './js/listen.js', './js/history.js', './js/tech.js', './js/report.js', './js/manual.js', './js/icons.js',
@@ -18,8 +18,9 @@ self.addEventListener('install', (e) => {
     .then(() => self.skipWaiting()));
 });
 
+// Nur eigene alte Stände löschen: Die anderen Apps unter derselben Internetadresse teilen sich diesen Speicher.
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('soultape-stage-') && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.1.87 – 31.12.2026
+**Ruhigere Bühne, mehr Platz am Handy, kürzere Seiten.**
+- **Tonart auf der Bühne geschützt:** Dort steht nur noch die Tonart. Erst ein Tipp darauf zeigt − und +, nach ein paar Sekunden verschwinden sie wieder. Bisher konnte ein versehentlicher Tipp den Song dauerhaft transponieren. Am Handy gilt das auch in der Vorbereitung.
+- **Song nach Nummer öffnen, auch auf der Bühne:** Die Nummer neben dem Titel ist jetzt ein Knopf. Er öffnet eine Ziffernreihe: Nummer tippen, Song antippen. Steht der Song in der Setliste, geht es von dort weiter. Steht er nicht darin, ist er ein „Einschub“, und danach geht die Setliste normal weiter.
+- **Der Titel steht nicht mehr doppelt da:** Heißt das Nord-Programm wie der Song, zeigt die Leiste nur den Speicherplatz. Der Songtitel oben hat auf dem iPad hochkant mehr Platz.
+- **Handy: Das Blatt beginnt viel weiter oben.** Schriftgröße und Scroll-Tempo stecken hinter einem Knopf mit Reglern, Nord-Platz und Angaben teilen sich eine Reihe. Die Sound-Zeile auf der Bühne ist einzeilig, ein Tipp zeigt den ganzen Text. Das ▶ neben dem Titel entfällt, weil der große Knopf zum nächsten Song direkt darunter steht.
+- **Einstellungen und „Song bearbeiten“ zum Aufklappen:** Beide Seiten zeigen jetzt Gruppen. Rechts in jeder Zeile steht kurz, was eingetragen ist. „Sicherung & Übertragung“ steht weiter oben und ist schon offen, wenn die Sicherung fällig ist.
+- **Setlisten:** Lange Spielzeiten stehen in Stunden, z. B. „1:38 Std.“ statt „98:10“. In der Übersicht passen die Knöpfe in eine Reihe; „Aus Setlisten-Datei übernehmen“ steckt hinter den drei Punkten.
+- **Hinweis bei doppeltem Nord-Platz:** Trägst du einen Platz ein, der schon bei einem anderen Song steht, sagt es die App direkt unter dem Feld. Aus „m23“ wird automatisch „M 23“.
+- Behoben: Im Hell-Modus war unter kurzen Seiten der Hintergrund schwarz.
+- Behoben: Ein Update löscht nicht mehr den Offline-Speicher deiner anderen Apps, die im selben Browser laufen. Sie starten danach weiterhin ohne Internet.
+
 ## 0.1.86 – 27.12.2026
 - **Akkorde direkt im Blatt ändern:** „Im Blatt ändern“ zeigt jetzt zuerst die neue Ansicht „Blatt“. Du tippst Akkorde und Wörter im Song an, ganz ohne eckige Klammern und ohne Tastatur. Die Knöpfe dafür stehen fest unten am Bildschirm.
   - **Tauschen:** Akkord antippen, dann den neuen Akkord-Knopf.
