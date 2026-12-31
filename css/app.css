@@ -32,7 +32,8 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); }   /* nicht auch an html: sonst bleibt im Hell-Modus unter kurzen Seiten Schwarz stehen */
 /* Kein Zoom durch zwei schnelle Tipps (seit 0.1.35): Auf der Bühne zählt jeder Tipp als Tipp – zweimal „+“ ist
    zweimal schneller, zweimal Tipp-Blättern ist zweimal blättern. Scrollen und Zwei-Finger-Zoom bleiben möglich.
    Zusätzlich an allem, was man antippt, falls ein Element den Wert vom Seitenrand nicht übernimmt. */
@@ -522,6 +523,7 @@ body.stage .prep-only { display: none !important; }
    kurze Wörter in der Notenleiste – sonst bricht der Kopf um und die Notenleiste hat drei Reihen */
 @media (max-width: 960px) {
   .lbl-wide { display: none; }
+  .top.songtop:not(.songrow) .sbtn { flex-basis: 15%; }   /* Bühne hochkant: mehr Platz für den Titel (seit 0.1.87) */
 }
 body:not(.phone) .phone-only { display: none !important; }
 body.phone .lbl-long { display: none; }
@@ -537,6 +539,7 @@ body.phone .top .ver { display: none; }
 body.phone .songtop { gap: 6px; }
 body.phone .songtop .sbtn { flex: 0 0 auto; min-width: 44px; padding: 6px 10px; justify-content: center; }
 body.phone .songtop .sbtn .nt { display: none; }
+body.phone .songtop .sbtn.dup { display: none; }   /* Platz für Nummer und Titel (seit 0.1.87) */
 body.phone .songtop .stitle { font-size: var(--fs5); padding: 4px 2px; }
 body.phone .modesw { padding: 2px; gap: 0; }
 body.phone .top nav a.on { font-weight: 400; }   /* fett wäre breiter */
@@ -935,6 +938,11 @@ main > .sheetbar:first-child { margin-top: -8px; }
 body.phone .nordline.inbar { display: none; }
 body.phone .nordline .slot { font-size: var(--fs4); padding: 7px 8px; }
 body.phone .infoline .btn { padding: 6px 12px; }
+/* Handy (seit 0.1.87): Platz und Angaben in einer Reihe, damit das Blatt weiter oben beginnt; ein eigener Programmname bekommt seine Reihe */
+body.phone .infoline { flex-wrap: wrap; }
+body.phone .infoline .nordline { flex: 1 0 100%; }
+body.phone .infoline .nordline.same { flex: none; gap: 4px; padding: 0; }
+body.phone .infoline .nordline.same .np { display: none; }
 
 /* ---------- Song auf der Bühne (seit 0.1.83) ---------- */
 body.stage .nordline { cursor: default; }
@@ -1044,3 +1052,43 @@ body.phone .pg-cell { min-height: 52px; font-size: var(--fs2); padding: 6px; }
 .spellgrid .spellrow { gap: 6px; align-items: center; flex-wrap: nowrap; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: var(--r3); }
 .spellgrid .spellrow .or { font-size: var(--fs1); color: var(--muted); }
 .spellgrid .chip .muted { font-weight: 400; }
+
+/* ---------- Ruhigere Leiste (seit 0.1.87) ---------- */
+/* Tonart geschützt: − und + erst nach einem Tipp auf die Tonart */
+.trgrp.locked:not(.keyopen) #trDown, .trgrp.locked:not(.keyopen) #trUp { display: none; }
+.sheetbar .trgrp #keyBtn { padding: 0 10px; min-width: 58px; font-size: var(--fs2); font-weight: 400; line-height: 1.35; }
+.trgrp.keyopen { box-shadow: 0 0 0 2px var(--chord); }
+body.phone .sheetbar .trgrp #keyBtn { padding: 0 6px; min-width: 50px; font-size: var(--fs1); }
+/* Handy: Schriftgröße und Scroll-Tempo erst nach Tipp auf den Regler-Knopf */
+body.phone .sheetbar.compact .fsgrp, body.phone .sheetbar.compact #asDown, body.phone .sheetbar.compact #asUp { display: none; }
+body.phone .sheetbar .nextbtn { flex-basis: 80px; }
+.sheetbar .barmore { flex: none; min-width: 44px; padding: 8px; background: var(--bg2); color: var(--muted); }
+.sheetbar .barmore.on { background: var(--bg3); color: var(--text); }
+body.phone.stage .soundlines > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.phone.stage .soundlines.open > div { white-space: normal; }
+/* Nummern-Sprung: Nummer neben dem Titel, Ziffernreihe unter der Kopfleiste */
+.jumpbtn { flex: none; min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; background: none; cursor: pointer; font-size: var(--fs6); line-height: 1; }
+.jumpbtn .sno { margin: 0; vertical-align: middle; padding: 5px 7px; }
+.jumpbtn.on .sno { border-color: var(--text); }
+body.phone .jumpbtn { min-width: 38px; padding: 0; font-size: var(--fs5); }
+.jumpbar { position: absolute; left: 0; right: 0; top: 100%; z-index: 25; padding: 12px 16px; background: var(--bg2); border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(0, 0, 0, .4); }
+.jhit { min-height: 52px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; text-align: center; }
+.jgo { min-height: 52px; max-width: 100%; font-size: var(--fs4); gap: 12px; }
+.jgo .jt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jno { font-family: var(--disp); font-size: var(--fs5); font-weight: 600; }
+.jkeys { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; max-width: 980px; margin: 0 auto; }
+.jkeys button { min-width: 0; min-height: 56px; border: 0; border-radius: var(--r2); background: var(--bg3); cursor: pointer; font-size: var(--fs5); font-weight: 600; }
+body.phone .jkeys { grid-template-columns: repeat(6, 1fr); }
+
+/* ---------- Aufklappbare Gruppen (seit 0.1.87): Einstellungen, Song bearbeiten ---------- */
+.fold { border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--headh, 64px) + 8px); }
+.fold > summary { list-style: none; display: flex; align-items: center; gap: 14px; min-height: 58px; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h2 { flex: none; max-width: 70%; margin: 0; }
+.fold > summary .finfo { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--fs2); }
+.fold > summary > .ic { color: var(--muted); }
+.fold[open] > summary > .ic { transform: rotate(180deg); }
+.fold > .fbody { padding: 2px 0 18px; }
+.f .slothint { display: block; margin: 4px 0 0; color: var(--chord); }
+.f .slothint[hidden] { display: none; }
+.card + .fold { margin-top: 14px; }

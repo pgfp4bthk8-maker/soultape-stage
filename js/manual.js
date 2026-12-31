@@ -79,20 +79,22 @@ export const MANUAL = [
 <h3>Oben</h3>
 <ul>
   <li><b>${I.left} Titel ${I.right}</b> – zum vorigen und nächsten Song (in Reihenfolge der Setliste, wenn du aus einer Setliste kommst). ${I.pause} am Weiter-Knopf heißt: danach kommt eine Pause.
-    Kommst du aus einer Setliste, steht unter dem Titel z. B. „Sommerfest · Set 1 · 4/18“ (Name der Setliste, Set, Song 4 von 18), und oben im Menü ist „Setlisten“ hinterlegt. Fehlt diese Zeile, blätterst du durch die Songliste (alphabetisch). Ein Tipp auf den Titel führt zurück zur Liste.</li>
+    Kommst du aus einer Setliste, steht unter dem Titel z. B. „Sommerfest · Set 1 · 4/18“ (Name der Setliste, Set, Song 4 von 18), und oben im Menü ist „Setlisten“ hinterlegt. Fehlt diese Zeile, blätterst du durch die Songliste (alphabetisch). Ein Tipp auf den Titel führt zurück zur Liste. Am Handy ersetzt der große Knopf mit dem nächsten Song darunter das ${I.right} oben.</li>
+  <li><b>Nummer neben dem Titel</b> – öffnet eine Ziffernreihe: Songnummer tippen, dann den angezeigten Song antippen. Das geht auch auf der Bühne. Steht der Song in der laufenden Setliste, geht es von dort weiter. Steht er nicht darin, zeigt die Zeile unter dem Titel „Einschub“, und ${I.right} führt danach zum nächsten Song der Setliste. Ein Tipp daneben schließt die Ziffernreihe.</li>
   <li><b>Striche unter dem Titel</b> (nur aus einer Setliste): ein Strich pro Song, der helle ist der aktuelle. Eine Lücke ist eine Pause.</li>
   <li>Unter der Leiste stehen in einer Zeile Interpret, Dauer, Tempo, Stimmung und wer singt. In der Vorbereitung führt rechts <b>„Song bearbeiten ${I.right}“</b> (am Handy „Bearbeiten“) zum Formular mit allen Angaben.</li>
   <li>Je nach Rolle siehst du außerdem „Mein Sound“ oder den Wing-Snapshot.</li>
-  <li><b>Nord-Programm</b> (nur mit Nord-Anzeige): Speicherplatz und Programmname stehen links in der Leiste und bleiben beim Scrollen sichtbar, am Handy stehen sie unter der Leiste. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. In der Vorbereitung klappt ein <b>Tipp darauf</b> die Sounds und die Anleitung auf. Auf der Bühne stehen die Sounds mit ihren Tipps direkt unter der Leiste.</li>
+  <li><b>Nord-Programm</b> (nur mit Nord-Anzeige): Der Speicherplatz steht links in der Leiste und bleibt beim Scrollen sichtbar, am Handy steht er unter der Leiste. Der Programmname steht nur dabei, wenn er anders heißt als der Song. Rot gefüllt = auf dem Nord gespeichert, nur Umriss = noch nicht. In der Vorbereitung klappt ein <b>Tipp darauf</b> die Sounds und die Anleitung auf. Auf der Bühne stehen die Sounds mit ihren Tipps direkt unter der Leiste; am Handy zeigt ein Tipp darauf den ganzen Text.</li>
   <li><b>Hörbeispiel</b> (nur Vorbereitung): Hinter „${I.more}“ öffnet z. B. „${I.phones} Spotify“ die Aufnahme, nach der ihr spielt. Ohne Link bietet die App dort eine Suche an.</li>
   <li>Hinweise auf <b>Umbau</b> oder <b>Besetzung</b>, wenn sich gegenüber dem vorigen Song etwas ändert.</li>
 </ul>
 <h3>Die Leiste über dem Blatt</h3>
 <ul>
-  <li><b>Transponieren − / +</b> – in Halbtönen. In der Mitte steht die klingende Tonart; bei 0 steht „Tonart“. Die Einstellung merkt sich die App pro Song.</li>
+  <li><b>Transponieren − / +</b> – in Halbtönen. In der Mitte steht die klingende Tonart; bei 0 steht „Tonart“. Die Einstellung merkt sich die App pro Song. <b>Auf der Bühne und am Handy</b> steht nur die Tonart da: Tippe sie an, dann erscheinen − und + für ein paar Sekunden. So verstellt sich beim Spielen nichts aus Versehen.</li>
   <li><b>${I.note} Startton</b> – spielt den Grundton der Tonart, zum Einsingen oder Einstimmen. Erscheint, sobald beim Song eine Tonart eingetragen ist.</li>
   <li><b>A− / A+</b> – Schriftgröße des Blatts (gilt für alle Songs auf diesem Gerät).</li>
   <li><b>Scrollen − ${I.play} +</b> – automatisches Scrollen (siehe unten).</li>
+  <li><b>${I.sliders}</b> – nur am Handy: blendet Schriftgröße und Scroll-Tempo (− / +) ein und aus.</li>
   <li><b>${I.metro}</b> – Metronom ein/aus, wenn ein Tempo eingetragen ist. „${I.metro} Tempo fehlt“ führt zum Eintragen.</li>
   <li><b>${I.edit} Im Blatt ändern</b> – nur in der Vorbereitung (Kapitel „Leadsheets“). Am Handy steht nur das Zeichen.</li>
   <li><b>${I.more}</b> – nur in der Vorbereitung: Hörbeispiel, „${I.order} Zeilen ordnen“, „${I.clip} Aus Zwischenablage“ und die <b>Fassungen</b> des Blatts. Ein Tipp auf eine Fassung zeigt sie an; der Haken steht bei der aktiven.</li>
@@ -176,17 +178,19 @@ export const MANUAL = [
   {
     id: 'bearbeiten', title: 'Song bearbeiten',
     html: `
-<p>Im Song oben <b>„${I.edit} Bearbeiten“</b> (nur Vorbereitung). Alles wird beim Tippen gespeichert; „${I.check} Fertig“ führt zurück.</p>
+<p>Im Song rechts <b>„Song bearbeiten ${I.right}“</b> (nur Vorbereitung). Alles wird gleich gespeichert; „${I.check} Fertig“ führt zurück. Oben stehen die Eckdaten, alles Weitere steckt in <b>Gruppen zum Aufklappen</b>. Rechts in jeder Zeile siehst du, was schon eingetragen ist.</p>
 <h3>Eckdaten</h3>
-<p>Titel, Interpret, Tonart (z. B. Am, F#, H), <b>Songnummer</b> (zum Zurufen), Dauer (mm:ss), Tempo (BPM = Schläge pro Minute), Taktart, Stimmung, Lead-Gesang, Chor / zweite Stimme, Wing-Snapshot, Schlagworte, Notizen und <b>Hörbeispiel</b>. Für den Link in der Musik-App: Teilen → „Link kopieren“, dann hier einfügen.</p>
+<p>Titel, Interpret, Tonart (z. B. Am, F#, H), <b>Songnummer</b> (zum Zurufen), Dauer (mm:ss), Tempo (BPM = Schläge pro Minute), Taktart, Stimmung, Lead-Gesang und Chor / zweite Stimme. In der Gruppe <b>„Schlagworte, Notizen, Hörbeispiel“</b> steht auch der Wing-Snapshot (mit Wing-Anzeige oben bei den Eckdaten). Für den Link eines Hörbeispiels in der Musik-App: Teilen → „Link kopieren“, dann hier einfügen.</p>
 <p>Diese gemeinsamen Angaben gehen im <b>Band-Paket</b> an alle. Stimmung (1 Ballade · 2 ruhig · 3 mittel · 4 flott · 5 Vollgas) und Lead-Gesang nutzt die Setliste für Hinweise und die Stimmungskurve.</p>
+<h3>Nord-Programm</h3>
+<p>Programmname, Speicherplatz (z. B. „M 23“), ob es gespeichert und die Lautstärke abgeglichen ist. Steht der Platz schon bei einem anderen Song, erscheint darunter ein Hinweis. Er verbietet nichts: Zwei Songs dürfen sich einen Sound teilen.</p>
 <h3>Ablauf</h3>
 <p>Eine Tabelle: welcher Abschnitt, wer singt, Solo, Effekte. In der Song-Ansicht erscheint das als kleine Schilder an den passenden Abschnitten – in jedem Blatt, auch wenn die Abschnitte dort etwas anders heißen („Strophe 2“ passt zu „Verse 2“). „Abschnitte aus dem Blatt übernehmen“ füllt die Tabelle vor.</p>
 <h3>Besetzung</h3>
 <p>Nur eintragen, was bei diesem Song <b>anders</b> ist als die Stamm-Besetzung (Einstellungen): Mit <b>„Wer spielt mit?“</b> schaltest du Musiker für diesen Song ab; darunter trägst du Wechsel ein, z. B. „Keyboard“ oder „Akustik, Drop D“. Die Setliste zeigt dann, wo zwischen zwei Songs umgebaut wird.</p>
 <h3>Weiteres</h3>
 <ul>
-  <li><b>Mein Sound</b> (Gitarre, Bass) und <b>Sounds</b> (Nord) – siehe Kapitel „Für jede Rolle“.</li>
+  <li><b>Mein Sound</b> (Gitarre, Bass) und <b>Sounds und Anleitung</b> (Nord) – siehe Kapitel „Für jede Rolle“.</li>
   <li><b>Leadsheet-Versionen</b> – siehe „Leadsheets“.</li>
   <li><b>„${I.trash} Song löschen“</b> fragt vorher nach.</li>
 </ul>`,
@@ -203,7 +207,7 @@ export const MANUAL = [
   <li>Unter <b>„Hinzufügen“</b> die Songnummer oder einen Teil des Titels tippen und <b>Enter</b> drücken – der Song kommt ans Ende. Bei einer Nummer steht genau dieser Song vorn. Das Feld leert sich, du kannst gleich die nächste Nummer tippen.</li>
   <li><b>„${I.plus} hier einfügen“</b> an einem Block oder einer Pause macht diese Stelle zum Einfügeziel: Neue Songs landen dann am Ende dieses Blocks bzw. direkt vor der Pause. „Stattdessen ans Ende der Liste“ hebt das auf.</li>
   <li><b>„+ Pause“</b> und <b>„+ Block“</b> kommen ans Ende.</li>
-  <li><b>„${I.import} Aus Setlisten-Datei übernehmen“</b> übernimmt die Reihenfolge aus einer ChordPro-Datei (z. B. einer OnSong-Setliste).</li>
+  <li><b>„${I.import} Aus Setlisten-Datei übernehmen“</b> (auf der Übersicht der Setlisten hinter „${I.more}“) übernimmt die Reihenfolge aus einer ChordPro-Datei (z. B. einer OnSong-Setliste).</li>
 </ul>
 <h3>Ordnen</h3>
 <p>Nach „${I.edit} Bearbeiten“: am Griff <b>${I.grip}</b> ziehen oder mit <b>${I.up} ${I.down}</b> verschieben, <b>${I.close}</b> entfernt einen Eintrag aus der Liste (der Song bleibt in der Songliste).</p>
@@ -293,6 +297,7 @@ export const MANUAL = [
 <ul>
   <li>Vor dem Auftritt auf <b>„Bühne“</b> umschalten (rechte Seite des Schalters oben rechts). Im Song stehen oben dann nur ${I.left} Titel ${I.right} und der Schalter.</li>
   <li>Setliste öffnen → „${I.play} Ab dem ersten Song“. Mit ${I.right} oben geht es weiter, auch über Pausen.</li>
+  <li>Ruft jemand eine <b>Nummer</b> („die 17!“): oben auf die Nummer neben dem Titel tippen, 17 eingeben, Song antippen.</li>
   <li>Am Gerät <b>„Nicht stören“</b> einschalten, damit keine Nachrichten aufpoppen. Die App selbst zeigt auf der Bühne keine Hinweise.</li>
   <li>Der Bildschirm bleibt an, solange ein Song offen ist.</li>
   <li>In der Sonne hilft der <b>Hell-Modus</b> (Einstellungen → Darstellung → Farben). „Wie das Gerät“ folgt dem Dunkelmodus des iPad – so schaltest du auch auf der Bühne über das Kontrollzentrum um.</li>
@@ -300,7 +305,7 @@ export const MANUAL = [
   <li>Im Proberaum bleibst du am besten in der <b>Vorbereitung</b>: Dann kannst du Fehler gleich mit „${I.edit} Im Blatt ändern“ korrigieren und Setlisten umstellen.</li>
 </ul>
 <h3>Handy-Ansicht</h3>
-<p>Auf dem Handy (z. B. in der Halterung am Mikrofonständer) stellt sich die App automatisch auf eine schmale Ansicht um: weniger Knöpfe, der nächste Song als großer Knopf über dem Blatt. Unter Einstellungen → Darstellung → Ansicht kannst du „Handy“ oder „Tablet“ fest einstellen.</p>`,
+<p>Auf dem Handy (z. B. in der Halterung am Mikrofonständer) stellt sich die App automatisch auf eine schmale Ansicht um: weniger Knöpfe, der nächste Song als großer Knopf über dem Blatt. Schriftgröße und Scroll-Tempo stecken hinter ${I.sliders}. Unter Einstellungen → Darstellung → Ansicht kannst du „Handy“ oder „Tablet“ fest einstellen.</p>`,
   },
   {
     id: 'rollen', title: 'Für jede Rolle',
@@ -310,7 +315,7 @@ export const MANUAL = [
   <li>Oben im Song steht der <b>Nord-Sound</b> mit Programmname und Speicherplatz (z. B. „M 23“), ob er schon auf dem Nord gespeichert ist und ob die Lautstärke abgeglichen ist.</li>
   <li><b>„Anleitung am Nord“</b> zeigt Schritt für Schritt, welche Regler du stellst. Die <b>Landkarte</b> des Bedienfelds (Orgel, Piano, Synth, Effekte, Programm) lässt den gemeinten Regler aufleuchten, mit Zugriegel-Stellung (Drawbars – die Schieberegler der Orgel) oder Display-Wert.</li>
   <li><b>„${I.book} Was ist das für ein Klang?“</b> öffnet das <b>Lexikon</b> mit Erklärungen zu Klängen wie Rhodes (E-Piano mit Glockenklang), Wurlitzer (bissigeres E-Piano), Clavinet, Orgel mit Leslie (rotierender Lautsprecher).</li>
-  <li>Mehrere <b>Sound-Teile</b> pro Song (z. B. Strophe und Refrain) legst du unter Bearbeiten → Sounds an.</li>
+  <li>Mehrere <b>Sound-Teile</b> pro Song (z. B. Strophe und Refrain) legst du unter Bearbeiten → Sounds und Anleitung an.</li>
   <li><b>Soundwechsel</b> im Blatt (Magenta-Balken) setzt du mit „${I.edit} Im Blatt ändern“.</li>
   <li>Einstellungen → <b>Mein Nord – Lautstärke</b>: feste Master-Stellung und Referenz-Sound, gegen den du jeden Song abgleichst.</li>
 </ul>
@@ -343,16 +348,17 @@ export const MANUAL = [
   {
     id: 'einstellungen', title: 'Einstellungen im Überblick',
     html: `
+<p>Jede Zeile ist eine Gruppe zum <b>Aufklappen</b>. Rechts steht kurz, was eingestellt ist. Ist die Sicherung fällig, ist ihre Gruppe schon offen.</p>
 <ul>
   <li><b>Mein Profil</b> – Name, Rollen, Anzeigen; Kurzeinweisung, Bedienungsanleitung, Fehler oder Wunsch melden.</li>
+  <li><b>Sicherung &amp; Übertragung</b> – speichern, teilen, einspielen, Zusatz im Dateinamen, alle Leadsheets als ChordPro.</li>
+  <li><b>Automatische Stände</b> – frühere Stände zurückholen.</li>
   <li><b>Mein Sound</b> – nur bei Gitarre/Bass: Instrumente und Effekte.</li>
   <li><b>Stamm-Besetzung der Band</b> – wer spielt normalerweise was (Namen oder Rollen wie „Gitarre 1“). Geht im Band-Paket mit.</li>
   <li><b>Darstellung</b> – Farben (Dunkel, Hell, Wie das Gerät), Akkord-Schreibweise (Deutsch H/B oder Englisch B/Bb), Kreuz oder b (automatisch nach Tonart oder für jede schwarze Taste fest, z. B. Fis statt Ges – gilt überall im Blatt und beim Transponieren, die Blätter selbst bleiben unverändert), Ansicht (Automatisch, Handy, Tablet), Zwei Spalten, Blättern beim Tippen, Schriftgröße.</li>
   <li><b>Metronom</b> – Anzeige, Eins hervorheben, Klick, Position der Leiste.</li>
   <li><b>Songnummern</b> – nur eine Person der Band vergibt sie.</li>
   <li><b>Mein Nord – Lautstärke</b> – nur Keyboard.</li>
-  <li><b>Sicherung &amp; Übertragung</b> – speichern, teilen, einspielen, Zusatz im Dateinamen, alle Leadsheets als ChordPro.</li>
-  <li><b>Automatische Stände</b> – frühere Stände zurückholen.</li>
   <li><b>Startdaten</b> – nur Keyboard: Start-Songs und Soundvorschläge ergänzen oder zurücksetzen.</li>
   <li><b>Als App installieren</b> – Anleitung für iPad, iPhone und Android.</li>
 </ul>
