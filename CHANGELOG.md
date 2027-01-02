@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.1.90 – 02.01.2027
+**Den Proben-Stand mit der Band abgleichen.**
+- **Kleine Datei nur für die Probe:** Setlisten → „Probe“ → „Abgleichen“ teilt Übe-Stand und Punkte der Band. Songs, Blätter und Setlisten bleiben bei den anderen, wie sie sind.
+- **Alle dürfen eintragen, nichts geht verloren:** Beim Einspielen führt die App beide Stände zusammen. Pro Stand und pro Punkt gewinnt der neuere Eintrag. Die Vorschau zeigt vorher, was sich ändert, und einzelne Songs lassen sich abwählen.
+- **Hinweis zum Zurückschicken:** Hast du Einträge, die der andere noch nicht kennt, sagt die App das.
+- **Im Band-Paket dabei:** Auch das Band-Paket enthält jetzt den Proben-Stand der Band, in der Vorschau abwählbar.
+- Was du nur für dich einträgst, und deine Stecknadeln gehen nie mit.
+- Zum Einspielen brauchen alle Version 0.1.90. Eine ältere Version lehnt den Proben-Stand ab und ändert dabei nichts.
+
 ## 0.1.89 – 02.01.2027
 **Proben-Begleiter: was sitzt, was hakt noch, was ist als Nächstes dran?**
 - **Übe-Stand pro Song:** „neu“, „üben“ oder „sitzt“, einmal für die Band und einmal nur für dich. Im Song unter „Probe“.

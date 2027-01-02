@@ -4,6 +4,7 @@ import { state, save, getSong, sortedSongs, newSong, deleteSong, addSheet, activ
   matchSong, exportBackup, importBackup, refreshSeeds, lastSaveOk,
   getList, newList, deleteList, snapshotList, restoreSnapshot,
   backupStatus, markBackupDone, BACKUP_DUE_DAYS, previousInfo, restorePrevious,
+  exportStands, songsWithStand, standChanges, standsAhead, applyStands,
   exportPackage, readPackage, packagePlan, applyPackage, listPlan, lineupPlan, techPlan, SHARED_FIELDS,
   songByNo, nextNo, setSongNo, numberAllSongs,
   checkStored, adoptStored, storageProblem, canSave, whenSaveChanges, rescueText, hasRescue, deleteRescue, startOver,
@@ -25,10 +26,10 @@ import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sec
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { PRINT_SIZES, PAPER_W, cleanPrint, printName, fitSong, tidyRows } from './print.js';
-import { STANDS, cleanReh, hasReh, rehNeed, ownToDo, openPoints, rehPlan, rehBadges, setStand, standHtml, paintStand, pinHtml, mountReh } from './rehearsal.js';
+import { STANDS, cleanReh, hasReh, rehNeed, ownToDo, openPoints, rehPlan, rehBadges, setStand, standHtml, paintStand, pinHtml, mountReh, rehChanges } from './rehearsal.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.89';
+export const APP_VERSION = '0.1.90';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -1946,7 +1947,7 @@ function openPackage(text) {
 }
 
 function viewShare() {
-  if (ui.pkg) return viewPackage();
+  if (ui.pkg) return ui.pkg.kind === 'stand' ? viewStandPackage() : viewPackage();
   const sh = ui.share || (ui.share = { sel: new Set(), sounds: false, lists: new Set() });
   for (const id of [...sh.sel]) if (!getSong(id)) sh.sel.delete(id);
   for (const id of [...sh.lists]) if (!getList(id)) sh.lists.delete(id);
@@ -1959,17 +1960,23 @@ function viewShare() {
 
     <h2>Paket einspielen</h2>
     <div class="card stack">
-      <p class="small muted" style="margin:0">Paket-Datei eines Kollegen wählen. Du siehst zuerst eine Vorschau und entscheidest, was übernommen wird.</p>
+      <p class="small muted" style="margin:0">Paket-Datei eines Kollegen wählen, auch einen Proben-Stand. Du siehst zuerst eine Vorschau und entscheidest, was übernommen wird.</p>
       <input type="file" id="pkgFile" accept=".json,application/json">
     </div>
 
     <h2>Band-Paket</h2>
     <div class="card stack">
-      <p style="margin:0">Die ganze Songliste (${plural(songs.length, 'Song', 'Songs')})${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''}${hasTech(state.settings.tech) ? ' und Technik (Kanalliste, Bühnenplan)' : ''} in einer Datei – für die ganze Band.</p>
-      <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ bleibt immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
+      <p style="margin:0">Die ganze Songliste (${plural(songs.length, 'Song', 'Songs')})${state.lists.length ? ` und ${state.lists.length === 1 ? 'die Setliste' : `alle ${state.lists.length} Setlisten`}` : ''}${state.settings.lineup?.length ? ' samt Stamm-Besetzung' : ''}${hasTech(state.settings.tech) ? ', Technik (Kanalliste, Bühnenplan)' : ''}${songsWithStand().length ? ' und Proben-Stand' : ''} in einer Datei – für die ganze Band.</p>
+      <p class="small muted" style="margin:0">Pro Song gehen die gemeinsamen Angaben mit: ${SHARED_FIELDS.map(([, label]) => label).join(', ')}${songs.some((s) => s.no) ? ', Songnummer' : ''}. „Mein Sound“ und was du in der Probe nur für dich einträgst, bleiben immer bei dir<span class="nord-only">, Nord-Sounds gehen nur mit, wenn du sie unten anhakst</span>.</p>
       <p class="small muted" style="margin:0">Die Kollegen sehen beim Einspielen, was sich bei ihnen ändert, und können einzelne Werte behalten.
         Blätter gehen nur mit, wenn du sie unten anhakst: <b id="shBandSheets"></b>.</p>
       <div class="row"><button class="btn primary" id="shBand">${I.box} Band-Paket erstellen</button>${shareBtn('shBandShare', 'x.json', 'application/json')}</div>
+    </div>
+
+    <h2>Proben-Stand</h2>
+    <div class="card stack">
+      <p style="margin:0">Nur Übe-Stand und Punkte der Band, für die Zeit zwischen den Proben. Sonst ändert sich bei den anderen nichts.</p>
+      <div class="row"><a class="btn" href="#/probe/abgleich">${I.todo} Proben-Stand abgleichen</a></div>
     </div>
 
     <h2>Paket erstellen</h2>
@@ -2067,7 +2074,9 @@ function viewPackage() {
     if (p.sheet === 'none' && !pkg.band) out.push('<span class="badge">Kein Blatt im Paket</span>');
     if (p.sounds) out.push('<span class="badge ok">Sounds werden übernommen</span>');
     if (p.fill.length) out.push(`<span class="badge ok">ergänzt: ${p.fill.map((f) => FIELD_LABEL[f]).join(', ')}</span>`);
-    if (p.nothing) out.push('<span class="badge warn">Nichts zu tun</span>');
+    const reh = pkg.takeReh ? standChanges(it).length : 0;
+    if (reh) out.push(`<span class="badge ok">Proben-Stand: ${plural(reh, 'Änderung', 'Änderungen')}</span>`);
+    if (p.nothing && !reh) out.push('<span class="badge warn">Nichts zu tun</span>');
     return out.join('');
   };
   const shown = (f, v) => esc(f === 'flow' ? flowText(v) : f === 'durationSec' ? fmtDur(v) : f === 'bpm' ? `${v} BPM` : f === 'beats' ? `${v} pro Takt`
@@ -2091,6 +2100,7 @@ function viewPackage() {
   const nNew = plans.filter((p, i) => pkg.items[i].include && p.isNew).length;
   const nCheck = pkg.items.filter((it, i) => it.include && !plans[i].isNew && it.by === 'title' && it.target === it.target0).length;
   const nDiff = plans.filter((p, i) => pkg.items[i].include && p.diffs.length).length;
+  const rehRows = pkg.items.filter((it) => it.include).map((it) => ({ it, ch: standChanges(it) })).filter((x) => x.ch.length);
   const nSheets = pkg.items.filter((it) => it.song.sheet && it.song.sheet.text).length;
   const listPlanText = (pl) => {
     const p = listPlan(pkg, pl);
@@ -2125,7 +2135,11 @@ function viewPackage() {
     ${tp === 'new' || tp === 'differs' ? `<h2>Technik</h2>
       <label class="row card" style="flex-wrap:nowrap"><input type="checkbox" id="pkTech" ${pkg.takeTech ? 'checked' : ''} style="width:22px;height:22px;flex:none">
         <span>Kanalliste und Bühnenplan übernehmen: <b>${esc(techText(pkg.tech))}</b>${tp === 'differs' ? `<br><span class="muted small">Bei dir bisher: ${esc(techText(state.settings.tech))} – wird ersetzt</span>` : ''}</span></label>` : ''}
-    ${pkg.items.length && pkg.lists.length ? '<h2>Songs</h2>' : ''}
+    ${rehRows.length ? `<h2>Proben-Stand</h2>
+      <div class="card stack"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="pkReh" ${pkg.takeReh ? 'checked' : ''} style="width:22px;height:22px;flex:none">
+        <span>Übernehmen: <b>${plural(rehRows.length, 'Song', 'Songs')} mit neueren Einträgen</b><br><span class="muted small">Was bei dir neuer ist oder nur für dich gilt, bleibt.</span></span></label>
+        <details><summary class="small muted">Änderungen ansehen</summary>${rehRows.map(({ it, ch }) => `<div class="rehrow"><b>${esc(it.song.title)}</b>${rehChanges(ch)}</div>`).join('')}</details></div>` : ''}
+    ${pkg.items.length && (pkg.lists.length || rehRows.length) ? '<h2>Songs</h2>' : ''}
     ${pkg.items.length > 1 ? `<div class="row small">
       ${nNew ? `<span class="badge ok">${nNew} neu</span>` : ''}
       ${nCheck ? `<span class="badge warn">${nCheck} über den Titel zugeordnet – bitte prüfen</span>` : ''}
@@ -2134,7 +2148,7 @@ function viewPackage() {
     ${pkg.sounds ? `<label class="row card" style="flex-wrap:nowrap"><input type="checkbox" id="pkSounds" ${ui.pkgSounds ? 'checked' : ''} style="width:22px;height:22px;flex:none">
       <span>Sounds aus dem Paket übernehmen <span class="muted small">(nur bei Songs, die bei dir noch keinen Sound haben)</span></span></label>` : ''}
     <div class="stack">${pkg.items.map((it, i) => (quiet(it, i) ? '' : card(it, i))).join('')}
-      ${quietOnes.length ? `<details class="card"><summary>${quietOnes.length} ${quietOnes.length === 1 ? 'Song' : 'Songs'} sicher erkannt, nichts zu tun</summary>
+      ${quietOnes.length ? `<details class="card"><summary>${quietOnes.length} ${quietOnes.length === 1 ? 'Song' : 'Songs'} sicher erkannt, ${rehRows.length ? 'Angaben unverändert' : 'nichts zu tun'}</summary>
         <p class="small muted">${quietOnes.map((it) => esc(it.song.title)).join(' · ')}</p></details>` : ''}
       <div class="row"><button class="btn primary" id="pkDo">${I.import} Einspielen</button><button class="btn ghost" id="pkCancel">Abbrechen</button></div>
     </div>`);
@@ -2146,6 +2160,7 @@ function viewPackage() {
   const ps = $('#pkSounds'); if (ps) ps.onchange = () => { ui.pkgSounds = ps.checked; keepY(viewPackage); };
   const pl = $('#pkLineup'); if (pl) pl.onchange = () => { pkg.takeLineup = pl.checked; };
   const ptc = $('#pkTech'); if (ptc) ptc.onchange = () => { pkg.takeTech = ptc.checked; };
+  const pr = $('#pkReh'); if (pr) pr.onchange = () => { pkg.takeReh = pr.checked; keepY(viewPackage); };
   $('#pkCancel').onclick = () => { ui.pkg = null; viewShare(); };
   $('#pkDo').onclick = () => {
     if (!readyToSave()) return;
@@ -2160,11 +2175,53 @@ function viewPackage() {
       if (r.changed) parts.push(`${r.changed} ${r.changed === 1 ? 'Song' : 'Songs'} angepasst`);
       if (r.added) parts.push(`${r.added} ${r.added === 1 ? 'Blatt' : 'Blätter'} dazugekommen`);
       if (r.soundsSet) parts.push(`${r.soundsSet}× Sounds übernommen`);
+      if (r.rehSongs) parts.push(`Proben-Stand bei ${plural(r.rehSongs, 'Song', 'Songs')} übernommen`);
       if (r.lineup) parts.push('Stamm-Besetzung übernommen');
       if (r.tech) parts.push('Kanalliste und Bühnenplan übernommen');
       toast(parts.join(', ') || 'Nichts zu tun – alles war schon vorhanden');
     }
     location.hash = r.listsNew || r.listsUpdated ? '#/listen' : '#/';
+  };
+}
+
+/** Vorschau eines Proben-Stands (seit 0.1.90): nur Übe-Stand und Punkte der Band, sonst ändert sich nichts. */
+function viewStandPackage() {
+  const pkg = ui.pkg, who = pkg.from ? esc(pkg.from) : 'dem anderen Gerät';
+  const rows = pkg.items.map((it, i) => ({ it, i, ch: standChanges(it) }));
+  const here = rows.filter((x) => x.it.target), missing = rows.filter((x) => !x.it.target);
+  const show = here.filter((x) => x.ch.length || x.it.by !== 'uid'), same = here.filter((x) => !show.includes(x));
+  const n = here.filter((x) => x.it.include).reduce((a, x) => a + x.ch.length, 0), ahead = standsAhead(pkg);
+  const pick = ({ it, i }) => `<select data-sttarget="${i}" aria-label="Zuordnen zu"><option value="">– überspringen –</option>${sortedSongs().map((s) => `<option value="${s.id}" ${s.id === it.target ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select>`;
+  shell('lists', `
+    <a class="btn ghost backlink" href="#/probe/abgleich">${I.left} Abgleichen</a>
+    <h1>Proben-Stand einspielen</h1>
+    <p class="muted">Von <b>${who}</b>${pkg.created ? ` vom ${fmtDate(pkg.created)}` : ''}. Pro Eintrag gewinnt der neuere. Alles andere, auch was nur für dich gilt, bleibt.</p>
+    ${pkg.newer ? `<div class="notice"><b>Die Datei wurde mit einer neueren Version erstellt</b> (${esc(pkg.newer)}, auf diesem Gerät läuft ${APP_VERSION}). Am besten zuerst die App aktualisieren: mit WLAN öffnen, schließen, wieder öffnen.</div>` : ''}
+    ${ahead ? `<div class="notice">Bei ${plural(ahead, 'Song', 'Songs')} hast du Einträge, die ${pkg.from ? who : 'das andere Gerät'} noch nicht hat. Teile danach deinen Stand, damit alle dasselbe sehen.</div>` : ''}
+    <div class="stack" style="margin-top:12px">
+      ${show.map((x) => `<div class="card stack">
+        <label class="row" style="flex-wrap:nowrap"><input type="checkbox" data-stinc="${x.i}" ${x.it.include ? 'checked' : ''} style="width:22px;height:22px;flex:none">
+          <span><b style="font-size:var(--fs4)">${esc(x.it.song.title)}</b> <span class="muted">${esc(x.it.song.artist || '')}</span></span></label>
+        ${x.ch.length ? rehChanges(x.ch) : '<div class="small muted">Schon auf demselben Stand</div>'}
+        ${x.it.by !== 'uid' ? `<label class="f"><span>${x.it.by === 'title' ? 'Über den Titel zugeordnet – bitte prüfen' : 'Zugeordnet zu'}</span>${pick(x)}</label>` : ''}</div>`).join('')}
+      ${show.length ? '' : `<div class="card"><b>Nichts Neues.</b> <span class="muted">Diese Einträge hast du schon.</span></div>`}
+      ${same.length && show.length ? `<details class="card"><summary>${plural(same.length, 'Song', 'Songs')} schon auf demselben Stand</summary><p class="small muted">${same.map((x) => esc(x.it.song.title)).join(' · ')}</p></details>` : ''}
+      ${missing.length ? `<details class="card"><summary>${missing.length === 1 ? '1 Song fehlt' : `${missing.length} Songs fehlen`} bei dir und ${missing.length === 1 ? 'wird' : 'werden'} übersprungen</summary>
+        <p class="small muted">Neue Songs bekommst du mit dem Band-Paket. Heißt ein Song bei dir nur anders, ordne ihn hier zu.</p>
+        <div class="stack">${missing.map((x) => `<label class="f"><span>${esc(x.it.song.title)}</span>${pick(x)}</label>`).join('')}</div></details>` : ''}
+      <div class="row"><button class="btn primary" id="stDo">${n ? `${I.import} ${plural(n, 'Eintrag', 'Einträge')} übernehmen` : `${I.check} Fertig`}</button>
+        ${n ? '<button class="btn ghost" id="stCancel">Abbrechen</button>' : ''}</div>
+    </div>`);
+  app.querySelectorAll('[data-stinc]').forEach((c) => c.onchange = () => { pkg.items[+c.dataset.stinc].include = c.checked; keepY(viewStandPackage); });
+  app.querySelectorAll('[data-sttarget]').forEach((c) => c.onchange = () => { const it = pkg.items[+c.dataset.sttarget]; it.target = c.value; it.by = ''; keepY(viewStandPackage); });
+  const leave = () => { ui.pkg = null; location.hash = '#/probe/abgleich'; };
+  if (n) $('#stCancel').onclick = leave;
+  $('#stDo').onclick = () => {
+    if (!readyToSave()) return;
+    if (n) standBefore(`Vor Proben-Stand${pkg.from ? ` von ${pkg.from}` : ''}`);
+    const r = applyStands(pkg);   // auch ohne sichtbare Änderung: Merker gelöschter Punkte kommen so mit
+    if (lastSaveOk() && r.entries) toast(`${plural(r.entries, 'Eintrag', 'Einträge')} bei ${plural(r.songs, 'Song', 'Songs')} übernommen${ahead ? '. Jetzt deinen Stand teilen' : ''}`, 3500);
+    leave();
   };
 }
 
@@ -3544,22 +3601,51 @@ function bindRescue() {
 
 // ---------- Router ----------
 // ---------- Nächste Probe (seit 0.1.89) ----------
-// Zwei Ansichten: „Vorschlag“ = Songs, die noch nicht sitzen oder offene Punkte haben, zum Abwählen → normale Probenliste;
-// „Übe-Stand“ = Stand aller Songs auf einer Seite eintragen. ui.probe merkt Auswahl und Filter für die Sitzung.
+// Drei Ansichten: „Vorschlag“ = Songs, die noch nicht sitzen oder offene Punkte haben, zum Abwählen → normale Probenliste;
+// „Übe-Stand“ = Stand aller Songs auf einer Seite eintragen; „Abgleichen“ (seit 0.1.90) = Proben-Stand teilen und einspielen. ui.probe merkt Auswahl und Filter für die Sitzung.
 function viewProbe(tab) {
   if (isStage()) { location.hash = '#/listen'; return; }   // auf der Bühne wird nichts geplant oder geändert
   const f = ui.probe || (ui.probe = { list: '', pick: {}, none: false, q: '' });
   if (f.list && !getList(f.list)) f.list = '';
-  const plan = tab !== 'stand';
+  const tabNow = ['stand', 'abgleich'].includes(tab) ? tab : '';
   const l = f.list ? getList(f.list) : null;
   const all = l ? [...new Map(songItems(l).map((it) => [it.id, getSong(it.id)])).values()] : sortedSongs();
   const scope = `<select id="pbList" aria-label="Welche Songs"><option value="">Alle Songs</option>${state.lists.map((x) => `<option value="${x.id}" ${x.id === f.list ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
   const head = `<a class="btn ghost backlink" href="#/listen">${I.left} Alle Setlisten</a>
     <div class="lhead"><div class="ltitles"><h1>Nächste Probe</h1></div>
-      <div class="modesw viewsw" role="group" aria-label="Ansicht">${[['', 'Vorschlag'], ['stand', 'Übe-Stand']].map(([k, n]) => `<a class="seg prep${plan === !k ? ' on' : ''}" href="#/probe${k ? '/' + k : ''}">${n}</a>`).join('')}</div></div>`;
+      <div class="modesw viewsw" role="group" aria-label="Ansicht">${[['', 'Vorschlag'], ['stand', 'Übe-Stand'], ['abgleich', 'Abgleichen']].map(([k, n]) => `<a class="seg prep${tabNow === k ? ' on' : ''}" href="#/probe${k ? '/' + k : ''}">${n}</a>`).join('')}</div></div>`;
   const titleHtml = (s) => `<span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${esc(s.artist)}</span>`;
 
-  if (!plan) {
+  if (tabNow === 'abgleich') {
+    const n = songsWithStand().length, me = (profile().name || '').trim();
+    shell('lists', `${head}
+      <h2>Deinen Proben-Stand teilen</h2>
+      <div class="card stack">
+        ${n ? `<p style="margin:0">Übe-Stand und Punkte der Band von <b>${plural(n, 'Song', 'Songs')}</b> in einer kleinen Datei. Sonst ändert sich bei den anderen nichts.</p>`
+    : `<p style="margin:0">Noch nichts für die Band eingetragen. <a href="#/probe/stand">Übe-Stand eintragen</a></p>`}
+        <p class="small muted" style="margin:0">Was du nur für dich eingetragen hast und deine Stecknadeln bleiben bei dir.</p>
+        ${me ? '' : '<p class="small muted" style="margin:0">Trag unter <a href="#/einstellungen">Einstellungen</a> deinen Namen ein, dann sehen die anderen, von wem der Stand ist.</p>'}
+        ${n ? `<div class="row"><button class="btn primary" id="abSave">${I.box} Proben-Stand erstellen</button>${shareBtn('abShare', 'x.json', 'application/json')}</div>` : ''}
+      </div>
+      <h2>Stand eines anderen einspielen</h2>
+      <div class="card stack">
+        <p class="small muted" style="margin:0">Datei wählen. Du siehst zuerst, was sich ändert. Pro Eintrag gewinnt der neuere.</p>
+        <input type="file" id="abFile" accept=".json,application/json" aria-label="Datei mit dem Proben-Stand">
+      </div>
+      <h2>So habt ihr alle denselben Stand</h2>
+      <ol class="muted abhow"><li>Nach der Probe schickt jeder seinen Proben-Stand an eine Person.</li><li>Sie spielt alle Dateien nacheinander ein.</li><li>Dann teilt sie ihren eigenen Stand, und die anderen spielen ihn ein.</li></ol>`);
+    const give = async (share) => {
+      const name = ['soultape-probenstand', cleanTag(me), new Date().toLocaleDateString('sv-SE')].filter(Boolean).join('-') + '.json';
+      const r = await deliver(share, name, exportStands({ from: me, made: APP_VERSION }), 'application/json');
+      if (r) toast(r === 'shared' ? 'Proben-Stand weitergegeben' : 'Proben-Stand erstellt');
+    };
+    if (n) $('#abSave').onclick = () => give(false);
+    const sb = $('#abShare'); if (sb) sb.onclick = () => give(true);
+    $('#abFile').onchange = async (e) => { const file = e.target.files[0]; if (file) { const t = await file.text(); e.target.value = ''; openPackage(t); } };
+    return;
+  }
+
+  if (tabNow === 'stand') {
     const q = f.q.toLowerCase();
     const songs = all.filter((s) => (!f.none || !cleanReh(s.reh).band.st) && (!q || hay(s).includes(q)));
     const count = () => { const n = {}; all.forEach((s) => { const k = cleanReh(s.reh).band.st; n[k] = (n[k] || 0) + 1; }); return `Band: ${[...Object.entries(STANDS).map(([k, v]) => `${n[k] || 0} ${v}`), `${n[''] || 0} ohne Stand`].join(' · ')}`; };
