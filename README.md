@@ -2,7 +2,7 @@
 
 Bühnen- und Vorbereitungs-App für die Band **SoulTape**: Leadsheets, Setlisten und Song-Ablauf für die ganze Band. Sie läuft auf iPad, Handy und PC, auch ohne Internet. Für das Keyboard (Nord Electro 7 73 HP) gibt es dazu Soundvorschläge mit Schritt-für-Schritt-Anleitung.
 
-**Version:** 0.1.90 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
+**Version:** 0.1.91 – was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die App kann
 
@@ -31,6 +31,7 @@ Bühnen- und Vorbereitungs-App für die Band **SoulTape**: Leadsheets, Setlisten
 - **Pakete** mit einzelnen Songs und Blättern, **ChordPro-Export** für OnSong.
 - Weitergeben über das Teilen-Menü von iPad und Handy (WhatsApp, Mail, AirDrop).
 - **Fehler oder Wunsch melden** direkt aus der App, ebenfalls über das Teilen-Menü.
+- **Setliste als Text** für WhatsApp, mit wählbarem Inhalt.
 - **PDF und Druck**: einzelne Leadsheets oder eine ganze Setliste als helle A4-Mappe.
 - **Bedienungsanleitung** in der App (offline), als PDF sicherbar.
 
@@ -90,6 +91,7 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne Frameworks.
 | `js/cast.js` | Stimmung, Lead-Gesang, Besetzung |
 | `js/blocks.js` | Blöcke in der Setliste |
 | `js/listen.js` | Hörbeispiele |
+| `js/listtext.js` | Setliste als Text für WhatsApp |
 | `js/tech.js` | Kanalliste und Bühnenplan |
 | `js/report.js` | Fehler oder Wunsch melden |
 | `js/manual.js` | Text der Bedienungsanleitung |

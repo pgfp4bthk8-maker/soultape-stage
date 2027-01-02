@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.91 – 02.01.2027
+**Die Setliste als WhatsApp-Text verschicken.**
+- In der Setliste hinter den drei Punkten: „Als Text teilen (WhatsApp)“. Die App macht daraus eine fertige Nachricht mit Sets, Pausen, durchgezählten Songs und Spielzeit. Gut für alle, die die App nicht haben, z. B. Veranstalter oder Aushilfen.
+- **Du bestimmst, was drinsteht:** Tonart, Spielzeit, Dauer je Song, Interpret, Lead-Gesang, Songnummer und Blöcke lassen sich einzeln an- und abschalten. Die App merkt sich deine Auswahl.
+- **Eigene Zeile davor:** z. B. „Treffpunkt 18 Uhr, Soundcheck 19 Uhr“.
+- „Teilen …“ öffnet das Teilen-Menü des Geräts, „Text kopieren“ geht überall. Die Vorschau zeigt vorher genau, was verschickt wird.
+- Behoben: Am Handy war das Menü hinter den drei Punkten in der Setliste links abgeschnitten.
+
 ## 0.1.90 – 02.01.2027
 **Den Proben-Stand mit der Band abgleichen.**
 - **Kleine Datei nur für die Probe:** Setlisten → „Probe“ → „Abgleichen“ teilt Übe-Stand und Punkte der Band. Songs, Blätter und Setlisten bleiben bei den anderen, wie sie sind.

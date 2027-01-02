@@ -870,7 +870,7 @@ body.phone .frow [data-ff=bpm] { grid-area: b; } body.phone .frow [data-ff=dur] 
 .more > summary::-webkit-details-marker { display: none; }
 .moremenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 270px; max-width: calc(100vw - 24px); padding: 6px; display: flex; flex-direction: column;
   background: var(--bg3); border: 1px solid var(--line); border-radius: var(--r3); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
-.moremenu .btn { justify-content: flex-start; gap: 10px; min-height: 48px; }
+.moremenu .btn { justify-content: flex-start; text-align: left; gap: 10px; min-height: 48px; }
 .moremenu .btn:hover { background: var(--bg2); }
 /* Feste Spalten: Tonart · Nord-Platz · Dauer */
 .songs .tt { flex: 1; min-width: 0; }
@@ -1215,3 +1215,6 @@ body.phone .pbrow .pw .lbl { display: inline; }
 .rehrow .rehch { margin-top: 4px; }
 .abhow { padding-left: 22px; line-height: 1.7; margin: 0; }
 body.phone .viewsw a.seg { padding: 7px 11px; font-size: var(--fs2); }
+/* Setliste als Text (seit 0.1.91) */
+.msgprev { padding: 14px 16px; border-radius: var(--r2); background: var(--bg2); font-size: var(--fs3); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+#ltIntro { min-height: 64px; width: 100%; font-family: inherit; font-size: var(--fs3); resize: vertical; }

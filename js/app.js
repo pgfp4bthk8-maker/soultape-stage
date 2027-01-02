@@ -25,11 +25,12 @@ import { readLine, chordAt, isTapChord, replaceChord, removeChord, insertAt, mov
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
+import { LIST_TEXT, cleanListText, listText } from './listtext.js';
 import { PRINT_SIZES, PAPER_W, cleanPrint, printName, fitSong, tidyRows } from './print.js';
 import { STANDS, cleanReh, hasReh, rehNeed, ownToDo, openPoints, rehPlan, rehBadges, setStand, standHtml, paintStand, pinHtml, mountReh, rehChanges } from './rehearsal.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.90';
+export const APP_VERSION = '0.1.91';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -152,6 +153,20 @@ async function deliver(share, name, text, type = 'text/plain') {
   }
   download(name, text, type);
   return 'saved';
+}
+/** Text in die Zwischenablage. Direkt im Klick aufrufen; ältere Browser kopieren über ein unsichtbares Feld. */
+function copyText(t, failed) {
+  const ok = () => toast('Text kopiert – jetzt z. B. in WhatsApp einfügen', 3000);
+  const old = () => {
+    const x = document.createElement('textarea');
+    x.value = t; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(x); x.focus(); x.select(); x.setSelectionRange(0, t.length);   // iOS braucht die Auswahl über setSelectionRange
+    let r = false;
+    try { r = document.execCommand('copy'); } catch (e) { r = false; }
+    x.remove();
+    if (r) ok(); else toast(failed, 3500, true);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
 }
 const shareBtn = (id, name, type) => (canShareFile(name, type) ? `<button class="btn" id="${id}" title="Über das Teilen-Menü des Geräts: AirDrop, WhatsApp, Mail, In Dateien sichern …">${I.share} Teilen …</button>` : '');
 
@@ -398,6 +413,14 @@ function colsHtml(s) {
 const rehLine = (s) => { const b = rehBadges(s.reh); return b ? `<span class="rsts prep-only">${b}</span>` : ''; };
 /** Knopf „…“ mit selten gebrauchten Aktionen (seit 0.1.81), nur in der Vorbereitung. Schließt beim Tippen daneben. */
 const moreMenu = (items) => `<details class="more prep-only"><summary class="btn" title="Weitere Aktionen" aria-label="Weitere Aktionen">${I.more}</summary><div class="moremenu">${items}</div></details>`;
+// Das Menü hängt am rechten Rand seines Knopfs. Steht der weit links (Handy), rückt es so weit nach rechts, dass nichts abgeschnitten ist
+document.addEventListener('toggle', (e) => {
+  const m = e.target.matches && e.target.matches('details.more[open]') && e.target.querySelector('.moremenu');
+  if (!m) return;
+  m.style.right = '';
+  const x = m.getBoundingClientRect().left;
+  if (x < 8) m.style.right = `${Math.floor(x - 8)}px`;
+}, true);
 document.addEventListener('pointerdown', (e) => document.querySelectorAll('details.more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
 document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('.moremenu'); if (m) m.parentElement.open = false; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.more[open]').forEach((d) => { d.open = false; }); });
@@ -2376,6 +2399,89 @@ function viewLists() {
   };
 }
 
+// ---------- Setliste als Text (seit 0.1.91) ----------
+/** Kopf und Zeilen der Liste für listText(). Sets, Überschriften und Zählung wie in viewList(). */
+function listTextData(l) {
+  const sets = setsOf(l), gig = l.kind === 'gig', n = songItems(l).length;
+  const time = (x) => (x.sec ? durText(x.sec, x.noDur, x.guess) : '');
+  const sum = (f) => sets.reduce((a, x) => a + x[f], 0);
+  const d = l.date ? new Date(l.date) : null, day = d && !isNaN(d) ? d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  const has = (t) => l.name.toLowerCase().includes(t.toLowerCase());   // „Probe 02.01.2027“ nicht noch einmal „Probe · 02.01.2027“
+  const kind = KIND[l.kind] || '';
+  const head = { name: l.name, time: time({ sec: sum('sec'), noDur: sum('noDur'), guess: sum('guess') }),
+    info: [kind && !has(kind) ? kind : '', day && !has(day) ? `${d.toLocaleDateString('de-DE', { weekday: 'short' })} ${day}` : '', plural(n, 'Song', 'Songs')].filter(Boolean) };
+  const parts = [];
+  let setNo = 0, name = '', fresh = true;
+  // Überschrift vor dem ersten Song oder Block eines Sets; ein Auftritt mit nur einem Set braucht keine
+  const setHead = () => {
+    if (!fresh) return;
+    fresh = false;
+    const x = sets[setNo++];
+    if (gig && x && (sets.length > 1 || name)) parts.push({ type: 'set', name: name || `Set ${setNo}`, n: x.songs.length, time: time(x) });
+  };
+  l.items.forEach((it, i) => {
+    if (it.type === 'break') {
+      const own = gig && it.name && !/pause/i.test(it.name);   // „Zugabe“ wird zur Überschrift statt zur Pause
+      if (!own) parts.push({ type: 'break', name: it.name });
+      name = own ? it.name : ''; fresh = true;
+      return;
+    }
+    if (it.type === 'block') {
+      let j = i + 1;
+      while (l.items[j] && l.items[j].type === 'song' && !getSong(l.items[j].id)) j++;
+      if (!l.items[j] || l.items[j].type !== 'song') return;   // leerer Block
+      setHead();
+      parts.push({ type: 'block', name: blockName(it) });
+      return;
+    }
+    const s = getSong(it.id);
+    if (!s) return;
+    setHead();
+    parts.push({ type: 'song', title: s.title, artist: s.artist, key: transposeKey(s.key, s.transpose || 0, notation()), dur: songDur(s), lead: s.lead, no: s.no });
+  });
+  return { head, parts };
+}
+function viewListText(id) {
+  const l = getList(id);
+  if (!l || isStage()) { location.hash = l ? `#/liste/${l.id}` : '#/listen'; return; }
+  const o = cleanListText(state.settings.listText), d = listTextData(l), mem = ui.listIntro || (ui.listIntro = {});
+  const songs = d.parts.filter((p) => p.type === 'song');
+  // Schalter nur anbieten, wenn es in dieser Liste etwas zu zeigen gibt
+  const there = { key: songs.some((p) => p.key), sums: !!d.head.time, dur: songs.some((p) => p.dur), artist: songs.some((p) => p.artist), lead: songs.some((p) => p.lead),
+    no: songs.some((p) => p.no), blocks: d.parts.some((p) => p.type === 'block'), bold: true };
+  const text = () => listText({ ...d.head, intro: mem[l.id] }, d.parts, o);
+  const canShare = !!navigator.share;
+  shell('lists', `<div class="pdfbar">
+    <a class="btn ghost backlink" href="#/liste/${l.id}">${I.left} Zur Setliste</a>
+    <h1>Setliste als Text</h1>
+    <div class="row">${LIST_TEXT.filter(([k]) => there[k]).map(([k, t]) => `<button type="button" class="chip${o[k] ? ' on' : ''}" data-lt="${k}" aria-pressed="${o[k]}">${t}</button>`).join('')}</div>
+    <label class="f"><span>Nachricht davor (freiwillig)</span><textarea id="ltIntro" rows="2" placeholder="z. B. Treffpunkt 18 Uhr, Soundcheck 19 Uhr"></textarea></label>
+    <div class="row">${canShare ? `<button class="btn primary" id="ltShare">${I.share} Teilen …</button>` : ''}<button class="btn${canShare ? '' : ' primary'}" id="ltCopy">${I.copy} Text kopieren</button></div>
+    <div class="msgprev" id="ltPrev" aria-label="Vorschau"></div></div>`);
+  const ta = $('#ltIntro');
+  ta.value = mem[l.id] || '';
+  // Vorschau wie in WhatsApp: *fett* und _kursiv_ sichtbar machen (erst nach esc, also kein fremdes HTML)
+  const paint = () => {
+    const t = esc(text());
+    $('#ltPrev').innerHTML = o.bold ? t.replace(/^\*([^*\n]+)\*/gm, '<b>$1</b>').replace(/^_([^_\n]+)_$/gm, '<i>$1</i>') : t;
+  };
+  paint();
+  ta.oninput = () => { mem[l.id] = ta.value; paint(); };
+  app.querySelectorAll('[data-lt]').forEach((b) => b.onclick = () => {
+    const k = b.dataset.lt;
+    o[k] = !o[k];
+    state.settings.listText = { ...o }; persist();
+    b.classList.toggle('on', o[k]); b.setAttribute('aria-pressed', o[k]);
+    paint();
+  });
+  if (canShare) $('#ltShare').onclick = () => {
+    // Direkt im Klick teilen (vorher kein await), sonst lehnt Safari ab. Ohne title: manche Apps setzen ihn sonst vor den Text
+    navigator.share({ text: text() }).then(() => toast('Setliste weitergegeben'))
+      .catch((e) => { if (!e || e.name !== 'AbortError') toast('Teilen hat nicht geklappt – nimm „Text kopieren“', 4000, true); });
+  };
+  $('#ltCopy').onclick = () => copyText(text(), 'Kopieren hat nicht geklappt – markiere den Text in der Vorschau');
+}
+
 function viewList(id) {
   const l = getList(id);
   if (!l) { location.hash = '#/listen'; return; }
@@ -2472,6 +2578,7 @@ function viewList(id) {
         <button class="btn prep-only${editing ? ' primary' : ''}" id="editList">${editing ? I.check + ' Fertig' : I.edit + ' Bearbeiten'}</button>
         ${moreMenu(`<button class="btn ghost" id="toSnap">${I.pin} Stand festhalten / zurückholen</button>
           <button class="btn ghost" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">${I.copy} Kopie anlegen</button>
+          ${n ? `<a class="btn ghost" href="#/listentext/${l.id}">${I.chat} Als Text teilen (WhatsApp)</a>` : ''}
           ${n ? `<a class="btn ghost" id="pdfList" href="#/pdf/liste/${l.id}">${I.doc} Blätter als PDF / drucken</a>` : ''}
           <button class="btn ghost danger" id="delList">${I.trash} Liste löschen</button>`)}
         ${n && !editing ? '<button class="btn live" id="startList">' + I.play + ' <span class="lbl-long">Ab dem ersten Song</span><span class="lbl-short">Start</span></button>' : ''}
@@ -3214,6 +3321,7 @@ function pageName(h) {
   if (view === 'bearbeiten') return 'Bearbeiten' + song(arg);
   if (view === 'liste') return 'Setliste' + list(arg);
   if (view === 'pdf') return 'PDF / Drucken';
+  if (view === 'listentext') return 'Setliste als Text' + list(arg);
   const names = { '': 'Songliste', listen: 'Setlisten', teilen: 'Songs teilen', import: 'Import', eintragen: 'Schnell eintragen', probe: 'Nächste Probe',
     packliste: 'Packliste', technik: 'Technik', zwischenablage: 'Blatt aus Zwischenablage', lexikon: 'Lexikon', einstellungen: 'Einstellungen' };
   return names[view || ''] || h;
@@ -3292,21 +3400,7 @@ function viewReport() {
     const m = msg();
     location.href = `mailto:?subject=${encodeURIComponent(m.title)}&body=${encodeURIComponent(m.text)}`;
   };
-  $('#rpCopy').onclick = () => {
-    if (!ready()) return;
-    const t = msg().text;
-    const ok = () => toast('Text kopiert – jetzt z. B. in WhatsApp einfügen', 3000);
-    const old = () => {   // ältere Browser: über ein unsichtbares Feld kopieren
-      const x = document.createElement('textarea');
-      x.value = t; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-      document.body.appendChild(x); x.focus(); x.select(); x.setSelectionRange(0, t.length);   // iOS braucht die Auswahl über setSelectionRange
-      let r = false;
-      try { r = document.execCommand('copy'); } catch (e) { r = false; }
-      x.remove();
-      if (r) ok(); else toast('Kopieren hat nicht geklappt – nimm „Per Mail“', 3500, true);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
-  };
+  $('#rpCopy').onclick = () => { if (ready()) copyText(msg().text, 'Kopieren hat nicht geklappt – nimm „Per Mail“'); };
   $('#rpClear').onclick = () => {
     if (ta.value.trim() && !confirm('Den Text der Meldung löschen?')) return;
     done(); ta.focus();
@@ -3872,6 +3966,7 @@ function drawRoute() {
   if (view === 'melden') return viewReport();
   if (view === 'anleitung') return viewManual();
   if (view === 'zwischenablage') return viewClip(arg);
+  if (view === 'listentext') return viewListText(arg);
   if (view === 'pdf') return viewPdf(arg, h.split('/')[3]);
   if (first && wantsStart(view)) return viewStart();
   ui.importItems = view === 'import' ? ui.importItems : null;

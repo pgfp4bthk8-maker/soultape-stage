@@ -238,6 +238,7 @@ export const MANUAL = [
 <ul>
   <li><b>„${I.pin} Stand festhalten“</b> (hinter „${I.more}“ neben dem Namen oder im Bearbeiten ganz unten) speichert die Reihenfolge von jetzt, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. „${I.eye} Ansehen“ zeigt einen Stand, „${I.undo} Zurückholen“ stellt ihn wieder her.</li>
   <li><b>„${I.copy} Kopie anlegen“</b> macht eine neue Liste mit derselben Reihenfolge – praktisch als Vorlage für den nächsten Auftritt.</li>
+  <li><b>„${I.chat} Als Text teilen (WhatsApp)“</b> (ebenfalls hinter „${I.more}“) macht aus der Liste eine Nachricht mit Sets, Songs und Spielzeit. Oben wählst du, was drinsteht, z. B. Tonart, Interpret oder Lead-Gesang, und kannst eine Zeile wie „Treffpunkt 18 Uhr“ davorsetzen. Die Empfänger brauchen die App dafür nicht. „Fett für WhatsApp“ für Mail oder Notizen abschalten, sonst stehen dort Sternchen.</li>
   <li><b>„${I.doc} Blätter als PDF / drucken“</b> macht aus allen Blättern der Liste eine Mappe, z. B. als Papier-Reserve für den Auftritt (Kapitel „Leadsheets“).</li>
   <li><b>„${I.trash} Liste löschen“</b> fragt vorher nach. Die Songs bleiben erhalten.</li>
 </ul>`,
