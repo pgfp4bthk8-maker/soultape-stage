@@ -47,6 +47,7 @@ const P = {
   block: '<rect x="3.500" y="4" width="13" height="4" rx="1"/><path d="M3.500 11.500h13M3.500 15h9"/>',
   bulb: '<path d="M7.500 13.500C6 12.500 5 11 5 8.500a5 5 0 0 1 10 0c0 2.500-1 4-2.500 5zM8 16.500h4"/>',
   phones: '<path d="M3.500 13v-3a6.500 6.500 0 0 1 13 0v3"/><rect x="3" y="11" width="3.500" height="5.500" rx="1.300"/><rect x="13.500" y="11" width="3.500" height="5.500" rx="1.300"/>',
+  todo: '<path d="m3.5 6 1.500 1.500L7.500 4.500M3.500 13.500 5 15l2.500-3M10.500 6H17M10.500 13.500H17"/>',
   alert: '<path d="M10 3 17.500 16.500h-15zM10 8v4M10 14.300v.010"/>',
 };
 /** I.name = fertiges SVG; Größe und Lage kommen aus der Klasse .ic in css/app.css. */
