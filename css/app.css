@@ -1139,3 +1139,71 @@ body.phone .jkeys { grid-template-columns: repeat(6, 1fr); }
   .paper:not(.pmeasure) .psong { padding: 0; margin: 0; }
   .paper .psong + .psong { break-before: page; }
 }
+
+/* ---------- Proben-Begleiter (seit 0.1.89): Übe-Stand, Punkte, Nächste Probe ---------- */
+.rsts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 3px; }
+.rst { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--fs1); font-weight: 600; line-height: 1.5; color: var(--muted); white-space: nowrap; }
+.rst.r-neu { color: var(--text); border-color: var(--muted); border-style: dashed; }
+.rst.r-ueben { color: var(--chord); border-color: var(--chord); }
+.rst.r-sitzt { color: var(--ok); }
+.rst.own { border-radius: var(--r1); font-weight: 400; }
+.infoline .rehbtn { display: inline-flex; align-items: center; gap: 6px; margin-right: 0; }
+.rehbtn .rst { line-height: 1.35; }
+/* Handy: Platz fürs Blatt – ohne Eintrag kein Knopf (dann über „…“), sonst nur Zeichen, Band-Stand und Zahl der Punkte */
+body.phone .rehbtn.none, body.phone .rehbtn .rst + .rst.own { display: none; }
+body.phone .rehbtn .rl:not(:nth-last-child(2)) { display: none; }
+body.phone .infoline .rehbtn { padding: 6px 4px; }
+body.phone .infoline:has(.rehbtn:not(.none)) { row-gap: 0; }
+body.phone .infoline:has(.rehbtn:not(.none)) .facts { flex: 1 0 calc(100% - 100px); }
+body.phone .infoline .rehbtn ~ .btn { margin-left: auto; }
+.rehpanel { margin: 8px 0 4px; padding: 14px 16px; }
+.rehstands { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.rehstands > div, .pbrow .pw { display: flex; align-items: center; gap: 10px; }
+.rehstands .lbl, .pbrow .lbl { color: var(--muted); font-size: var(--fs2); }
+.stand { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg); }
+.stand button { min-height: 40px; min-width: 56px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: var(--fs2); cursor: pointer; }
+.stand button.on { background: var(--bg3); color: var(--text); font-weight: 700; }
+.stand button.r-ueben.on { color: var(--chord); }
+.stand button.r-sitzt.on { color: var(--ok); }
+.points { list-style: none; margin: 8px 0 0; padding: 0; }
+.points:empty { display: none; }
+.points li { display: flex; align-items: center; gap: 6px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.points .tick { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ok); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+.points .tick::before { content: ""; position: absolute; width: 22px; height: 22px; border: 2px solid var(--muted); border-radius: var(--r1); }
+.points .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 6px 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+.points button.pt { cursor: pointer; }
+.points .pt small { color: var(--muted); font-size: var(--fs1); }
+.points input { flex: 1; min-width: 0; }
+.points .btn { flex: none; min-width: 44px; padding: 0 10px; }
+.points .pinbtn { color: var(--muted); }
+.points .pinbtn.on { color: var(--text); background: var(--bg3); }
+.donepts { margin-top: 10px; color: var(--muted); }
+.donepts summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: var(--fs2); }
+.newpt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.newpt input { flex: 1 1 240px; width: auto; min-width: 0; }
+.newpt .modesw { background: var(--bg); }
+.newpt .modesw .seg, body.phone .newpt .modesw .seg { min-height: 38px; padding: 5px 12px; font-size: var(--fs2); cursor: pointer; }
+.pinline { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 6px 12px; border-left: 3px solid var(--chord); background: var(--bg2); border-radius: var(--r1); font-size: var(--fs3); font-weight: 600; overflow-wrap: anywhere; }
+.pinline .ic { flex: none; margin-top: .15em; color: var(--chord); }
+.viewsw a.seg { text-decoration: none; display: inline-flex; align-items: center; }
+.pbrow { display: flex; align-items: center; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 56px; }
+.pbrow .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.pbrow .t { font-weight: 650; font-size: var(--fs4); }
+.pbrow .t .sno { margin-left: 8px; }
+.pbrow .a { color: var(--muted); font-size: var(--fs2); }
+.pbrow .cd { flex: none; color: var(--muted); font-size: var(--fs2); font-variant-numeric: tabular-nums; }
+.pbrow.pick { cursor: pointer; align-items: flex-start; }
+.pbrow.pick input { flex: none; width: 24px; height: 24px; margin: 3px 4px 0 2px; accent-color: var(--ok); }
+.pbrow .ppt { margin-top: 2px; padding-left: 12px; text-indent: -12px; font-size: var(--fs2); }
+.pbrow .ppt::before { content: "– "; color: var(--muted); }
+.pbrow .ppt i { color: var(--muted); }
+.pbrow .pw .lbl { display: none; }
+.pbhead { display: flex; gap: 16px; padding: 0 0 4px; }
+.pbhead span:first-child { flex: 1; }
+.pbhead span:not(:first-child) { width: 196px; }
+.pbrow .pw { width: 196px; }
+body.phone .pbhead { display: none; }
+body.phone .pbrow:not(.pick) { flex-wrap: wrap; }
+body.phone .pbrow:not(.pick) .pt { flex: 1 0 100%; }
+body.phone .pbrow .pw { width: 100%; justify-content: space-between; }
+body.phone .pbrow .pw .lbl { display: inline; }

@@ -25,9 +25,10 @@ import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sec
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
 import { PRINT_SIZES, PAPER_W, cleanPrint, printName, fitSong, tidyRows } from './print.js';
+import { STANDS, cleanReh, hasReh, rehNeed, ownToDo, openPoints, rehPlan, rehBadges, setStand, standHtml, paintStand, pinHtml, mountReh } from './rehearsal.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.88';
+export const APP_VERSION = '0.1.89';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -392,6 +393,8 @@ function colsHtml(s) {
   const dur = !s.durationSec ? '' : isGuess(s) ? `<span class="dguess" title="Geschätzt (Länge der Originalaufnahme)">${fmtDur(s.durationSec)}</span>` : fmtDur(s.durationSec);
   return `<span class="cols"><b class="ck">${key || '<i>–</i>'}</b><span class="cs nord-only">${slot}</span><span class="cd">${dur}</span></span>`;
 }
+/** Übe-Stand und offene Punkte als Zeile unter dem Titel (seit 0.1.89), nur in der Vorbereitung, leer ohne Eintrag. */
+const rehLine = (s) => { const b = rehBadges(s.reh); return b ? `<span class="rsts prep-only">${b}</span>` : ''; };
 /** Knopf „…“ mit selten gebrauchten Aktionen (seit 0.1.81), nur in der Vorbereitung. Schließt beim Tippen daneben. */
 const moreMenu = (items) => `<details class="more prep-only"><summary class="btn" title="Weitere Aktionen" aria-label="Weitere Aktionen">${I.more}</summary><div class="moremenu">${items}</div></details>`;
 document.addEventListener('pointerdown', (e) => document.querySelectorAll('details.more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
@@ -428,6 +431,10 @@ function songFilters() {
     ['nolisten', 'Ohne Hörbeispiel', (s) => !cleanListen(s.listen).length],
     ['gaps', 'Mit fehlenden Angaben', (s) => hasGap(s)],
   ];
+  // Proben-Begleiter (seit 0.1.89): erst, wenn irgendwo ein Stand oder Punkt eingetragen ist
+  if (state.songs.some((s) => hasReh(s.reh))) f.push(
+    ['reh', 'Zu proben (Band)', (s) => rehNeed(s.reh) === 'band'], ['rehown', 'Für mich zu üben', (s) => ownToDo(s.reh)],
+    ['points', 'Mit offenen Punkten', (s) => openPoints(s.reh).length > 0], ['nostand', 'Ohne Übe-Stand der Band', (s) => !cleanReh(s.reh).band.st]);
   if (shows('nord')) f.push(['nostore', 'Noch nicht auf dem Nord', (s) => !s.nordStored]);
   for (let m = 1; m <= 5; m++) if (state.songs.some((s) => cleanMood(s.mood) === m)) f.push([`mood:${m}`, `Stimmung ${m} – ${MOODS[m]}`, (s) => cleanMood(s.mood) === m]);
   const tags = [...new Set(state.songs.flatMap((s) => s.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -470,6 +477,7 @@ function viewSongs() {
       ${moreMenu(`${clipBtn('clipNew', '', 'btn ghost')}
         <a class="btn ghost" href="#/import">${I.import} Leadsheets importieren</a>
         <a class="btn ghost" href="#/eintragen" id="toFill" title="Stimmung, Gesang, Tempo, Dauer und Tonart aller Songs in einer Tabelle">${I.table} Schnell eintragen</a>
+        <a class="btn ghost" href="#/probe/stand" title="Neu, üben oder sitzt – für alle Songs auf einer Seite">${I.todo} Übe-Stand eintragen</a>
         <a class="btn ghost" href="#/teilen">${I.share} Songs teilen</a>`)}
     </div>
     <div class="row songfilter prep-only">
@@ -481,7 +489,7 @@ function viewSongs() {
     <ul class="songs">${list.map((s) => `
       <li><a href="#/song/${s.id}">
         ${anyNo ? `<div class="sno big">${s.no || ''}</div>` : ''}<div class="tt"><div class="t">${esc(s.title)}</div>
-          <div class="a">${[esc(s.artist), s.parts?.length > 1 ? `<span class="nord-only">${s.parts.length} Sounds</span>` : '', sortHint(s, by) ? `<b>${esc(sortHint(s, by))}</b>` : ''].filter(Boolean).join(' · ')}</div></div>
+          <div class="a">${[esc(s.artist), s.parts?.length > 1 ? `<span class="nord-only">${s.parts.length} Sounds</span>` : '', sortHint(s, by) ? `<b>${esc(sortHint(s, by))}</b>` : ''].filter(Boolean).join(' · ')}</div>${rehLine(s)}</div>
         ${snapBadge(s)}${colsHtml(s)}
       </a></li>`).join('')}
     </ul>
@@ -590,6 +598,8 @@ function sheetParts(s, sheet) {
     secExtra: flowM ? (i) => { const r = flowM.at.get(i); return r ? `<span class="flbad">${r.map(flowBadges).join('')}</span>` : ''; } : null };
 }
 
+const rehBtnHtml = (s) => `${I.todo}<span class="rl">Probe</span>${rehBadges(s.reh)}${ui.rehOpen ? I.up : I.down}`;
+
 function viewSong(id) {
   markField = null;
   const s = getSong(id);
@@ -670,14 +680,15 @@ function viewSong(id) {
     </div>` : '';
   const sheets = s.sheets || [];
   const songMenu = moreMenu(`${listenMenuHtml(s)}
+      <button class="btn ghost" id="rehAdd" title="Etwas notieren, das in der Probe noch hakt">${I.todo} Punkt für die Probe</button>
       ${sheet ? `<button class="btn ghost" id="tidyBtn" title="Wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">${I.order} Zeilen ordnen</button>` : ''}
       ${clipBtn('clipSheet', s.id, 'btn ghost')}
       ${sheet ? `<a class="btn ghost" id="pdfSong" href="#/pdf/song/${s.id}">${I.doc} Als PDF / drucken</a>` : ''}
       ${sheets.length ? `<div class="mhead">Fassung des Blatts</div>${sheets.map((v) => `<button class="btn ghost ver" data-ver="${esc(v.id)}" aria-pressed="${v === sheet}"><span class="vc">${v === sheet ? I.check : ''}</span><span class="vn">${esc(v.name)}</span></button>`).join('')}` : ''}`);
   const markBtn = !sheet ? '' : `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? I.check + ' Fertig' : I.edit + '<span class="lbl-long"> Im Blatt ändern</span>'}</button>`;
 
-  // Kästen: Wing, Mein Sound, Umbau – unter der Notenleiste
-  const songBoxes = `${shows('wing') ? `<div class="wingbox">
+  // Kästen: angepinnter Punkt aus der Probe, Wing, Mein Sound, Umbau – unter der Notenleiste
+  const songBoxes = `${pinHtml(s.reh)}${shows('wing') ? `<div class="wingbox">
       <div><div class="lbl">Wing-Snapshot</div><div class="snapval">${s.wingSnap ? esc(s.wingSnap) : '<span class="muted small">nicht eingetragen</span>'}</div></div>
       ${next ? `<div class="snapnext"><div class="lbl">${ctx && ctx.breakBefore ? 'Nach der Pause' : 'Danach'}</div><div><b>${next.wingSnap ? esc(next.wingSnap) : '–'}</b> <span class="muted">${esc(next.title)}</span></div></div>` : ''}
     </div>` : ''}
@@ -714,7 +725,9 @@ function viewSong(id) {
     </div>
     ${ui.mark ? '' : `${nordPanel}
     <div class="infoline">${nordBtn('phone-only')}<div class="facts"><span class="muted">${facts}</span>${traits}${!stage && sheets.length > 1 && sheet ? `<span class="muted small vname" title="Aktive Fassung – umschalten unter „…“">Fassung: ${esc(sheet.name)}</span>` : ''}</div>
+      ${stage ? '' : `<button type="button" class="btn ghost rehbtn${hasReh(s.reh) || ui.rehOpen ? '' : ' none'}" id="rehBtn" aria-expanded="${!!ui.rehOpen}" title="Übe-Stand und offene Punkte">${rehBtnHtml(s)}</button>`}
       <a class="btn ghost prep-only" href="#/bearbeiten/${s.id}"><span class="lbl-long">Song bearbeiten</span><span class="lbl-short">Bearbeiten</span> ${I.right}</a></div>
+    ${!stage && ui.rehOpen ? '<div class="card rehpanel" id="rehBox"></div>' : ''}
     ${stageSounds}
     ${songBoxes}`}
     ${!ui.mark ? '' : tapView() ? '<div class="notice small prep-only" style="margin-top:8px"><b>Akkord antippen</b>, dann einen Knopf unten (tauschen) oder ein Wort (verschieben). <b>Wort antippen</b>, dann einen Knopf: neuer Akkord. Eine Überschrift öffnet Ablauf und Text. Alles ist sofort gespeichert, dein Original bleibt erhalten.</div>' : '<div class="notice small prep-only" style="margin-top:8px">Tippe auf eine Zeile: Du kannst sie direkt ändern (z. B. einen falschen Akkord) oder davor einen Soundwechsel setzen. Ein Tipp auf einen Wechsel-Balken ändert oder entfernt ihn. Dein Original bleibt erhalten – die Änderungen landen in einer eigenen Version „Arbeitsfassung“.</div>'}
@@ -745,6 +758,18 @@ function viewSong(id) {
   app.querySelectorAll('[data-part]').forEach((b) => b.onclick = () => { ui.part = +b.dataset.part; ui.step = 0; viewSongKeepScroll(id); });
   // Nord-Knopf: auf- und zuklappen; steht das Blatt schon weiter unten, nach oben zu den Sounds gehen
   app.querySelectorAll('[data-nordopen]').forEach((b) => b.onclick = () => { ui.nordOpen = !ui.nordOpen; if (ui.nordOpen) viewSong(id); else { ui.guide = false; viewSongKeepScroll(id); } });
+  // Proben-Begleiter: Knopf klappt den Kasten auf und zu; „Punkt für die Probe“ hinter „…“ springt gleich ins Eingabefeld
+  const rb = $('#rehBtn'), rbox = $('#rehBox'), ra = $('#rehAdd');
+  if (rb) rb.onclick = () => { ui.rehOpen = !ui.rehOpen; viewSongKeepScroll(id); };
+  if (ra) ra.onclick = () => { ui.rehOpen = true; viewSong(id); const f = $('#rehBox [data-new]'); if (f) f.focus(); };
+  if (rbox) mountReh(rbox, s, { name: profile().name, mem: (ui.reh = ui.reh || {}), changed: () => {
+    persist();
+    if (!rbox.isConnected) return;   // inzwischen steht eine andere Ansicht da
+    rb.innerHTML = rehBtnHtml(s);
+    const old = document.querySelector('.pinline'), pin = pinHtml(s.reh);
+    if (old) old.remove();
+    if (pin) rbox.insertAdjacentHTML('afterend', pin);
+  } });
   // Andere Fassung wählen (nur umschalten, nichts wird verändert oder gelöscht)
   app.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => {
     if (b.dataset.ver === s.activeSheet) return;
@@ -2248,6 +2273,7 @@ function bindMissing(l) {
   const mm = $('#missMore'); if (mm) mm.onclick = () => { ui.missShow = !ui.missShow; keepY(() => viewList(l.id)); };
 }
 
+const openNewList = (kind, name, items = []) => { const l = newList(kind, name, items); ui.listEdit = l.id; location.hash = `#/liste/${l.id}`; };
 function viewLists() {
   ui.listEdit = null;
   const lists = [...state.lists].sort((a, b) => (b.date || b.created).localeCompare(a.date || a.created));
@@ -2263,7 +2289,7 @@ function viewLists() {
     <div class="row" style="margin-bottom:12px">
       <h1 style="margin:0;flex:1">Setlisten</h1>
       <button class="btn primary prep-only" id="newGig">${I.plus} Auftritt</button>
-      <button class="btn prep-only" id="newProbe">${I.plus} Probe</button>
+      <a class="btn prep-only" href="#/probe" title="Nächste Probe zusammenstellen: Die App schlägt Songs vor, die noch nicht sitzen">${I.plus} Probe</a>
       <a class="btn prep-only" href="#/packliste" title="Was du zum Auftritt mitnimmst – zum Abhaken">${I.bag} Packliste</a>
       <a class="btn prep-only" href="#/technik" title="Kanalliste und Bühnenplan für den Aufbau – geht im Band-Paket mit">${I.sliders} Technik</a>
       ${moreMenu(`<label class="btn ghost" for="listFile">${I.import} Aus Setlisten-Datei übernehmen</label>`)}
@@ -2272,9 +2298,7 @@ function viewLists() {
     </div>
     <ul class="songs">${lists.map(card).join('')}</ul>
     ${lists.length ? '' : `<p class="muted">Noch keine Liste. <span class="prep-only">Lege einen Auftritt oder eine Probenliste an – oder übernimm über die drei Punkte die Reihenfolge aus einer Setlisten-Datei (z. B. aus OnSong). Dabei werden nur Titel und Reihenfolge gelesen; die Songs müssen schon in der App sein.</span></p>`}`);
-  const mk = (kind, name) => { const l = newList(kind, name); ui.listEdit = l.id; location.hash = `#/liste/${l.id}`; };
-  $('#newGig').onclick = () => mk('gig', `Auftritt ${today()}`);
-  $('#newProbe').onclick = () => mk('probe', `Probe ${today()}`);
+  $('#newGig').onclick = () => openNewList('gig', `Auftritt ${today()}`);
   $('#listFile').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     const text = await f.text();
@@ -2377,7 +2401,7 @@ function viewList(id) {
     const sub = [s.artist ? esc(s.artist) : '', vocHtml(s, vocChanged.has(i))].filter(Boolean).join(' · ');
     // Die Hinweise sind keine .lrow: Ziehen und ▲/▼ zählen nur Songs und Pausen
     return `${hintMoved.has(i) ? '' : hintsAt(i)}<div class="lrow" data-i="${i}">${grip}<span class="no">${songNo}</span>
-      <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${sub}</span>${cp && cp.dev.length ? `<span class="cdev">${esc(castText(cp.dev))}</span>` : ''}</a>
+      <a class="lt" href="#/song/${s.id}" data-open="${i}"><span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${sub}</span>${cp && cp.dev.length ? `<span class="cdev">${esc(castText(cp.dev))}</span>` : ''}${rehLine(s)}</a>
       <span class="meta"><span class="ext">${gi ? instBadge(gi.inst) : ''}${moodHtml(s.mood) || s.bpm ? `<span class="tmp">${moodHtml(s.mood)}${s.bpm ? `<span class="bpm" title="Tempo">${s.bpm}</span>` : ''}</span>` : ''}${snapBadge(s)}</span>${colsHtml(s)}</span>${edit}</div>`;
   }).join('');
 
@@ -2834,6 +2858,7 @@ function viewIntro(arg) {
         <li><b>Automatisch scrollen:</b> „Scrollen ${I.play}“ startet, − und + machen es langsamer oder schneller${phone ? ` (am Handy hinter ${I.sliders})` : ''}. Das Tempo merkt sich die App pro Song.</li>
         <li><b>Setliste spielen:</b> Liste öffnen → „${I.play} ${phone ? 'Start' : 'Ab dem ersten Song'}“. ${phone ? `Danach führt der große Knopf über dem Blatt zum nächsten Song, ${I.left} oben zum vorigen, Pausen inklusive.` : `Danach führen ${I.left} und ${I.right} oben durch die Liste, Pausen inklusive.`}</li>
         <li><b>Setliste bauen:</b> Liste öffnen → „${I.plus} Songs hinzufügen“ oder oben „${I.edit} Bearbeiten“. Songnummer tippen und Enter drücken – der Song kommt ans Ende der Liste. Tippst du vorher an einem Block oder einer Pause auf „${I.plus} hier einfügen“, landen neue Songs direkt dort. Mit ${I.grip} ziehst du einen Song an eine andere Stelle. „${I.check} Fertig“ schließt das Bearbeiten, dann verschiebst du nichts aus Versehen.</li>
+        <li><b>Für die Probe:</b> Im Song hinter „${I.more}“ → „${I.todo} Punkt für die Probe“ notierst du, was noch hakt, und ob der Song „neu“ ist, ihr ihn „üben“ müsst oder er „sitzt“. Setlisten → „${I.plus} Probe“ schlägt daraus die nächste Probe vor.</li>
         <li><b>Hörbeispiel:</b> Im Song hinter „${I.more}“ öffnet „${I.phones} Spotify“, „YouTube“ oder „Apple Music“ genau die Aufnahme, nach der ihr spielt. Den Link trägst du unter „Song bearbeiten“ ein (in der Musik-App: Teilen → Link kopieren); er geht im Band-Paket an alle.</li>
         <li><b>Neues Blatt holen:</b> In Tabs &amp; Chords beim Stück Teilen → „Open with…“ → „Copy“. Dann in der Songliste „${I.more}“ → „${I.clip} Aus Zwischenablage“ antippen (neuer Song) oder dasselbe im Song hinter „${I.more}“, Vorschau ansehen, „${I.save} Als Fassung speichern“. Dateien, z. B. aus OnSong, gehen über „${I.import} Leadsheets importieren“.</li>
         <li><b>Bühne:</b> Der Schalter oben rechts zeigt, wo du bist: „Vorbereitung“ (am Handy „Vorb.“) oder „Bühne“ – die hinterlegte Seite gilt, ein Tipp auf die andere wechselt. Auf der Bühne fehlen Bearbeiten und Einstellungen, damit nichts aus Versehen passiert. Kannst du nichts bearbeiten, steht er vermutlich auf „Bühne“.</li>
@@ -3132,7 +3157,7 @@ function pageName(h) {
   if (view === 'bearbeiten') return 'Bearbeiten' + song(arg);
   if (view === 'liste') return 'Setliste' + list(arg);
   if (view === 'pdf') return 'PDF / Drucken';
-  const names = { '': 'Songliste', listen: 'Setlisten', teilen: 'Songs teilen', import: 'Import', eintragen: 'Schnell eintragen',
+  const names = { '': 'Songliste', listen: 'Setlisten', teilen: 'Songs teilen', import: 'Import', eintragen: 'Schnell eintragen', probe: 'Nächste Probe',
     packliste: 'Packliste', technik: 'Technik', zwischenablage: 'Blatt aus Zwischenablage', lexikon: 'Lexikon', einstellungen: 'Einstellungen' };
   return names[view || ''] || h;
 }
@@ -3458,11 +3483,11 @@ function viewSettings() {
       const text = await f.text();
       standBefore('Vor dem Einspielen einer Sicherung');
       const r = importBackup(text, {
-        askMine: () => confirm('Die Sicherung und dieses Gerät haben beide Angaben zu „Mein Sound“.\n\nOK = Es ist meine Sicherung, ihre Angaben übernehmen.\nAbbrechen = Meine Angaben von diesem Gerät behalten.'),
+        askMine: () => confirm('Die Sicherung und dieses Gerät haben beide persönliche Angaben („Mein Sound“ oder eigener Übe-Stand).\n\nOK = Es ist meine Sicherung, ihre Angaben übernehmen.\nAbbrechen = Meine Angaben von diesem Gerät behalten.'),
       });
       if (lastSaveOk()) toast((r.kept ? 'Sicherung eingespielt – bisheriger Stand beiseitegelegt' : 'Sicherung eingespielt (bisheriger Stand konnte nicht beiseitegelegt werden)')
           + (r.ownProfile ? '. Die Sicherung stammt von jemand anderem – dein Profil bleibt.' : '')
-          + (r.mineStayed ? ' „Mein Sound“ bleibt, wie es auf diesem Gerät war.' : ''), r.ownProfile || r.mineStayed ? 6000 : 2200);
+          + (r.mineStayed ? ' Deine persönlichen Angaben („Mein Sound“, eigener Übe-Stand) bleiben, wie sie auf diesem Gerät waren.' : ''), r.ownProfile || r.mineStayed ? 6000 : 2200);
       route();
     } catch (err) { toast(err.message || 'Import fehlgeschlagen', 6000, true); }
   };
@@ -3518,6 +3543,83 @@ function bindRescue() {
 }
 
 // ---------- Router ----------
+// ---------- Nächste Probe (seit 0.1.89) ----------
+// Zwei Ansichten: „Vorschlag“ = Songs, die noch nicht sitzen oder offene Punkte haben, zum Abwählen → normale Probenliste;
+// „Übe-Stand“ = Stand aller Songs auf einer Seite eintragen. ui.probe merkt Auswahl und Filter für die Sitzung.
+function viewProbe(tab) {
+  if (isStage()) { location.hash = '#/listen'; return; }   // auf der Bühne wird nichts geplant oder geändert
+  const f = ui.probe || (ui.probe = { list: '', pick: {}, none: false, q: '' });
+  if (f.list && !getList(f.list)) f.list = '';
+  const plan = tab !== 'stand';
+  const l = f.list ? getList(f.list) : null;
+  const all = l ? [...new Map(songItems(l).map((it) => [it.id, getSong(it.id)])).values()] : sortedSongs();
+  const scope = `<select id="pbList" aria-label="Welche Songs"><option value="">Alle Songs</option>${state.lists.map((x) => `<option value="${x.id}" ${x.id === f.list ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+  const head = `<a class="btn ghost backlink" href="#/listen">${I.left} Alle Setlisten</a>
+    <div class="lhead"><div class="ltitles"><h1>Nächste Probe</h1></div>
+      <div class="modesw viewsw" role="group" aria-label="Ansicht">${[['', 'Vorschlag'], ['stand', 'Übe-Stand']].map(([k, n]) => `<a class="seg prep${plan === !k ? ' on' : ''}" href="#/probe${k ? '/' + k : ''}">${n}</a>`).join('')}</div></div>`;
+  const titleHtml = (s) => `<span class="t">${esc(s.title)}${noTag(s)}</span><span class="a">${esc(s.artist)}</span>`;
+
+  if (!plan) {
+    const q = f.q.toLowerCase();
+    const songs = all.filter((s) => (!f.none || !cleanReh(s.reh).band.st) && (!q || hay(s).includes(q)));
+    const count = () => { const n = {}; all.forEach((s) => { const k = cleanReh(s.reh).band.st; n[k] = (n[k] || 0) + 1; }); return `Band: ${[...Object.entries(STANDS).map(([k, v]) => `${n[k] || 0} ${v}`), `${n[''] || 0} ohne Stand`].join(' · ')}`; };
+    shell('lists', `${head}
+      <div class="card stack fillbar"><div class="row">${scope}
+        <span class="chip ${f.none ? 'on' : ''}" id="pbNone">${f.none ? I.check + ' ' : ''}nur ohne Stand</span>
+        <input type="search" id="pbQ" placeholder="Suchen …" value="${esc(f.q)}" style="flex:1;min-width:140px"></div>
+        <div class="small muted" id="pbCount">${count()}</div></div>
+      <div class="pbhead small muted"><span>Song</span><span>Band</span><span>Nur ich</span></div>
+      <div id="pbRows">${songs.map((s) => `<div class="pbrow" data-id="${s.id}"><div class="pt">${titleHtml(s)}</div>
+        <div class="pw"><span class="lbl">Band</span>${standHtml(s.reh, 'band', 'Übe-Stand der Band')}</div>
+        <div class="pw"><span class="lbl">Nur ich</span>${standHtml(s.reh, 'own', 'Dein eigener Übe-Stand')}</div></div>`).join('') || `<p class="muted">${f.none && !q ? 'Alle Songs haben einen Stand. ' + I.check : 'Kein Song gefunden.'}</p>`}</div>`);
+    const redraw = () => keepY(() => viewProbe('stand'));
+    $('#pbList').onchange = (e) => { f.list = e.target.value; redraw(); };
+    $('#pbNone').onclick = () => { f.none = !f.none; redraw(); };
+    const qi = $('#pbQ');
+    qi.oninput = () => { f.q = qi.value; const pos = qi.selectionStart; redraw(); const n = $('#pbQ'); n.focus(); n.setSelectionRange(pos, pos); };
+    // Speichert sofort, zeichnet nicht neu: Die Zeile bleibt stehen, auch mit „nur ohne Stand“
+    app.querySelectorAll('.pbrow [data-stand]').forEach((b) => b.onclick = () => {
+      const s = getSong(b.closest('.pbrow').dataset.id), [who, st] = b.dataset.stand.split(':');
+      paintStand(b.parentElement, setStand(s, who, st, profile().name));
+      persist();
+      $('#pbCount').textContent = count();
+    });
+    return;
+  }
+
+  const p = rehPlan(all);
+  // Was die Band betrifft, ist angehakt; was nur bei dir offen ist, hakst du bei Bedarf selbst an
+  const on = (s, def) => f.pick[s.id] ?? def;
+  const chosen = () => [...p.band.filter((s) => on(s, true)), ...p.own.filter((s) => on(s, false))];
+  const sum = () => { const c = chosen(); return c.length ? `<b>${plural(c.length, 'Song', 'Songs')}</b> · ${durText(c.reduce((a, s) => a + (s.durationSec || 0), 0), c.filter((s) => !s.durationSec).length, c.filter(isGuess).length)}` : 'Kein Song ausgewählt'; };
+  const row = (s, def) => `<label class="pbrow pick"><input type="checkbox" data-pick="${s.id}" ${on(s, def) ? 'checked' : ''}>
+    <span class="pt">${titleHtml(s)}<span class="rsts">${rehBadges(s.reh)}</span>${openPoints(s.reh).map((x) => `<span class="ppt">${esc(x.text)}${x.scope === 'own' ? ' <i>(nur ich)</i>' : ''}</span>`).join('')}</span>
+    <span class="cd">${songDur(s)}</span></label>`;
+  const group = (title, songs, def) => (songs.length ? `<h2>${title}</h2>${songs.map((s) => row(s, def)).join('')}` : '');
+  const any = p.band.length || p.own.length;
+  shell('lists', `${head}
+    <div class="card stack fillbar"><div class="row">${scope}<span class="spacer" style="flex:1"></span>
+      ${any ? `<button class="btn primary" id="pbMake">${I.plus} Probenliste anlegen</button>` : ''}<button class="btn" id="pbEmpty">Leere Liste</button></div>
+      ${any ? `<div class="small" id="pbSum">${sum()}</div>` : ''}</div>
+    ${any ? group('Noch nicht fertig', p.band, true) + group('Nur bei dir offen', p.own, false)
+    : `<div class="card stack"><b>${all.some((s) => hasReh(s.reh)) ? 'Alles sitzt, es gibt keine offenen Punkte.' : 'Noch kein Übe-Stand eingetragen.'}</b>
+        <div class="muted">Hier schlägt die App Songs vor, die bei der Band auf „neu“ oder „üben“ stehen oder offene Punkte haben.</div>
+        <div><a class="btn" href="#/probe/stand">${I.todo} Übe-Stand eintragen</a></div></div>`}`);
+  $('#pbList').onchange = (e) => { f.list = e.target.value; keepY(() => viewProbe('')); };
+  $('#pbEmpty').onclick = () => openNewList('probe', `Probe ${today()}`);
+  if (!any) return;
+  const make = $('#pbMake');
+  const paint = () => { $('#pbSum').innerHTML = sum(); make.disabled = !chosen().length; };
+  app.querySelectorAll('[data-pick]').forEach((c) => c.onchange = () => { f.pick[c.dataset.pick] = c.checked; paint(); });
+  make.onclick = () => {
+    const c = chosen();
+    f.pick = {};   // nächstes Mal beginnt der Vorschlag wieder frisch
+    openNewList('probe', `Probe ${today()}`, c.map((s) => ({ type: 'song', id: s.id })));
+    ui.listEdit = null;   // die Liste ist fertig, also zum Lesen öffnen
+  };
+  paint();
+}
+
 // ---------- Schnell eintragen (seit 0.1.51) ----------
 // Alle Songs als Tabelle: Stimmung, Lead, Chor, Tempo, Dauer, Tonart direkt ausfüllen, ohne jeden Song zu öffnen.
 // Jedes Feld speichert sofort; die Tabelle wird dabei nicht neu gezeichnet (Fokus und Zeilen bleiben stehen).
@@ -3673,6 +3775,7 @@ function drawRoute() {
   if (view === 'import') return viewImport();
   if (view === 'teilen') return viewShare();
   if (view === 'eintragen') return viewFill();
+  if (view === 'probe') return viewProbe(arg);
   if (view === 'listen') return viewLists();
   if (view === 'packliste') return viewPack();
   if (view === 'technik') return viewTech();

@@ -4,6 +4,7 @@
 import { SEED_SONGS, SEED_VERSION } from './data.js';
 import { cleanFlow } from './flow.js';
 import { hasMine, hasRig } from './mine.js';
+import { hasOwnReh, mergeOwn } from './rehearsal.js';
 import { cleanCast, cleanMood } from './cast.js';
 import { cleanBlock } from './blocks.js';
 import { cleanListen } from './listen.js';
@@ -494,7 +495,7 @@ export function importBackup(text, { askMine = () => false } = {}) {
   if (!d || !validSongs(d.songs) || (Array.isArray(d.lists) && !d.lists.every((l) => isObj(l) && Array.isArray(l.items)))) throw new Error('Das ist keine gültige Sicherungsdatei.');
   // Ein Song-Paket enthält nur einzelne Songs – als Sicherung eingespielt würde es alles andere löschen
   if (d.type === 'paket') throw new Error('Das ist ein Song-Paket, keine Sicherung. Pakete spielst du unter „Songs teilen“ ein.');
-  // „Mein Sound“ ist persönlich: Es wird nur aus der eigenen Sicherung übernommen.
+  // „Mein Sound“ und der eigene Übe-Stand (song.reh.own, private Punkte; seit 0.1.89) sind persönlich: nur aus der eigenen Sicherung.
   // Hat die Sicherung nichts davon (fremd oder vor 0.1.31), bleibt, was auf dem Gerät steht.
   // Haben beide etwas und die Namen fehlen, entscheidet der Nutzer (askMine).
   const me = state.settings.profile, them = d.settings && d.settings.profile;
@@ -512,7 +513,7 @@ export function importBackup(text, { askMine = () => false } = {}) {
   const rigBefore = state.settings.rig, showBefore = state.settings.show, packBefore = state.settings.pack;
   let mineKept = 0;
   if (keepMine) {
-    if (mineThere) d.songs.forEach((s) => { delete s.mine; });   // Angaben der anderen Person
+    if (mineThere) d.songs.forEach((s) => { delete s.mine; setOwnReh(s, null); });   // Angaben der anderen Person
     mineKept = carryMine(state.songs, d.songs);
   }
   state.songs = d.songs;
@@ -548,7 +549,13 @@ export function importBackup(text, { askMine = () => false } = {}) {
 }
 
 // ---------- „Mein Sound“ beim Einspielen behalten ----------
-const mineIn = (songs, rig) => hasRig(rig) || songs.some((s) => hasMine(s.mine));
+const personal = (s) => hasMine(s.mine) || hasOwnReh(s.reh);
+const mineIn = (songs, rig) => hasRig(rig) || songs.some(personal);
+/** Übe-Stand: Band-Teil von s behalten, persönlichen Teil aus mine nehmen (null = keiner). */
+function setOwnReh(s, mine) {
+  const r = mergeOwn(s.reh, mine);
+  if (r) s.reh = r; else delete s.reh;
+}
 /**
  * Hängt die Angaben aus from an die passenden Songs in to (ID, Band-Kennung, dann genauer Titel).
  * Ein Song ohne Gegenstück kommt ganz mit, sonst wären seine Angaben weg. Rückgabe: Anzahl Songs mit Angaben.
@@ -557,7 +564,7 @@ function carryMine(from, to) {
   const keys = (s) => [s.id, s.bandId, ...(Array.isArray(s.links) ? s.links : [])].filter(Boolean);
   const names = (s) => [s.title, ...(Array.isArray(s.aliases) ? s.aliases : [])].map(norm).filter(Boolean);
   const free = new Set(to);
-  const todo = from.filter((s) => hasMine(s.mine));
+  const todo = from.filter(personal);
   const pairs = new Map();
   // Erst alle sicheren Kennungen, dann Titel – sonst schnappt ein Titel einem anderen Song sein Gegenstück weg
   for (const same of [keys, names]) {
@@ -576,7 +583,8 @@ function carryMine(from, to) {
       if (t.no && to.some((x) => x.no === t.no)) t.no = null;
       to.push(t);
     }
-    t.mine = clone(s.mine);
+    if (hasMine(s.mine)) t.mine = clone(s.mine);
+    if (hasOwnReh(s.reh)) setOwnReh(t, s.reh);
   }
   return todo.length;
 }

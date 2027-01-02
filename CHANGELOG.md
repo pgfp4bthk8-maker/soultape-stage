@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.89 – 02.01.2027
+**Proben-Begleiter: was sitzt, was hakt noch, was ist als Nächstes dran?**
+- **Übe-Stand pro Song:** „neu“, „üben“ oder „sitzt“, einmal für die Band und einmal nur für dich. Im Song unter „Probe“.
+- **Punkte zum Abhaken:** Notiere kurz, was noch hakt, z. B. „Schluss unsauber“, für die Band oder nur für dich. Erledigte Punkte bleiben nachlesbar.
+- **Ein Punkt für die Bühne:** Mit der Stecknadel steht ein Punkt pro Song auch im Bühnenmodus über dem Blatt. Alles andere bleibt dort ausgeblendet.
+- **Nächste Probe:** Setlisten → „Probe“ schlägt die Songs vor, die noch nicht sitzen oder offene Punkte haben, mit Spieldauer. Abwählen, was nicht passt, und eine Probenliste daraus machen. Eine leere Liste geht weiterhin.
+- **Alle Songs auf einmal:** Songliste → drei Punkte → „Übe-Stand eintragen“ zeigt alle Songs auf einer Seite.
+- Songliste und Setlisten zeigen den Stand in der Vorbereitung unter dem Titel. In der Songliste kannst du danach auswählen.
+- Übe-Stand und Punkte bleiben vorerst auf deinem Gerät und in deiner Sicherung. Das Teilen mit der Band kommt mit der nächsten Version.
+
 ## 0.1.88 – 02.01.2027
 **Leadsheets als PDF sichern oder drucken.**
 - **Ein Song als PDF:** im Song hinter den drei Punkten „Als PDF / drucken“. Das Blatt erscheint hell auf A4, in deiner aktiven Fassung und der eingestellten Tonart.

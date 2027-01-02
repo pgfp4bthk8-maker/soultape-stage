@@ -207,7 +207,7 @@ export const MANUAL = [
   {
     id: 'setlisten', title: 'Setlisten',
     html: `
-<p>„Setlisten“ oben in der Leiste. Es gibt <b>Auftritte</b> („${I.plus} Auftritt“) und <b>Proben</b> („${I.plus} Probe“), jeweils mit Name und Datum.</p>
+<p>„Setlisten“ oben in der Leiste. Es gibt <b>Auftritte</b> („${I.plus} Auftritt“) und <b>Proben</b> („${I.plus} Probe“, mit Vorschlag – siehe „Proben-Begleiter“), jeweils mit Name und Datum.</p>
 <h3>Lesen und Bearbeiten</h3>
 <p>Eine Liste öffnet sich zuerst nur <b>zum Lesen</b>: Antippen öffnet den Song, verschieben oder löschen lässt sich nichts. Mit <b>„${I.edit} Bearbeiten“</b> oben erscheinen Name und Datum, die Griffe und Pfeile, „Hinzufügen“ und die Stände. <b>„${I.check} Fertig“</b> blendet alles wieder aus. Gespeichert wird immer sofort. Eine neue Liste ist gleich im Bearbeiten.</p>
 <h3>Songs hinzufügen</h3>
@@ -241,6 +241,29 @@ export const MANUAL = [
   <li><b>„${I.doc} Blätter als PDF / drucken“</b> macht aus allen Blättern der Liste eine Mappe, z. B. als Papier-Reserve für den Auftritt (Kapitel „Leadsheets“).</li>
   <li><b>„${I.trash} Liste löschen“</b> fragt vorher nach. Die Songs bleiben erhalten.</li>
 </ul>`,
+  },
+  {
+    id: 'proben', title: 'Proben-Begleiter',
+    html: `
+<p>Hier haltet ihr fest, was sitzt, was noch hakt und was in der nächsten Probe dran ist. Alles nur in der <b>Vorbereitung</b>.</p>
+<h3>Übe-Stand und Punkte im Song</h3>
+<ul>
+  <li>Im Song öffnet <b>„${I.todo} Probe“</b> (unter der Notenleiste) den Kasten. Am Handy steht der Knopf dort erst, wenn etwas eingetragen ist. Sonst hinter „${I.more}“ → <b>„${I.todo} Punkt für die Probe“</b> – das springt gleich ins Eingabefeld.</li>
+  <li><b>Stand:</b> „neu“, „üben“ oder „sitzt“ – einmal für die <b>Band</b> und einmal <b>nur für dich</b>. Noch einmal antippen leert ihn.</li>
+  <li><b>Punkte:</b> kurz aufschreiben, was hakt, z. B. „Schluss unsauber“. „Band“ oder „Nur ich“ wählen, „${I.plus} Eintragen“. Ein Tipp auf den Text ändert ihn.</li>
+  <li><b>Kästchen antippen</b> = erledigt. Erledigte Punkte stehen darunter zum Nachlesen; dort lassen sie sich wieder öffnen oder mit ${I.trash} endgültig löschen.</li>
+  <li><b>${I.pin}</b> zeigt einen Punkt pro Song auch auf der <b>Bühne</b>, als Zeile über dem Blatt. Alles andere bleibt dort ausgeblendet.</li>
+</ul>
+<h3>Übe-Stand für viele Songs</h3>
+<p>Songliste → „${I.more}“ → <b>„${I.todo} Übe-Stand eintragen“</b>: alle Songs auf einer Seite, ein Tipp pro Song. Oben wählst du alle Songs oder eine Setliste, „nur ohne Stand“ zeigt die Lücken.</p>
+<h3>Nächste Probe</h3>
+<ol>
+  <li>Setlisten → <b>„${I.plus} Probe“</b>.</li>
+  <li>Die App schlägt alle Songs vor, die bei der Band auf „neu“ oder „üben“ stehen oder offene Band-Punkte haben. Was nur bei dir offen ist, steht darunter und ist nicht angehakt.</li>
+  <li>Häkchen anpassen; oben siehst du Anzahl und Spieldauer. <b>„${I.plus} Probenliste anlegen“</b> macht daraus eine normale Probenliste, die ihr wie jede Setliste umstellen könnt. „Leere Liste“ legt eine ohne Songs an.</li>
+</ol>
+<p>In der Songliste findest du offene Songs über die Auswahl „Zu proben (Band)“, „Für mich zu üben“ und „Mit offenen Punkten“.</p>
+<p><b>Gut zu wissen:</b> Übe-Stand und Punkte bleiben zurzeit auf deinem Gerät und in deiner Sicherung. In Pakete für die Band kommen sie noch nicht.</p>`,
   },
   {
     id: 'pack-technik', title: 'Packliste und Technik',
@@ -295,7 +318,7 @@ export const MANUAL = [
 <h3>Sicherung speichern</h3>
 <p>Einstellungen → Sicherung &amp; Übertragung → <b>„${I.save} Sicherung speichern“</b> oder <b>„${I.share} Teilen …“</b>. Die Datei heißt z. B. <code>soultape-backup-2026-12-05-1930-iPad.json</code>; den Zusatz („iPad“) stellst du dort ein. Lege sie am besten in iCloud Drive oder Google Drive ab – nicht nur auf dem Gerät selbst. Wohin Safari speichert, stellst du in den iPad-Einstellungen ein: Safari → Downloads.</p>
 <h3>Sicherung einspielen</h3>
-<p><b>„${I.import} Sicherung einspielen“</b> ersetzt Songs und Setlisten dieses Geräts durch die aus der Datei – so bringst du z. B. den Stand vom PC aufs iPad. Gerätebezogene Einstellungen (Schriftgröße, Ansicht, Farben …) bleiben. Ist es die Sicherung einer anderen Person, behältst du dein Profil, „Mein Sound“ und deine Packliste.</p>
+<p><b>„${I.import} Sicherung einspielen“</b> ersetzt Songs und Setlisten dieses Geräts durch die aus der Datei – so bringst du z. B. den Stand vom PC aufs iPad. Gerätebezogene Einstellungen (Schriftgröße, Ansicht, Farben …) bleiben. Ist es die Sicherung einer anderen Person, behältst du dein Profil, „Mein Sound“, deinen eigenen Übe-Stand mit privaten Punkten und deine Packliste.</p>
 <p>Vorher legt die App den bisherigen Stand beiseite. <b>„${I.undo} Diesen Stand zurückholen“</b> macht das Einspielen rückgängig.</p>
 <h3>Automatische Stände</h3>
 <p>Zusätzlich legt die App selbst Stände ab: einen pro Tag, an dem sich etwas geändert hat (die letzten 14 solcher Tage), und einen direkt vor dem Einspielen eines Pakets oder einer Sicherung. Unter Einstellungen → <b>Automatische Stände</b> holst du einen früheren Stand mit „${I.undo} Zurückholen“ zurück; der jetzige wird vorher selbst abgelegt. Auf der Bühne legt die App keine Stände an.</p>
