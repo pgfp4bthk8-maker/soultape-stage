@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.88 – 02.01.2027
+**Leadsheets als PDF sichern oder drucken.**
+- **Ein Song als PDF:** im Song hinter den drei Punkten „Als PDF / drucken“. Das Blatt erscheint hell auf A4, in deiner aktiven Fassung und der eingestellten Tonart.
+- **Eine ganze Setliste als Mappe:** in der Setliste hinter den drei Punkten „Blätter als PDF / drucken“. Vorn steht eine Übersicht mit Sets, Tonart und Dauer, danach kommt jeder Song auf einer neuen Seite in Spielreihenfolge. Gut als Papier-Reserve für den Auftritt.
+- **Schriftgröße:** „Automatisch“ bringt einen Song möglichst auf eine Seite, bei Bedarf in zwei Spalten. „Klein“, „Mittel“ und „Groß“ legen die Größe fest.
+- **Ohne Akkorde:** Für reine Textblätter lassen sich die Akkorde abschalten.
+- Gedruckt wird, was du auch in der App siehst: Ablauf, „Mein Sound“ und Nord-Platz, je nach deinen Anzeige-Schaltern.
+- Das PDF macht das Druck-Menü deines Geräts, auch ohne Internet. Auf iPad und iPhone dort auf das Teilen-Symbol tippen, dann „In Dateien sichern“.
+- Behoben: Im Hell-Modus war das Schild für den Tonabnehmer in „Mein Sound“ kaum lesbar.
+
 ## 0.1.87 – 31.12.2026
 **Ruhigere Bühne, mehr Platz am Handy, kürzere Seiten.**
 - **Tonart auf der Bühne geschützt:** Dort steht nur noch die Tonart. Erst ein Tipp darauf zeigt − und +, nach ein paar Sekunden verschwinden sie wieder. Bisher konnte ein versehentlicher Tipp den Song dauerhaft transponieren. Am Handy gilt das auch in der Vorbereitung.

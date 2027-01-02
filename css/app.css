@@ -817,9 +817,9 @@ body.phone .mantoc ol { columns: 1; }
 .manual dl.faq dt { font-weight: 700; margin-top: 12px; }
 .manual dl.faq dd { margin: 3px 0 0 0; color: var(--muted); }
 @media print {
-  @page { margin: 16mm 14mm; }
+  @page { size: A4 portrait; margin: 16mm 14mm; }
   html, body { background: #fff !important; color: #000 !important; }
-  header.top, .noprint, .storebar, .toast, .problem { display: none !important; }
+  header.top, .noprint, .stagenote, .storebar, .toast, .problem { display: none !important; }
   main { max-width: none; padding: 0 !important; margin: 0 !important; }
   .manual { max-width: none; font-size: 11pt; }
   .manual *, .manual a { color: #000 !important; background: transparent !important; }
@@ -964,7 +964,7 @@ body.phone .setprog i.gap { margin-left: 6px; }
 /* ---------- Hell-Modus (seit 0.1.59): body.light, für Open-Air in der Sonne ----------
    Gleiche Variablen, helle Werte; dazu die wenigen Stellen mit festen dunklen Farben.
    Die Nord-Landkarten (SVG) bleiben dunkel – sie zeigen das echte Gerät. */
-body.light {
+body.light, .paper {
   --chorus-bg: #f1efe9;
   --bg: #ffffff; --bg2: #f2f1ed; --bg3: #e4e2dc; --line: #c4c1b9;
   --text: #111111; --muted: #514e48;
@@ -988,7 +988,8 @@ body.light .nostore { color: #9b1c22; }
 body.light .tidycmp .sheet { border-color: rgba(0, 0, 0, .15); }
 body.light .cpchip { background: rgba(138, 75, 0, .08); border-color: rgba(138, 75, 0, .35); }
 body.light .cpchip.sec { background: rgba(179, 38, 30, .07); border-color: rgba(179, 38, 30, .35); }
-body.light .sheet .switch { border-color: #111; }
+body.light .sheet .switch, .paper .sheet .switch { border-color: #111; }
+body.light .my-pickup, .paper .my-pickup { color: #fff; }
 
 /* Zwei Spalten im Querformat (seit 0.1.59): Zeilen und Akkordpaare nicht zerreißen, Überschrift bleibt beim Abschnitt */
 .sheet.cols2 { column-count: 2; column-gap: 2.2em; column-rule: 1px solid var(--line); }
@@ -1092,3 +1093,49 @@ body.phone .jkeys { grid-template-columns: repeat(6, 1fr); }
 .f .slothint { display: block; margin: 4px 0 0; color: var(--chord); }
 .f .slothint[hidden] { display: none; }
 .card + .fold { margin-top: 14px; }
+
+/* ---------- PDF und Druck (seit 0.1.88) ----------
+   .paper = helles A4-Blatt (Farben wie body.light, auch wenn die App dunkel ist). Eine Karte pro Song; Maße in mm,
+   damit Vorschau und Druck gleich umbrechen. Eingepasst wird in js/print.js, die Vorschau ist nur per zoom verkleinert. */
+.pdfbar { margin-bottom: 16px; }
+.pdfbar h1 { margin: 0; }
+.pdfbar > * + * { margin-top: 12px !important; }
+.pdfbar .lbl { min-width: 4em; color: var(--muted); font-size: var(--fs2); }
+.pdfbar button.chip { font: inherit; font-size: var(--fs2); }
+.pdfbar summary { cursor: pointer; padding: 6px 0; }
+.paperbox { position: relative; overflow: hidden; }
+.paper { background: transparent; font-size: 11pt; line-height: 1.35; margin: 0 auto; width: 210mm; }
+.paper.pmeasure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+.paper .psong { width: 182mm; box-sizing: content-box; padding: 0; }
+.paper:not(.pmeasure) .psong { background: #fff; padding: 16mm 14mm; margin-bottom: 8mm; }
+.paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.paper .phead { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border-bottom: 1.5pt solid #111; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+.paper h2 { font-family: var(--disp); font-weight: 600; font-size: 21pt; line-height: 1.05; margin: 0; color: #111; }
+.paper .pno { color: var(--section); }
+.paper .pfacts { text-align: right; font-size: 10pt; flex: none; max-width: 55%; }
+.paper .pnord { font-size: 9.5pt; margin-bottom: 1.5mm; color: var(--muted); }
+.paper .pslot { color: #111; border: 1pt solid #111; border-radius: 3pt; padding: 0 3pt; }
+.paper .mybox { font-size: 10pt; padding: 1.5mm 2.5mm; margin: 0 0 2mm; }
+.paper .mybox .btn { display: none; }
+.paper .flowbar { font-size: 10pt; margin: 0 0 2mm; position: static; }
+.paper .sheet { padding: 0 10px; }
+/* Refrain-Rand hier als echter Rahmen: Der Schatten vom Bildschirm hinterlässt im PDF feine Querlinien */
+.paper .sheet .cb { box-shadow: none; border-left: 4px solid var(--section); padding-left: 6px; }
+/* Akkord-Kästchen ragen sonst über ihre Zeile hinaus – am Seitenende blieb davon ein Rest stehen */
+.paper .sheet .pair, .paper .sheet .chords { padding-top: .22em; }
+.paper .sheet .ln { break-inside: avoid; }
+.paper .sheet .ln.sec, .paper .sheet .ln.medley { break-after: avoid; }
+.paper .sheet .ln.copy { opacity: .75; }
+.paper .sheet .tab { overflow: hidden; }
+.paper .ptoc { columns: 2; column-gap: 10mm; }
+.paper .ptoc h3 { font-family: var(--disp); font-size: 14pt; margin: 3mm 0 1mm; break-after: avoid; color: var(--section); }
+.paper .prow { display: flex; gap: 2.5mm; padding: .8mm 0; border-bottom: .5pt solid var(--line); break-inside: avoid; }
+.paper .prow .pno { min-width: 6mm; text-align: right; }
+.paper .prow .pt { flex: 1; min-width: 0; }
+.paper .prow .pd { min-width: 9mm; text-align: right; color: var(--muted); }
+@media print {
+  .paperbox { overflow: visible; }
+  .paper { zoom: 1 !important; width: 182mm; margin: 0; }
+  .paper:not(.pmeasure) .psong { padding: 0; margin: 0; }
+  .paper .psong + .psong { break-before: page; }
+}
