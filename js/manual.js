@@ -98,6 +98,7 @@ export const MANUAL = [
   <li><b>${I.metro}</b> – Metronom ein/aus, wenn ein Tempo eingetragen ist. „${I.metro} Tempo fehlt“ führt zum Eintragen.</li>
   <li><b>${I.edit} Im Blatt ändern</b> – nur in der Vorbereitung (Kapitel „Leadsheets“). Am Handy steht nur das Zeichen.</li>
   <li><b>${I.more}</b> – nur in der Vorbereitung: Hörbeispiel, „${I.order} Zeilen ordnen“, „${I.clip} Aus Zwischenablage“ und die <b>Fassungen</b> des Blatts. Ein Tipp auf eine Fassung zeigt sie an; der Haken steht bei der aktiven.</li>
+  <li><b>${I.doc} Als PDF / drucken</b> – ebenfalls hinter „${I.more}“, siehe „PDF und Drucken“ im Kapitel „Leadsheets“.</li>
   <li><b>Sprungknöpfe</b> (Intro, Verse, Chorus …) – nur in der Vorbereitung: springen direkt zu einem Abschnitt. Gleiche Abschnitte tragen „(2)“, „(3)“.</li>
 </ul>
 <h3>Blättern</h3>
@@ -173,6 +174,14 @@ export const MANUAL = [
   <li><b>Zahl nach dem Akkord = Umkehrung:</b> „C-2“ oder „C 2“ = 2. Umkehrung, angezeigt als <b>C/G</b>; „D1“ = 1. Umkehrung = <b>D/F#</b>; „G0“ = Grundstellung.</li>
   <li><b>Ausnahme:</b> „D2“ oder „A2“ ohne Strich = Akkord mit hinzugefügter None (add2), keine Umkehrung.</li>
   <li>Andere unbekannte Kürzel bleiben blau („bitte prüfen“).</li>
+</ul>
+<h3>PDF und Drucken</h3>
+<ul>
+  <li><b>Ein Song:</b> im Song hinter „${I.more}“ → „${I.doc} Als PDF / drucken“. <b>Eine ganze Setliste</b> als Mappe: in der Setliste hinter „${I.more}“ → „${I.doc} Blätter als PDF / drucken“, mit einer Übersicht vorn und den Blättern in Spielreihenfolge.</li>
+  <li>Die Seite zeigt eine Vorschau auf hellem A4-Papier. Gedruckt wird, was du auch in der App siehst: deine aktive Fassung in der eingestellten Tonart, mit Ablauf, „Mein Sound“ und Nord-Platz, je nach deinen Anzeige-Schaltern.</li>
+  <li><b>Schrift:</b> „Automatisch“ bringt einen Song möglichst auf eine Seite, bei Bedarf in zwei Spalten. „Groß“ ist gut lesbar auf dem Notenständer, braucht aber mehr Seiten. <b>Akkorde</b> lassen sich für reine Textblätter abschalten.</li>
+  <li><b>„${I.doc} Als PDF sichern / drucken“</b> öffnet das Druck-Menü. Auf iPad und iPhone dort oben auf das Teilen-Symbol tippen, dann „In Dateien sichern“ oder verschicken. Android und PC: als Drucker „Als PDF speichern“ wählen.</li>
+  <li>Songs ohne Blatt fehlen in der Mappe; welche das sind, steht über der Vorschau.</li>
 </ul>`,
   },
   {
@@ -229,6 +238,7 @@ export const MANUAL = [
 <ul>
   <li><b>„${I.pin} Stand festhalten“</b> (hinter „${I.more}“ neben dem Namen oder im Bearbeiten ganz unten) speichert die Reihenfolge von jetzt, z. B. am Ende einer Probe. Ohne Namen wird Datum und Uhrzeit verwendet. „${I.eye} Ansehen“ zeigt einen Stand, „${I.undo} Zurückholen“ stellt ihn wieder her.</li>
   <li><b>„${I.copy} Kopie anlegen“</b> macht eine neue Liste mit derselben Reihenfolge – praktisch als Vorlage für den nächsten Auftritt.</li>
+  <li><b>„${I.doc} Blätter als PDF / drucken“</b> macht aus allen Blättern der Liste eine Mappe, z. B. als Papier-Reserve für den Auftritt (Kapitel „Leadsheets“).</li>
   <li><b>„${I.trash} Liste löschen“</b> fragt vorher nach. Die Songs bleiben erhalten.</li>
 </ul>`,
   },

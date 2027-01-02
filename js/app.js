@@ -24,9 +24,10 @@ import { readLine, chordAt, isTapChord, replaceChord, removeChord, insertAt, mov
 import { cleanFlow, matchFlow, matchRows, flowBadges, flowBarHtml, flowText, sectionKey, KIND_NAMES } from './flow.js';
 import { metroHtml, startMetro, stopMetro } from './metronome.js';
 import { startAuto, stopAuto, autoRunning, setAutoRate, setAutoSec, setAutoStop, cleanRate, stepRate, rateText, AUTO_DEFAULT_SEC } from './autoscroll.js';
+import { PRINT_SIZES, PAPER_W, cleanPrint, printName, fitSong, tidyRows } from './print.js';
 import { mountChordPad, mountLineChords, floatChordPad, cursorPadHtml, mountCursorPad, lineStart } from './chordpad.js';
 
-export const APP_VERSION = '0.1.87';
+export const APP_VERSION = '0.1.88';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -298,14 +299,7 @@ function applyLayout() {
 function tidyChordRows() {
   const sh = document.getElementById('sheet');
   if (!sh) return;
-  const pairs = [...sh.querySelectorAll('.ln.pair')];
-  sh.querySelectorAll('.nc').forEach((e) => e.classList.remove('nc'));
-  const plan = pairs.map((p) => {
-    const rows = new Map();
-    for (const k of p.children) { const t = k.offsetTop; if (!rows.has(t)) rows.set(t, []); rows.get(t).push(k); }
-    return [...rows.values()].filter((r) => !r.some((k) => k.querySelector('.ch')));
-  });
-  plan.forEach((rows) => rows.forEach((r) => r.forEach((k) => k.classList.add('nc'))));
+  tidyRows(sh);
 }
 // Zwei Spalten (seit 0.1.59, Vorbild andere Band-Apps): nur im Querformat und nur, wenn der ganze Song dann
 // unter Kopf- und Notenleiste auf einen Bildschirm passt – sonst müsste man mitten im Lied wieder nach oben.
@@ -324,7 +318,7 @@ function applyColumns() {
 }
 // Drehen oder Fenstergröße ändern: nur die Ansicht umschalten, nichts neu zeichnen (Bühne: Scroll-Position bleibt)
 let tidyT = 0;
-window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(() => { applyColumns(); tidyChordRows(); }, 150); });
+window.addEventListener('resize', () => { applyLayout(); clearTimeout(tidyT); tidyT = setTimeout(() => { applyColumns(); tidyChordRows(); zoomPaper(); }, 150); });
 
 // ---------- Rahmen ----------
 // songTop: Song-Ansicht, Zeile ◀ Titel ▶ – fest oben, verschwindet nie.
@@ -580,6 +574,22 @@ function openByNo(t, cur) {
   location.hash = `#/song/${t.id}`;
 }
 
+/** Alles rund ums Blatt (Kapo, Ablauf, „Mein Sound“) – für Song-Ansicht und PDF dieselbe Rechnung. */
+function sheetParts(s, sheet) {
+  const tr = s.transpose || 0;
+  // Kapodaster (seit 0.1.59, aus „Mein Sound“): das Blatt zeigt die Griffe (tr − capo), die Tonart-Anzeige bleibt klingend
+  const capo = shows('mine') ? cleanMine(s.mine).capo : 0;
+  // Ablauf: Schilder an den passenden Abschnitten; Zeilen ohne passenden Abschnitt zusätzlich als Leiste über dem Blatt
+  const flowM = shows('flow') && cleanFlow(s.flow).length ? matchFlow(s.flow, sheet ? sectionNames(sheet.text) : []) : null;
+  // Leiste: ganzer Ablauf, wenn im Blatt nichts passt (oder kein Blatt da ist), sonst nur die Zeilen ohne Platz
+  const flowBar = flowM && flowM.unmatched.length ? flowBarHtml(flowM.at.size ? flowM.unmatched : flowM.rows) : '';
+  // Mein Sound: Box oben, im Blatt nur die Handgriffe (auch zurück zum Standard)
+  const myPlan = shows('mine') && hasMine(s.mine) ? soundPlan(s.mine, state.settings.rig, sheet ? markerNames(sheet.text) : []) : null;
+  return { tr, capo, flowBar, myPlan,
+    markExtra: myPlan ? (i) => soundBadges(myPlan.at.get(i)) : null,
+    secExtra: flowM ? (i) => { const r = flowM.at.get(i); return r ? `<span class="flbad">${r.map(flowBadges).join('')}</span>` : ''; } : null };
+}
+
 function viewSong(id) {
   markField = null;
   const s = getSong(id);
@@ -596,17 +606,9 @@ function viewSong(id) {
   const part = s.parts?.[ui.part];
   const sheet = activeSheet(s);
   if (!sheet) ui.mark = false;
-  const tr = s.transpose || 0;
-  // Kapodaster (seit 0.1.59, aus „Mein Sound“): das Blatt zeigt die Griffe (tr − capo), die Tonart-Anzeige bleibt klingend
-  const capo = shows('mine') ? cleanMine(s.mine).capo : 0;
+  const { tr, capo, flowBar, myPlan, markExtra, secExtra } = sheetParts(s, sheet);
   const keySemi = s.key ? (parseChord(s.key) || {}).semi : undefined;
-  // Ablauf: Schilder an den passenden Abschnitten; Zeilen ohne passenden Abschnitt zusätzlich als Leiste über dem Blatt
-  const flowM = shows('flow') && cleanFlow(s.flow).length ? matchFlow(s.flow, sheet ? sectionNames(sheet.text) : []) : null;
-  // Leiste: ganzer Ablauf, wenn im Blatt nichts passt (oder kein Blatt da ist), sonst nur die Zeilen ohne Platz
-  const flowBar = flowM && flowM.unmatched.length ? flowBarHtml(flowM.at.size ? flowM.unmatched : flowM.rows) : '';
-  // Mein Sound: Box oben, im Blatt nur die Handgriffe (auch zurück zum Standard)
   const myOn = shows('mine');
-  const myPlan = myOn && hasMine(s.mine) ? soundPlan(s.mine, state.settings.rig, sheet ? markerNames(sheet.text) : []) : null;
   // Folgt die Ansicht einer Setliste: muss für den nächsten Song das Instrument gewechselt werden?
   const nextInst = myOn && ctx && next ? listInsts(ctx.list).get(ctx.nextPos) : null;
   const toInst = nextInst && nextInst.change ? nextInst.inst : null;
@@ -614,8 +616,6 @@ function viewSong(id) {
   const nextCast = ctx && next ? listCast(ctx.list).get(ctx.nextPos) : null;
   const castNext = nextCast ? castNextHtml(nextCast.changes) : '';
   const ownDev = cleanCast(s.cast);
-  const markExtra = myPlan ? (i) => soundBadges(myPlan.at.get(i)) : null;
-  const secExtra = flowM ? (i) => { const r = flowM.at.get(i); return r ? `<span class="flbad">${r.map(flowBadges).join('')}</span>` : ''; } : null;
 
   // Bühne: feste Kopfleiste mit ◀ vorheriges · Nummer + Titel · nächstes ▶ (Tippen auf den Titel = zurück zur Liste)
   const navBtn = (x, dir) => {
@@ -672,6 +672,7 @@ function viewSong(id) {
   const songMenu = moreMenu(`${listenMenuHtml(s)}
       ${sheet ? `<button class="btn ghost" id="tidyBtn" title="Wiederholte Akkordfolgen in eigene Zeilen, Leerzeile vor jedem Abschnitt">${I.order} Zeilen ordnen</button>` : ''}
       ${clipBtn('clipSheet', s.id, 'btn ghost')}
+      ${sheet ? `<a class="btn ghost" id="pdfSong" href="#/pdf/song/${s.id}">${I.doc} Als PDF / drucken</a>` : ''}
       ${sheets.length ? `<div class="mhead">Fassung des Blatts</div>${sheets.map((v) => `<button class="btn ghost ver" data-ver="${esc(v.id)}" aria-pressed="${v === sheet}"><span class="vc">${v === sheet ? I.check : ''}</span><span class="vn">${esc(v.name)}</span></button>`).join('')}` : ''}`);
   const markBtn = !sheet ? '' : `<button class="btn prep-only ${ui.mark ? 'primary' : ''}" id="markBtn" title="Im Blatt ändern">${ui.mark ? I.check + ' Fertig' : I.edit + '<span class="lbl-long"> Im Blatt ändern</span>'}</button>`;
 
@@ -2390,6 +2391,7 @@ function viewList(id) {
         <button class="btn prep-only${editing ? ' primary' : ''}" id="editList">${editing ? I.check + ' Fertig' : I.edit + ' Bearbeiten'}</button>
         ${moreMenu(`<button class="btn ghost" id="toSnap">${I.pin} Stand festhalten / zurückholen</button>
           <button class="btn ghost" id="copyList" title="Neue Liste mit derselben Reihenfolge, z. B. als Vorlage für den nächsten Auftritt">${I.copy} Kopie anlegen</button>
+          ${n ? `<a class="btn ghost" id="pdfList" href="#/pdf/liste/${l.id}">${I.doc} Blätter als PDF / drucken</a>` : ''}
           <button class="btn ghost danger" id="delList">${I.trash} Liste löschen</button>`)}
         ${n && !editing ? '<button class="btn live" id="startList">' + I.play + ' <span class="lbl-long">Ab dem ersten Song</span><span class="lbl-short">Start</span></button>' : ''}
       </div>
@@ -3021,6 +3023,93 @@ function viewManual() {
   };
 }
 
+// ---------- PDF und Druck (seit 0.1.88) ----------
+// #/pdf/song/:id oder #/pdf/liste/:id: Vorschau auf hellem A4-Papier; das PDF macht das Druck-Menü des Geräts.
+// Gedruckt wird, was die App für diese Person zeigt (Akkorde, Ablauf, „Mein Sound“, Nord) – hell und ohne Knöpfe.
+let pdfRun = 0;   // läuft hoch, sobald die Seite neu gezeichnet oder verlassen wird – ein altes Einpassen hört dann auf
+/** Vorschau auf die Bildschirmbreite verkleinern; gemessen und gedruckt wird immer in voller Größe. */
+function zoomPaper() {
+  const w = $('#paper');
+  if (w) w.style.zoom = Math.min(1, w.parentElement.clientWidth / PAPER_W);
+}
+function paperSong(s, no, chords) {
+  const sheet = activeSheet(s);
+  const { tr, capo, flowBar, myPlan, markExtra, secExtra } = sheetParts(s, sheet);
+  const dev = cleanCast(s.cast);
+  const key = transposeKey(s.key, tr, notation());
+  const facts = [key ? `Tonart <b>${esc(key)}</b>` : '', capo ? `Kapo <b>${capo}</b>${s.key ? ` (Griffe ${esc(transposeKey(s.key, tr - capo, notation()))})` : ''}` : '',
+    songDur(s), s.bpm ? `${s.bpm} BPM${s.beats && s.beats !== 4 ? ` · ${s.beats}er-Takt` : ''}` : '', shows('wing') && s.wingSnap ? `Wing <b>${esc(s.wingSnap)}</b>` : ''].filter(Boolean).join(' · ');
+  const sounds = shows('nord') ? (s.parts || []).filter((p) => p.summary).map((p) => `${s.parts.length > 1 ? `<b>${esc(p.name)}:</b> ` : ''}${esc(p.summary)}`).join(' · ') : '';
+  const nord = shows('nord') && (s.nordSlot || sounds) ? `<div class="pnord">Nord${s.nordSlot ? ` <b class="pslot">${esc(s.nordSlot)}</b>` : ''} ${sounds}</div>` : '';
+  const voc = s.lead || s.choir || dev.length ? `<div class="pvoc">${vocHtml(s)}${dev.length ? ` <span class="cdev">${esc(castText(dev))}</span>` : ''}</div>` : '';
+  return `<div class="phead"><div><h2>${no ? `<span class="pno">${no}</span> ` : ''}${esc(s.title)}</h2><div class="muted">${esc(s.artist)}</div></div><div class="pfacts">${facts}${voc}</div></div>
+    ${nord}${myPlan ? soundBoxHtml(s.mine, state.settings.rig, s.id) : ''}${myPlan ? soundBarHtml(myPlan.bar) : ''}${flowBar}
+    <div class="sheet${chords ? '' : ' nochords'}">${renderSheet(sheet.text, { steps: tr - capo, notation: notation(), key: s.key, secExtra, markExtra })}</div>`;
+}
+/** Übersicht vorn in der Mappe: Sets mit Nummer, Titel, Tonart und Dauer. Nummern wie über den Blättern. */
+function paperToc(l) {
+  let no = 0, set = 0;
+  return `<div class="phead"><div><h2>${esc(l.name)}</h2><div class="muted">${[KIND[l.kind], l.date ? new Date(l.date).toLocaleDateString('de-DE') : ''].filter(Boolean).join(' · ')}</div></div></div>
+    <div class="ptoc">${setsOf(l).map((x) => { set++; return `<div class="pset">${l.kind === 'gig' ? `<h3>${x.name && !/pause/i.test(x.name) ? esc(x.name) : `Set ${set}`}</h3>` : ''}${x.songs.map((s) => `<div class="prow"><span class="pno">${++no}</span><span class="pt">${esc(s.title)}${activeSheet(s) ? '' : ' <i class="muted">(kein Blatt)</i>'}</span><b>${esc(transposeKey(s.key, s.transpose || 0, notation()))}</b><span class="pd">${s.durationSec ? fmtDur(s.durationSec) : ''}</span></div>`).join('')}</div>`; }).join('')}</div>`;
+}
+function viewPdf(kind, id) {
+  const run = ++pdfRun;
+  const l = kind === 'liste' ? getList(id) : null, one = kind === 'song' ? getSong(id) : null;
+  if (!l && !one) { location.hash = '#/'; return; }
+  const back = l ? `#/liste/${l.id}` : `#/song/${one.id}`;
+  const o = cleanPrint(state.settings.pdf);
+  const chords = o.chords ?? shows('chords');
+  // Jeder Song nur einmal, auch wenn er zweimal in der Liste steht (die Übersicht nennt beide Stellen)
+  const seen = new Set();
+  const all = l ? setsOf(l).flatMap((x) => x.songs).map((s, i) => ({ s, no: i + 1 })) : [{ s: one, no: 0 }];
+  const jobs = all.filter(({ s }) => activeSheet(s) && !seen.has(s.id) && seen.add(s.id));
+  const missing = [...new Set(all.filter(({ s }) => !activeSheet(s)).map(({ s }) => s.title))];
+  const chip = (attr, v, on, text) => `<button type="button" class="chip${on ? ' on' : ''}" data-${attr}="${v}" aria-pressed="${!!on}">${text}</button>`;
+  shell(l ? 'lists' : 'songs', `
+    <div class="noprint stack pdfbar">
+      <div class="row"><a class="btn ghost backlink" href="${back}">${I.left} ${l ? 'Zur Setliste' : 'Zum Song'}</a><span style="flex:1"></span>
+        <button class="btn primary" id="pdfGo" disabled>${I.doc} Als PDF sichern / drucken</button></div>
+      <h1>${esc(l ? l.name : one.title)} als PDF</h1>
+      <div class="row"><span class="lbl">Schrift</span>${Object.entries(PRINT_SIZES).map(([k, t]) => chip('psize', k, k === o.size, t)).join('')}</div>
+      <div class="row"><span class="lbl">Inhalt</span>${chip('popt', 'chords', chords, 'Akkorde')}${l ? chip('popt', 'toc', o.toc, 'Übersicht vorn') : ''}</div>
+      <p class="muted small" id="pdfInfo" style="margin:0" aria-live="polite"></p>
+      ${missing.length ? `<div class="notice small">Ohne Blatt und deshalb nicht dabei: ${esc(missing.join(', '))}.</div>` : ''}
+      <details class="small muted"><summary>So kommt das PDF in „Dateien“ oder zu WhatsApp</summary><p>Der Knopf öffnet das Druck-Menü. Auf iPad und iPhone dort oben auf das Teilen-Symbol tippen, dann „In Dateien sichern“ oder verschicken. Android und PC: als Drucker „Als PDF speichern“ wählen.</p></details>
+    </div>
+    <div class="paperbox"><div class="paper" id="paper">${l && o.toc ? `<section class="psong">${paperToc(l)}</section>` : ''}</div>
+      <div class="paper pmeasure" id="measure" aria-hidden="true"></div></div>`);
+  document.title = printName(l ? l.name : [one.title, one.artist].filter(Boolean).join(' – '));
+  zoomPaper();
+  const set = (p) => { state.settings.pdf = { ...(state.settings.pdf || {}), ...p }; persist(); keepY(() => viewPdf(kind, id)); };
+  app.querySelectorAll('[data-psize]').forEach((b) => b.onclick = () => set({ size: b.dataset.psize }));
+  app.querySelectorAll('[data-popt]').forEach((b) => b.onclick = () => set(b.dataset.popt === 'chords' ? { chords: !chords } : { toc: !o.toc }));
+  const go = $('#pdfGo'), info = $('#pdfInfo'), paper = $('#paper'), room = $('#measure');
+  go.onclick = () => { try { window.print(); } catch (e) { toast('Drucken geht hier nicht – im Browser über das Teilen-Symbol → Drucken', 4500, true); } };
+  if (!jobs.length) { info.textContent = 'Es gibt noch kein Blatt zum Drucken.'; return; }
+  // Song für Song einpassen, dazwischen kurz Luft holen: Eine ganze Setliste soll das iPad nicht einfrieren
+  let i = 0, pages = l && o.toc ? 1 : 0;
+  const step = () => {
+    if (run !== pdfRun) return;
+    const until = Date.now() + 60;
+    while (i < jobs.length && Date.now() < until) {
+      const { s, no } = jobs[i++];
+      const el = document.createElement('section');
+      el.className = 'psong';
+      el.innerHTML = paperSong(s, no, chords);
+      room.appendChild(el);
+      pages += fitSong(el, o.size);
+      paper.appendChild(el);
+    }
+    if (i < jobs.length) { info.textContent = `Wird vorbereitet … ${i} von ${jobs.length}`; setTimeout(step, 0); return; }
+    room.remove();
+    info.textContent = `${l ? plural(jobs.length, 'Song', 'Songs') + ' auf etwa ' : 'Etwa '}${plural(pages, 'Seite', 'Seiten')} A4.`;
+    go.disabled = false;
+  };
+  info.textContent = 'Wird vorbereitet …';
+  const ready = document.fonts && document.fonts.load ? document.fonts.load('600 20px "Barlow Condensed"') : Promise.resolve();
+  ready.catch(() => {}).then(step);   // erst mit der Titelschrift messen, sonst stimmt die Höhe nicht
+}
+
 // ---------- Fehler oder Wunsch melden (seit 0.1.64) ----------
 // Kein Server: Die Meldung geht als Text über das Teilen-Menü, per Mail oder über die Zwischenablage.
 // Der Entwurf liegt unter einem eigenen Schlüssel (nicht in der Sicherung, zählt nicht für die Ampel).
@@ -3042,6 +3131,7 @@ function pageName(h) {
   if (view === 'song') return 'Song' + song(arg);
   if (view === 'bearbeiten') return 'Bearbeiten' + song(arg);
   if (view === 'liste') return 'Setliste' + list(arg);
+  if (view === 'pdf') return 'PDF / Drucken';
   const names = { '': 'Songliste', listen: 'Setlisten', teilen: 'Songs teilen', import: 'Import', eintragen: 'Schnell eintragen',
     packliste: 'Packliste', technik: 'Technik', zwischenablage: 'Blatt aus Zwischenablage', lexikon: 'Lexikon', einstellungen: 'Einstellungen' };
   return names[view || ''] || h;
@@ -3575,6 +3665,7 @@ function drawRoute() {
   if (view !== 'song') { keepAwake(false); stopMetro(); stopAuto(); document.body.classList.remove('metro-bottom'); }
   if (view !== 'teilen') ui.pkg = null;
   if (view !== 'zwischenablage') ui.clip = null;
+  if (view !== 'pdf') { document.title = 'SoulTape Stage'; pdfRun++; }   // Seitentitel = Dateiname im Druck-Menü
   if (view !== 'liste') ui.addTo = null;   // Einfügeziel gilt nur, solange die Setliste offen ist
   if (!['melden', 'einweisung', 'anleitung'].includes(view)) ui.reportFrom = h;   // für „Zuletzt offen“ in der Meldung
   if (view === 'song' && arg) return viewSong(arg);
@@ -3592,6 +3683,7 @@ function drawRoute() {
   if (view === 'melden') return viewReport();
   if (view === 'anleitung') return viewManual();
   if (view === 'zwischenablage') return viewClip(arg);
+  if (view === 'pdf') return viewPdf(arg, h.split('/')[3]);
   if (first && wantsStart(view)) return viewStart();
   ui.importItems = view === 'import' ? ui.importItems : null;
   return viewSongs();

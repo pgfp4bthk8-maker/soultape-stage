@@ -30,6 +30,7 @@ Bühnen- und Vorbereitungs-App für die Band **SoulTape**: Leadsheets, Setlisten
 - **Pakete** mit einzelnen Songs und Blättern, **ChordPro-Export** für OnSong.
 - Weitergeben über das Teilen-Menü von iPad und Handy (WhatsApp, Mail, AirDrop).
 - **Fehler oder Wunsch melden** direkt aus der App, ebenfalls über das Teilen-Menü.
+- **PDF und Druck**: einzelne Leadsheets oder eine ganze Setliste als helle A4-Mappe.
 - **Bedienungsanleitung** in der App (offline), als PDF sicherbar.
 
 **Für das Keyboard**
