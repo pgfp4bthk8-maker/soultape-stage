@@ -263,7 +263,19 @@ export const MANUAL = [
   <li>Häkchen anpassen; oben siehst du Anzahl und Spieldauer. <b>„${I.plus} Probenliste anlegen“</b> macht daraus eine normale Probenliste, die ihr wie jede Setliste umstellen könnt. „Leere Liste“ legt eine ohne Songs an.</li>
 </ol>
 <p>In der Songliste findest du offene Songs über die Auswahl „Zu proben (Band)“, „Für mich zu üben“ und „Mit offenen Punkten“.</p>
-<p><b>Gut zu wissen:</b> Übe-Stand und Punkte bleiben zurzeit auf deinem Gerät und in deiner Sicherung. In Pakete für die Band kommen sie noch nicht.</p>`,
+<h3>Mit der Band abgleichen</h3>
+<p>Alle dürfen eintragen. Damit alle dasselbe sehen, tauscht ihr eine kleine Datei aus: Setlisten → „${I.plus} Probe“ → <b>„Abgleichen“</b>.</p>
+<ol>
+  <li>Nach der Probe schickt jeder seinen Stand an eine Person: <b>„${I.share} Teilen …“</b> oder „${I.box} Proben-Stand erstellen“.</li>
+  <li>Sie spielt alle Dateien nacheinander ein. Die Vorschau zeigt pro Song, was sich ändert; einzelne Songs lassen sich abwählen.</li>
+  <li>Dann teilt sie ihren eigenen Stand, und die anderen spielen ihn ein.</li>
+</ol>
+<ul>
+  <li>Pro Stand und pro Punkt gewinnt der <b>neuere Eintrag</b>. Was bei dir neuer ist, bleibt. Auch gelöschte Punkte verschwinden bei den anderen.</li>
+  <li>An Songs, Blättern und Setlisten ändert die Datei nichts. Songs, die dir fehlen, überspringt sie; die bekommst du mit dem Band-Paket.</li>
+  <li>Was du <b>„nur ich“</b> eingetragen hast und deine Stecknadeln verlassen dein Gerät nur mit deiner Sicherung.</li>
+  <li>Im <b>Band-Paket</b> ist der Proben-Stand ebenfalls dabei. Alle brauchen dafür Version 0.1.90 oder neuer.</li>
+</ul>`,
   },
   {
     id: 'pack-technik', title: 'Packliste und Technik',
@@ -288,7 +300,9 @@ export const MANUAL = [
     html: `
 <p>Alles läuft über <b>Dateien</b> – es gibt keinen Server. Songliste → <b>„${I.share} Songs teilen“</b>.</p>
 <h3>Band-Paket</h3>
-<p>„${I.box} Band-Paket erstellen“ packt die ganze Songliste, alle Setlisten, die Stamm-Besetzung und die Technik in eine Datei. Pro Song gehen die gemeinsamen Angaben mit (Titel, Interpret, Tonart, Dauer, Tempo, Taktart, Ablauf, Wing-Snapshot, Stimmung, Lead-Gesang, Chor, Besetzung, Hörbeispiel, Songnummer). <b>Blätter gehen nur mit, wenn du sie anhakst</b> („Blätter dieser Liste anhaken“ hilft dabei). „Mein Sound“ und die Packliste bleiben immer bei dir; Nord-Sounds nur, wenn du sie anhakst.</p>
+<p>„${I.box} Band-Paket erstellen“ packt die ganze Songliste, alle Setlisten, die Stamm-Besetzung, die Technik und den Proben-Stand der Band in eine Datei. Pro Song gehen die gemeinsamen Angaben mit (Titel, Interpret, Tonart, Dauer, Tempo, Taktart, Ablauf, Wing-Snapshot, Stimmung, Lead-Gesang, Chor, Besetzung, Hörbeispiel, Songnummer). <b>Blätter gehen nur mit, wenn du sie anhakst</b> („Blätter dieser Liste anhaken“ hilft dabei). „Mein Sound“ und die Packliste bleiben immer bei dir; Nord-Sounds nur, wenn du sie anhakst.</p>
+<h3>Proben-Stand</h3>
+<p>Zwischen zwei Proben reicht die kleine Datei nur mit Übe-Stand und Punkten: siehe „Proben-Begleiter“ → „Mit der Band abgleichen“.</p>
 <h3>Paket mit einzelnen Songs</h3>
 <p>Unter „Paket erstellen“ wählst du Songs und Setlisten aus – z. B. um einem Kollegen dein Blatt zu schicken. Als ChordPro-Datei („${I.doc} Als ChordPro-Datei (für OnSong)“) können es auch Kollegen nutzen, die OnSong verwenden.</p>
 <h3>Weitergeben</h3>
@@ -297,7 +311,7 @@ export const MANUAL = [
 <ol>
   <li>Datei in „Dateien“ sichern (aus WhatsApp: Datei antippen → Teilen → „In Dateien sichern“).</li>
   <li>„${I.share} Songs teilen“ → oben <b>„Paket einspielen“</b> → Datei wählen.</li>
-  <li>Die <b>Vorschau</b> zeigt jeden Song: neu, Angaben ergänzt oder geändert. Abweichende Angaben werden standardmäßig übernommen; jeden Wert kannst du einzeln behalten. Stamm-Besetzung und Technik lassen sich abwählen.</li>
+  <li>Die <b>Vorschau</b> zeigt jeden Song: neu, Angaben ergänzt oder geändert. Abweichende Angaben werden standardmäßig übernommen; jeden Wert kannst du einzeln behalten. Stamm-Besetzung, Technik und Proben-Stand lassen sich abwählen.</li>
   <li>„${I.import} Einspielen“. Neue Songs werden angelegt. Mitgeschickte Blätter kommen als <b>zusätzliche Fassung</b> „Von &lt;Name&gt;, &lt;Datum&gt;“ dazu – nie aktiv, nie überschreibend. Gleichnamige Setlisten werden aktualisiert, vorher legt die App einen Stand „Vor Paket von …“ ab.</li>
 </ol>
 <p>Wurde das Paket mit einer neueren App-Version erstellt, sagt die App das. Dann zuerst aktualisieren: App mit WLAN öffnen, schließen, wieder öffnen.</p>
@@ -440,7 +454,8 @@ export const MANUAL = [
   <dt>Transponieren</dt><dd>Einen Song in eine andere Tonart verschieben, hier in Halbtönen.</dd>
   <dt>Kapodaster (Kapo)</dt><dd>Klemme am Gitarrenhals; man greift tiefer, als es klingt.</dd>
   <dt>BPM</dt><dd>Beats per Minute – Schläge pro Minute, also das Tempo.</dd>
-  <dt>Band-Paket</dt><dd>Datei mit der gemeinsamen Songliste, allen Setlisten, Stamm-Besetzung und Technik.</dd>
+  <dt>Band-Paket</dt><dd>Datei mit der gemeinsamen Songliste, allen Setlisten, Stamm-Besetzung, Technik und Proben-Stand.</dd>
+  <dt>Proben-Stand</dt><dd>Kleine Datei nur mit Übe-Stand und Punkten der Band.</dd>
   <dt>Sicherung</dt><dd>Datei mit allen deinen Daten dieses Geräts – der Schutz gegen Datenverlust.</dd>
   <dt>Stand</dt><dd>Abgelegter Zustand: bei Setlisten von Hand („Stand festhalten“), für alles automatisch (Automatische Stände).</dd>
   <dt>Ablauf</dt><dd>Wer wo singt, wo Solos sind, welche Effekte gebraucht werden – gehört zum Song und gilt für die ganze Band.</dd>

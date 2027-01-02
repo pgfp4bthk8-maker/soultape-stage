@@ -1,10 +1,10 @@
 // Proben-Begleiter (seit 0.1.89, Plan: docs/plan-proben-begleiter.md): Übe-Stand und Punkte pro Song.
-// Reine Logik, dazu die Anzeige im Song. Alles steckt in song.reh:
+// Reine Logik, dazu die Anzeige im Song. Seit 0.1.90 auch das Zusammenführen mit dem Stand der Band. Alles steckt in song.reh:
 //   band: { st, at, by }   Stand der Band ('neu' | 'ueben' | 'sitzt' | ''), wann und von wem zuletzt geändert
 //   own:  { st, at }       eigener Stand – persönlich, nie in Paketen
 //   points: [{ id, scope: 'band' | 'own', text, by, created, at, done }]   Punkte zum Abhaken
 //   pin:  ID des Punkts, der auch auf der Bühne steht (nur dieses Gerät / die eigene Sicherung)
-// at = letzte Änderung (ISO). Damit lassen sich die Stände mehrerer Leute später zusammenführen (der neuere gewinnt).
+// at = letzte Änderung (ISO). Damit führt mergeShared() die Stände mehrerer Leute zusammen (der neuere Eintrag gewinnt).
 // Deshalb bleibt von einem gelöschten Band-Punkt ein leerer Merker { id, scope, gone: true, at } und ein geleerter
 // Band-Stand behält sein Datum. Eigenes wird wirklich gelöscht.
 import { I } from './icons.js';
@@ -15,6 +15,14 @@ export const POINT_MAX = 200;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const str = (v) => (typeof v === 'string' ? v : '');
 const now = () => new Date().toISOString();
+/**
+ * Zeitpunkt einer Änderung: jetzt, aber immer nach dem bisherigen Eintrag. Geht die Uhr eines Geräts vor, würde sein
+ * Eintrag sonst jede spätere Änderung der anderen schlagen.
+ */
+function stamp(prev) {
+  const t = now(), p = Date.parse(prev);
+  return prev >= t && p < 8.64e15 ? new Date(p + 1).toISOString() : t;
+}
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const cleanText = (t) => str(t).replace(/\s+/g, ' ').trim().slice(0, POINT_MAX);
 const cleanStand = (x) => ({ st: x && Object.keys(STANDS).includes(x.st) ? x.st : '', at: str(x && x.at), by: str(x && x.by) });
@@ -63,7 +71,8 @@ function put(s, r) {
 export function setStand(s, who, st, by = '') {
   const r = cleanReh(s.reh);
   const next = r[who].st === st ? '' : st;
-  r[who] = who === 'band' ? { st: next, at: now(), by } : { st: next, at: now() };
+  const at = stamp(r[who].at);
+  r[who] = who === 'band' ? { st: next, at, by } : { st: next, at };
   put(s, r);
   return next;
 }
@@ -82,14 +91,14 @@ export function changePoint(s, id, change) {
   if (!p) return false;
   if ('text' in change) { const t = cleanText(change.text); if (!t || t === p.text) return false; p.text = t; }
   if ('done' in change) { p.done = !!change.done; if (p.done && r.pin === id) r.pin = ''; }
-  p.at = now();
+  p.at = stamp(p.at);
   put(s, r);
   return true;
 }
 export function removePoint(s, id) {
   const r = cleanReh(s.reh), i = r.points.findIndex((x) => x.id === id);
   if (i < 0) return;
-  if (r.points[i].scope === 'band') r.points[i] = { id, scope: 'band', gone: true, at: now() }; else r.points.splice(i, 1);
+  if (r.points[i].scope === 'band') r.points[i] = { id, scope: 'band', gone: true, at: stamp(r.points[i].at) }; else r.points.splice(i, 1);
   if (r.pin === id) r.pin = '';
   put(s, r);
 }
@@ -98,6 +107,50 @@ export function pinPoint(s, id) {
   const r = cleanReh(s.reh);
   r.pin = r.pin === id ? '' : id;
   put(s, r);
+}
+
+// ---------- Mit der Band abgleichen (seit 0.1.90) ----------
+/** Was die anderen bekommen: Band-Stand und Band-Punkte (auch die Merker gelöschter). null = nichts eingetragen. */
+export function shareReh(r) {
+  const c = cleanReh(r), o = {}, points = c.points.filter((p) => p.scope === 'band');
+  if (c.band.st || c.band.at) o.band = c.band;
+  if (points.length) o.points = points;
+  return o.band || o.points ? o : null;
+}
+const isoAt = (x) => ({ ...x, at: /^\d{4}-\d\d-\d\dT/.test(x.at) ? x.at : '' });
+// Gleicher Zeitpunkt, anderer Inhalt: auf allen Geräten muss derselbe gewinnen, egal wer wessen Stand einspielt
+const newer = (mine, theirs) => theirs.at > mine.at || (theirs.at === mine.at && JSON.stringify(theirs) > JSON.stringify(mine));
+/**
+ * Führt den Stand eines anderen (shareReh) mit meinem zusammen: pro Stand und Punkt gewinnt der neuere Eintrag.
+ * Eigenes (own, private Punkte) bleibt unberührt. Ändert nichts, sondern liefert { reh, changes } –
+ * changes: [{ type: 'stand', from, to, by } | { type: 'new' | 'text' | 'done' | 'open' | 'gone', text, old, by }]
+ */
+export function mergeShared(mine, theirs) {
+  const a = cleanReh(mine), b = cleanReh(theirs), changes = [];
+  const band = isoAt(b.band);
+  if (newer(a.band, band)) {
+    if (a.band.st !== band.st) changes.push({ type: 'stand', from: a.band.st, to: band.st, by: band.by });
+    a.band = band;
+  }
+  for (const p of b.points.map(isoAt)) {
+    if (p.scope !== 'band') continue;   // Privates hat in einem Paket nichts verloren
+    const i = a.points.findIndex((x) => x.id === p.id), old = a.points[i];
+    if (!old) {
+      a.points.push(p);
+      if (!p.gone) changes.push({ type: 'new', text: p.text, by: p.by, done: p.done });
+      continue;
+    }
+    if (old.scope !== 'band' || !newer(old, p)) continue;
+    a.points[i] = p;
+    if (p.gone) { if (!old.gone) changes.push({ type: 'gone', text: old.text }); continue; }
+    if (old.gone) { changes.push({ type: 'new', text: p.text, by: p.by, done: p.done }); continue; }
+    if (old.text !== p.text) changes.push({ type: 'text', text: p.text, old: old.text });
+    if (old.done !== p.done) changes.push({ type: p.done ? 'done' : 'open', text: p.text });
+  }
+  a.points.sort((x, y) => (x.created || '').localeCompare(y.created || ''));
+  const x = {};
+  put(x, cleanReh(a));   // löst auch die Stecknadel, wenn ihr Punkt erledigt oder gelöscht ist
+  return { reh: x.reh, changes };
 }
 
 // ---------- Persönlicher Teil (beim Einspielen einer fremden Sicherung, siehe js/store.js) ----------
@@ -132,6 +185,15 @@ export function paintStand(el, st) {
 }
 /** Der angepinnte Punkt als ruhige Zeile über dem Blatt (Bühne und Vorbereitung). */
 export const pinHtml = (r) => { const p = pinned(r); return p ? `<div class="pinline">${I.pin}<span>${esc(p.text)}</span></div>` : ''; };
+
+/** Liste der Änderungen für die Vorschau beim Einspielen (changes aus mergeShared). */
+export const rehChanges = (changes) => `<ul class="rehch">${changes.map((c) => {
+  const by = c.by ? ` <small>${esc(c.by)}</small>` : '';
+  const badge = (st) => (st ? `<span class="rst r-${st}">${STANDS[st]}</span>` : '<span class="rst">offen gelassen</span>');
+  if (c.type === 'stand') return `<li>Band: ${c.from ? `${badge(c.from)} → ` : ''}${badge(c.to)}${by}</li>`;
+  const label = { new: c.done ? 'Neu, schon erledigt' : 'Neuer Punkt', text: 'Geändert', done: 'Erledigt', open: 'Wieder offen', gone: 'Gelöscht' }[c.type];
+  return `<li>${label}: <b>${esc(c.text)}</b>${c.old ? ` <small>vorher: ${esc(c.old)}</small>` : ''}${by}</li>`;
+}).join('')}</ul>`;
 
 const day = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }) : ''; };
 const from = (p) => [p.scope === 'own' ? 'nur ich' : ['Band', esc(p.by)].filter(Boolean).join(' · '), day(p.created)].filter(Boolean).join(' · ');

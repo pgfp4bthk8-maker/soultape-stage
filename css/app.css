@@ -1207,3 +1207,11 @@ body.phone .pbrow:not(.pick) { flex-wrap: wrap; }
 body.phone .pbrow:not(.pick) .pt { flex: 1 0 100%; }
 body.phone .pbrow .pw { width: 100%; justify-content: space-between; }
 body.phone .pbrow .pw .lbl { display: inline; }
+/* Abgleichen mit der Band (seit 0.1.90) */
+.rehch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.rehch small { color: var(--muted); font-size: var(--fs2); margin-left: 4px; }
+.rehrow { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rehrow:last-child { border-bottom: 0; }
+.rehrow .rehch { margin-top: 4px; }
+.abhow { padding-left: 22px; line-height: 1.7; margin: 0; }
+body.phone .viewsw a.seg { padding: 7px 11px; font-size: var(--fs2); }

@@ -4,7 +4,7 @@
 import { SEED_SONGS, SEED_VERSION } from './data.js';
 import { cleanFlow } from './flow.js';
 import { hasMine, hasRig } from './mine.js';
-import { hasOwnReh, mergeOwn } from './rehearsal.js';
+import { hasOwnReh, mergeOwn, mergeShared, shareReh } from './rehearsal.js';
 import { cleanCast, cleanMood } from './cast.js';
 import { cleanBlock } from './blocks.js';
 import { cleanListen } from './listen.js';
@@ -492,6 +492,7 @@ export const DEVICE_SETTINGS = ['layout', 'numbering', 'mode', 'fontSize', 'page
 
 export function importBackup(text, { askMine = () => false } = {}) {
   const d = JSON.parse(text);
+  if (d && d.type === STANDS_TYPE) throw new Error('Das ist ein Proben-Stand, keine Sicherung. Du spielst ihn unter Setlisten → „Probe“ → „Abgleichen“ ein.');
   if (!d || !validSongs(d.songs) || (Array.isArray(d.lists) && !d.lists.every((l) => isObj(l) && Array.isArray(l.items)))) throw new Error('Das ist keine gültige Sicherungsdatei.');
   // Ein Song-Paket enthält nur einzelne Songs – als Sicherung eingespielt würde es alles andere löschen
   if (d.type === 'paket') throw new Error('Das ist ein Song-Paket, keine Sicherung. Pakete spielst du unter „Songs teilen“ ein.');
@@ -626,6 +627,9 @@ export function exportPackage(ids, { sounds = false, from = '', role = '', textO
       sheet: sh ? { name: sh.name, text: textOf(sh.text) } : null,
     };
     if (sounds) o.parts = clone(s.parts || []);
+    // Band-Paket: Band-Stand und Band-Punkte aus der Probe gehen mit (seit 0.1.90), Eigenes nie
+    const reh = band && shareReh(s.reh);
+    if (reh) o.reh = reh;
     return o;
   });
   const out = { app: 'soultape-stage', type: 'paket', version: 1, made, band, from, role, created: new Date().toISOString(), sounds, songs, lists: outLists };
@@ -644,6 +648,7 @@ const sameItems = (a, b) => a.length === b.length && a.every((x, i) => x.type ==
 export function readPackage(text) {
   let d;
   try { d = JSON.parse(text); } catch (e) { throw new Error('Das ist keine Paket-Datei.'); }
+  if (d && d.app === 'soultape-stage' && d.type === STANDS_TYPE) return readStands(d);
   if (!d || d.app !== 'soultape-stage' || !Array.isArray(d.songs)) throw new Error('Das ist keine Paket-Datei.');
   if (d.type !== 'paket') throw new Error('Das ist eine vollständige Sicherung, kein Song-Paket. Sicherungen spielst du unter Einstellungen ein.');
   const items = d.songs.filter((x) => x && typeof x.title === 'string' && x.title.trim()).map((x) => {
@@ -668,7 +673,60 @@ export function readPackage(text) {
   const lineup = cleanCast(d.lineup);
   return { from: String(d.from || ''), created: d.created || null, sounds: !!d.sounds, band: !!d.band, items, lists,
     lineup: lineup.length ? lineup : null, takeLineup: true,
-    tech: hasTech(d.tech) ? cleanTech(d.tech) : null, takeTech: true };
+    tech: hasTech(d.tech) ? cleanTech(d.tech) : null, takeTech: true, takeReh: true };
+}
+
+// ---------- Proben-Stand: kleines Paket nur mit Übe-Stand und Punkten der Band (seit 0.1.90) ----------
+// Eigener Typ und „stands“ statt „songs“: Versionen vor 0.1.90 weisen die Datei so überall ab. Als Sicherung
+// eingespielt würden sie sonst alle Songs des Geräts ersetzen.
+const STANDS_TYPE = 'probenstand';
+export function exportStands({ from = '', made = '' } = {}) {
+  const stands = sortedSongs().map((s) => ({ uid: songUid(s), title: s.title, artist: s.artist || '', reh: shareReh(s.reh) })).filter((x) => x.reh);
+  return JSON.stringify({ app: 'soultape-stage', type: STANDS_TYPE, version: 1, made, from, created: new Date().toISOString(), stands }, null, 2);
+}
+/** Songs, von denen es etwas zu teilen gibt. */
+export const songsWithStand = () => state.songs.filter((s) => shareReh(s.reh));
+
+/** target: Song-ID oder '' (gibt es hier nicht → wird übersprungen). Nur ein genau gleicher Titel wird vorgeschlagen. */
+function readStands(d) {
+  const items = (Array.isArray(d.stands) ? d.stands : []).filter((x) => x && typeof x.title === 'string' && x.title.trim() && shareReh(x.reh)).map((x) => {
+    const known = songByUid(x.uid);
+    const t = known || state.songs.find((s) => [s.title, ...(s.aliases || [])].some((n) => norm(n) && norm(n) === norm(x.title)));
+    return { song: x, target: t ? t.id : '', include: true, by: known ? 'uid' : (t ? 'title' : '') };
+  });
+  if (!items.length) throw new Error('In diesem Proben-Stand ist nichts eingetragen.');
+  return { kind: 'stand', from: String(d.from || ''), created: d.created || null, items };
+}
+/** Was würde der Proben-Stand dieses Eintrags ändern? (gilt auch für Songs im Band-Paket; target 'new' = neuer Song) */
+export function standChanges(it) {
+  const t = getSong(it.target);
+  return it.song.reh && (t || it.target === 'new') ? mergeShared(t && t.reh, it.song.reh).changes : [];
+}
+/** Songs, bei denen hier etwas steht, das der andere noch nicht hat. */
+export function standsAhead(pkg) {
+  const theirs = new Map(pkg.items.filter((it) => it.target).map((it) => [it.target, it.song.reh]));
+  return songsWithStand().filter((s) => mergeShared(theirs.get(s.id), shareReh(s.reh)).changes.length).length;
+}
+/** Führt zusammen → hat sich etwas geändert? (Speichern macht der Aufrufer) */
+function mergeStand(s, theirs) {
+  const { reh } = mergeShared(s.reh, theirs);
+  if (JSON.stringify(reh) === JSON.stringify(s.reh)) return false;
+  if (reh) s.reh = reh; else delete s.reh;
+  return true;
+}
+/** Spielt den Proben-Stand ein → { songs, entries } = sichtbar geänderte Songs und Einträge */
+export function applyStands(pkg) {
+  let songs = 0, entries = 0, any = false;
+  for (const it of pkg.items) {
+    const s = it.include && getSong(it.target);
+    if (!s) continue;
+    const n = standChanges(it).length;
+    if (n) { songs++; entries += n; }
+    if (mergeStand(s, it.song.reh)) any = true;
+    if (it.by !== 'uid' && it.song.uid) { linkSong(s, it.song.uid); any = true; }   // nächstes Mal sicher erkannt
+  }
+  if (any) save();
+  return { songs, entries };
 }
 
 /** Technik aus dem Paket: 'none' | 'same' | 'new' (du hast noch keine) | 'differs' */
@@ -783,7 +841,7 @@ export function packagePlan(item, withSounds) {
 export function applyPackage(pkg, { sounds = false } = {}) {
   const stamp = new Date().toLocaleDateString('de-DE');
   const name = pkg.from ? `Von ${pkg.from}, ${stamp}` : `Aus Paket, ${stamp}`;
-  let created = 0, added = 0, soundsSet = 0, changed = 0;
+  let created = 0, added = 0, soundsSet = 0, changed = 0, rehSongs = 0;
   const byTitle = new Map();   // Titel aus dem Paket → Song auf diesem Gerät (für die Setlisten)
   for (const it of pkg.items) {
     if (!it.include) continue;
@@ -815,6 +873,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
       if (any) changed++;
     }
     takeIdentity(s, x);
+    if (pkg.takeReh && x.reh) { if (mergeShared(s.reh, x.reh).changes.length) rehSongs++; mergeStand(s, x.reh); }
     if (plan.sounds) { s.parts = clone(x.parts); soundsSet++; }
     if (plan.sheet === 'add') {
       const v = addSheet(s, name, x.sheet.text, false);
@@ -867,7 +926,7 @@ export function applyPackage(pkg, { sounds = false } = {}) {
     }
   }
   save();
-  return { created, added, soundsSet, changed, listsNew, listsUpdated, lineup, tech };
+  return { created, added, soundsSet, changed, listsNew, listsUpdated, lineup, tech, rehSongs };
 }
 
 /** Hat der Song schon einen Soundvorschlag (oder eigene Eintragungen)? */

@@ -21,5 +21,5 @@
 - Das Notizfeld unter „Song bearbeiten“ und alte Sicherungen bleiben, wie sie sind.
 
 **Schritte**
-1. 0.1.89: Stand und Punkte im Song, Anzeige und Auswahl in der Songliste, Stecknadel, Nächste Probe.
-2. 0.1.90: Proben-Stand teilen und beim Einspielen zusammenführen.
+1. Erledigt in 0.1.89: Stand und Punkte im Song, Anzeige und Auswahl in der Songliste, Stecknadel, Nächste Probe.
+2. Erledigt in 0.1.90: Proben-Stand teilen und beim Einspielen zusammenführen.
